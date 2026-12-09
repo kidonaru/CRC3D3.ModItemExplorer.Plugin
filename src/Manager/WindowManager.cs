@@ -23,6 +23,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private bool _isMousePressInProgress = false;
         private bool _isCameraPressInProgress = false;
         private bool _isCameraDragFromOutside = false;
+        private bool _focusInWindow = false;
+
+        /// <summary>自プラグインのウィンドウの入力欄にキーボードのフォーカスがあるか</summary>
+        public bool isTyping => _focusInWindow && GUIUtility.keyboardControl != 0;
 
         /// <summary>
         /// カーソル位置以外の理由（サムネ撮影中など）でゲーム UI 入力を止めたいときに立てる。
@@ -108,6 +112,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             _isMouseOverWindow = isMouseOverWindow;
 
+            UpdateTextFocus(isMouseOverWindow);
             UpdateCameraDragFromOutside(isMouseOverWindow);
 
             // ウィンドウ外から始まったドラッグを逃がすのはカメラ操作だけ。
@@ -141,6 +146,33 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _isCameraPressInProgress = true;
 
             _isCameraDragFromOutside = !isMouseOverWindow;
+        }
+
+        /// <summary>
+        /// 入力欄のフォーカスが自プラグインのウィンドウのものかを、最後に押した場所で決める。
+        /// ウィンドウの外を押したら入力欄のフォーカスを外す
+        /// </summary>
+        private void UpdateTextFocus(bool isMouseOverWindow)
+        {
+            if (!Input.GetMouseButtonDown(0) && !Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))
+            {
+                return;
+            }
+
+            if (!isMouseOverWindow)
+            {
+                ReleaseTextFocus();
+            }
+            _focusInWindow = isMouseOverWindow;
+        }
+
+        private void ReleaseTextFocus()
+        {
+            if (isTyping)
+            {
+                GUIUtility.keyboardControl = 0;
+            }
+            _focusInWindow = false;
         }
 
         private void UpdateCameraControl(bool shouldBlock)
@@ -253,6 +285,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private void RestoreInputBlock()
         {
             isExternalUIInputBlocked = false;
+            ReleaseTextFocus();
 
             if (_isCameraControlDisabled)
             {

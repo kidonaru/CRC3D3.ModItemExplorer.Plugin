@@ -1,17 +1,12 @@
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityInjector;
-using UnityInjector.Attributes;
 using System.Collections;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using COM3D2.MotionTimelineEditor;
 using System.Reflection;
-// 参照 DLL (COM3D2.ExternalPreset.Managed 等) がグローバルな GearMenu 名前空間を
-// 内包しており、素の GearMenu だとそちらへ解決されてしまうため別名で参照する
-using MTEGearMenu = COM3D2.MotionTimelineEditor.GearMenu;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
@@ -38,12 +33,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static Config config => ConfigManager.instance.config;
     }
 
-    [
-        PluginFilter("COM3D2x64"),
-        PluginName(PluginInfo.PluginFullName),
-        PluginVersion(PluginInfo.PluginVersion)
-    ]
-    public class ModItemExplorer : PluginBase
+    [BepInEx.BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+    public class ModItemExplorer : BepInEx.BaseUnityPlugin
     {
         private bool _isEnable = false;
         public bool isEnable
@@ -57,7 +48,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 _isEnable = value;
-                UpdateGearMenu();
 
                 if (value)
                 {
@@ -84,8 +74,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public void Awake()
         {
-            GameObject.DontDestroyOnLoad(this);
             instance = this;
+            MTEUtils.logOutput = WriteMteLog;
+            MTEUtils.coroutineHost = this;
+            GameHotkeyGuard.Install(
+                () => config.keyBinds[KeyBindType.PluginToggle],
+                () => isEnable && windowManager.isTyping);
         }
 
         public void Start()
@@ -151,7 +145,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             try
             {
-                if (!config.pluginEnabled)
+                if (!config.pluginEnabled || sceneMode != LoadSceneMode.Single)
                 {
                     return;
                 }
@@ -160,16 +154,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     this.isEnable = false;
                 }
-
-                // ギアメニューアイコンが未追加または破棄済みなら再追加する
-                // （Unity の == オーバーロードにより破棄済みオブジェクトも null 扱いになる）
-                if (gearMenuIcon == null)
-                {
-                    AddGearMenu();
-                }
-
-                BinaryLoader.ClearCache();
-                TextureLoader.ClearCache();
 
                 managerRegistry.OnChangedSceneLevel(scene, sceneMode);
             }
@@ -184,6 +168,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             configManager.SaveConfigXml();
         }
 
+        void OnDestroy()
+        {
+            GameHotkeyGuard.Uninstall();
+        }
+
         private void Initialize()
         {
             try
@@ -192,6 +181,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 MTEUtils.LogDebug("Unity Version: " + Application.unityVersion);
 
                 configManager.Init();
+                MainThreadDispatcher.Initialize();
 
                 GUIView.option = new GUIOption();
 
@@ -208,49 +198,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 managerRegistry.RegisterManager(TextureManager.instance);
                 managerRegistry.RegisterManager(WindowManager.instance);
                 managerRegistry.RegisterManager(ConfigManager.instance);
-
-                AddGearMenu();
             }
             catch (Exception e)
             {
                 MTEUtils.LogException(e);
-            }
-        }
-
-        GameObject gearMenuIcon = null;
-
-        public void AddGearMenu()
-        {
-            // SysShortcut 生成前に呼ばれた場合は何もしない（シーンロード時に再試行される）
-            if (!MTEGearMenu.Buttons.IsReady)
-            {
-                return;
-            }
-
-            gearMenuIcon = MTEGearMenu.Buttons.Add(
-                PluginInfo.PluginName,
-                PluginInfo.PluginName,
-                PluginInfo.Icon,
-                (go) =>
-                {
-                    isEnable = !isEnable;
-                });
-        }
-
-        public void RemoveGearMenu()
-        {
-            if (gearMenuIcon != null)
-            {
-                MTEGearMenu.Buttons.Remove(gearMenuIcon);
-                gearMenuIcon = null;
-            }
-        }
-
-        private void UpdateGearMenu()
-        {
-            if (gearMenuIcon != null)
-            {
-                MTEGearMenu.Buttons.SetFrameColor(gearMenuIcon, isEnable ? Color.blue : Color.white);
             }
         }
 
@@ -286,6 +237,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             MTEUtils.Log("プラグインが無効になりました");
             managerRegistry.OnPluginDisable();
+        }
+
+        private void WriteMteLog(MTEUtils.LogLevel level, string message, Exception e)
+        {
+            switch (level)
+            {
+                case MTEUtils.LogLevel.Exception:
+                    Logger.LogError(e);
+                    break;
+                case MTEUtils.LogLevel.Error:
+                    Logger.LogError(message);
+                    break;
+                case MTEUtils.LogLevel.Warning:
+                    Logger.LogWarning(message);
+                    break;
+                default:
+                    Logger.LogInfo(message);
+                    break;
+            }
         }
     }
 }

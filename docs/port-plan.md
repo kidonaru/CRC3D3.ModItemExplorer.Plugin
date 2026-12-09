@@ -264,7 +264,7 @@
 |---|---|---|
 | UnityInjector の `PluginBase`、`PluginFilter`、`PluginName`、`PluginVersion` | 入口 | BepInEx の `BaseUnityPlugin` と `[BepInPlugin]` |
 | `MTEUtils.GearMenu` (中で `GameMain` と `UTY`) | 入口 | 削る。開閉は Alt+I だけにする |
-| シーン名 `"SceneTitle"` でプラグインを閉じる | 入口の `OnChangedSceneLevel` | CRC のタイトルのシーン名を実機で確かめて替える。片付けは `LoadSceneMode.Single` のときだけにする (追加読み込みで配置を消さないため。試作と同じ) |
+| シーン名 `"SceneTitle"` でプラグインを閉じる | 入口の `OnChangedSceneLevel` | CRC のタイトルも `SceneTitle` なので変えない (実機のビルド設定の `Assets/Scene/SceneTitle.unity`。CRC の `CRC.UI.ConfigManager` も同じ名前で比べる)。片付けは `LoadSceneMode.Single` のときだけにする (追加読み込みで配置を消さないため。試作と同じ) |
 | `UTY.gameProjectPath` と `MTEUtils.ModDirPath` | `ModItemManager` (`modRootItem.fullPath`、`LoadModItems`、`CollectVariationMenu`、`DumpDuplicatedModsInternal`) | `BepInEx.Paths.GameRootPath` + `Mod` と、設定の追加フォルダー。無ければ `Mod` を作る |
 | `Directory.GetFiles(ModDirPath, ...)` | `LoadModItems`、`DumpDuplicatedModsInternal` | `ModFileIndexBuilder.Build(roots)` の `FilesWithExtension(".menu")`。重複は `PathsOf(name).Count > 1`。シンボリックリンクとジャンクションをたどる |
 | `ModMenuLoader.LoadDirect` → `BinaryLoader.ReadAFileBase` → `GameUty.FileOpen` (`AFileBase`) | `GetOrLoadModMenu`、`GetOrLoadOfficialMenu` | `MTEUtilsCrc/ModMenuLoader.cs` で、フルパスを `File.ReadAllBytes` で読む |
@@ -468,6 +468,6 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 5. **アイコンのメモリ**。移植元の `TextureManager` は、見たアイコンをシーンの切り替えまで全部持つ。3 万件を超える Mod をフラットビューで眺めると、その分のテクスチャが残る。移植元と同じ動きなので変えない。
 6. **解決できないテクスチャ**。COM3D2 本体の衣装テクスチャを参照する色替え Mod は、CRC に元が無い。`.mate` と `.model` の 9% (1,969 / 22,050) がこれに当たる (試作の実験 1)。警告を出してテクスチャ無しで描く。
 7. **カテゴリで隠れる menu**。移植元は、`category` が編集できる部位でない menu を隠す (`FixMenu` の `isHidden`)。知らない部位の名前を使う小物の Mod は一覧に出ない。移植元と同じ動きなので変えない。
-8. **CRC のタイトルのシーン名**。移植元は `"SceneTitle"` でプラグインを閉じる。CRC の名前が違えば、タイトルに戻ってもウィンドウが開いたままになる。c の 3 番目で実機の名前を確かめる。
+8. **CRC のタイトルのシーン名**。移植元は `"SceneTitle"` でプラグインを閉じる。CRC の名前が違えば、タイトルに戻ってもウィンドウが開いたままになる。c の 3 番目で確かめ、CRC も `SceneTitle` だった (実機の `SceneManager` のビルド設定は `_crc`、`SceneADV`、`SceneWorld`、`SceneTitle`、`SceneRomanceSystem` の 5 つ)。
 9. **MTEUtils のコミットの差**。5.3 節のとおり。曖昧な呼び出しのエラーが出たら、サブモジュールを `6d52afa` に戻す。
 10. **モデル再読込で .tex の変更が出ない**。移植元の `ReloadModel` は、新しい中身を読み終えてから古い中身と入れ替える (失敗したら古いものを残す)。`TextureStore` は解決したパスごとにテクスチャを共有するので、古い中身が持っている間に読むと、ファイルを読み直さずに同じテクスチャを返す。読み直すときは、その配置が使うパスを `TextureStore` で読み直させる手段を足す。試作は先に古い中身を片付けてから読んでいたが、それだと失敗したときに古いモデルが残らない。d の 10 で確かめる。

@@ -6,26 +6,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
     internal static class PluginInfo
     {
         public const string PluginName = "ModItemExplorer";
-        public const string PluginFullName = "COM3D2." + PluginName + ".Plugin";
-        public const string PluginVersion = "2.6.0.0";
+        public const string PluginFullName = "CRC3D3." + PluginName + ".Plugin";
+        public const string PluginVersion = MyPluginInfo.PLUGIN_VERSION;
         public const string WindowName = PluginName + " " + PluginVersion;
-
-        public readonly static byte[] Icon = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAD" +
-            "CUlEQVRYhe2XTyh0axjAf2cOZkxxGoxRmiQWs0BiJYnCxkaKDUomKXbKCgsKycaKspCdWLBQSklo" +
-            "ippTUjNOhsiZkpQ0mKaDzPk2955mYu53x/VdFp7d+z7/fud9n+d5O4Ku6zpfKKavTP4D8C0AUmIX" +
-            "19fXhEKhhMaCIJCbm0tWVtanAQh/d8Hj4yNbW1u/dxAEKioqKCgo+BQA4wqenp7+lYOu6xweHnJ8" +
-            "fMxndPCHakDXdQKBAH6//z8DxF2BoihJB7BaraSkpPze8C9JTU3F6XRiNpuBmCIURZHMzMykAZKV" +
-            "l5cXQqEQDocD+KI2jK2d7zUHADweD5FIBJfLFddqd3d3yLIMQGNjIyZTcuyqqnJycoLL5cJmsyUG" +
-            "mJiYIBgMUlVVxcLCgrE/NzfH0tISAEdHR6SlpSUF4PF4mJycZGhoiPLycmM/4WccHBzg8/kAuLy8" +
-            "ZG1t7Y1NNBrl4uICWZZRVfWNPhwOI8syV1dXCcES9k9RURErKyuUlpYyOzuL3W7n4eGB+/t7AJ6f" +
-            "n+nt7cXr9Ro+JSUlhu3Z2RldXV3GaI899lhJeAJut5vt7W3Oz8/Z3Nyku7sbURQN/eLiIl6vl/n5" +
-            "eRRFYXx8HL/fz9jYGAAjIyOIosj6+jqKotDe3p4cQFNTE4Ig0NPTgyRJNDc3x+l3d3cpLCykpqYG" +
-            "gJaWFrKzs9nb2yMYDOLz+airq6O4uBgASZKSAzCbzdTX13Nzc0Nrayvp6elxek3TsFqtxloQBHJy" +
-            "cnh9feX29haAjIyMROEN+ccZ2tbWRjgcprOz843ObrcTCASIRqOYTCY0TUNVVSRJIj8/H8AA+TBA" +
-            "WVkZMzMz7+o6Ojro6+tjdHSU6upqNjY20DQNt9uNw+GgsrKSnZ0dlpeXsVgsrK6uvhvnw5OwtraW" +
-            "4eFh9vf3GRgY4PT0lMHBQfr7+wGYmprC6XQyPT2N1+uloaHh3TjGaxiJRN7t5T8hNpuNvLw84Bu8" +
-            "BQaAIAj/W9LYXEYRWiwWJElC07Q/mlwUxbipKPz8mv0AfDXAL2rnH6FI5QchAAAAAElFTkSuQmCC");
 
         public readonly static byte[] SearchIcon = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAB" +

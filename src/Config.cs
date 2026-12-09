@@ -103,7 +103,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         [XmlIgnore]
         public Dictionary<KeyBindType, KeyBind> keyBinds = new Dictionary<KeyBindType, KeyBind>
         {
-            { KeyBindType.PluginToggle, new KeyBind("Alt+M") },
+            { KeyBindType.PluginToggle, new KeyBind("Alt+I") },
             { KeyBindType.OpenExplorer, new KeyBind("Shift") },
             { KeyBindType.GizmoMove, new KeyBind("Z") },
             { KeyBindType.GizmoRotate, new KeyBind("X") },
