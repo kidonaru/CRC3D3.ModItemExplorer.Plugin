@@ -169,7 +169,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 BinaryLoader.ClearCache();
-                ModMenuLoader.ClearCache();
                 TextureLoader.ClearCache();
 
                 managerRegistry.OnChangedSceneLevel(scene, sceneMode);

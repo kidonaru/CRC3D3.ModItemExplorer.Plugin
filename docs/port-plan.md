@@ -289,6 +289,7 @@
 | `GameMain.Instance.CharacterMgr` | `ManagerBase` | 削る (使う所が消える) |
 | `GameMain.Instance.StartCoroutine` (`MTEUtils.ExecuteNextFrame`) | `ModItemWindow` | `MTEUtilsCrc` でプラグインの `MonoBehaviour` の `StartCoroutine` を使う |
 | `SystemDialog.OnClick` (`MTEUtils.ShowConfirmDialog`) | `ModItemWindow`、`ModelOperationWindow` | `MTEUtilsCrc` で `Action` を受ける版。中身は同じく `DialogPopupWindow` |
+| `GameMain.Instance.SysDlg.Close()` | `ModItemWindow` の確認のダイアログの「はい」 | 削る。CRC に `SysDlg` は無く、確認は `DialogPopupWindow` が自分で閉じる |
 | `HistoryClient` (SceneEditor の履歴) | `ModelPlacementHistory` | 自前の履歴 (4 節) |
 | `GizmoHostClient`、`InspectorHostClient`、`ModelSelectClient`、`ModelProviderClient`、`GizmoToolClient`、`AutoEditModeClient`、`TimelineLayerGateClient`、`EditorStateClient`、`MaidSelectClient`、`UIScaleClient` | 入口、`SelfModelPlacer`、`ModelGizmoManager`、2 つのウィンドウ | プラグインのコードからは削る。`UIScaleClient.Resolve(config.uiScale)` は相手がいないときの値の `GUIScale.ClampScale(config.uiScale)` にする。リンクする MTEUtils のファイルが呼ぶ分は試作の `MTEUtilsCrc/HostClients.cs` の「相手がいない」版で足りる |
 | 設定の保存先 `UnityInjector\Config` | `PluginUtils` | 変えない。DLL の隣の `Config` なので `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Config\` になる |
@@ -364,9 +365,9 @@
 | ファイル | 代わりにする上流のファイル | 中身 |
 |---|---|---|
 | `MTEUtils.cs` (試作にある) | `MTEUtils.cs` | 試作の版に、移植元が使う `ExecuteNextFrame`、`EnqueueAction` (`MainThreadDispatcher`)、`ShowDialog`、`ShowConfirmDialog` (`Action` 版)、CRC 版の `GetReadyMaidList` を足す。`GetNormalizedEulerAngles` はカスタムパーツだけ、`AssertNull` は c で消す `GizmoRenderHack` だけが使っていたので足さない。`ModDirPath`、`PresetDirPath`、`IsExistentFile`、`ExecuteAfterMenuDataBaseReady`、`ExecuteAfterProcProp`、`GetPresetTypeName` は足さない |
-| `HostClients.cs` (試作にある) | `*Client.cs` | そのまま。リンクしたファイルが呼ばなくなった型は消す |
-| `Extensions.cs` (新規) | `Extensions.cs` | 上流から `TBody` と `Maid` の拡張と `ToPartsColorId` を除いた写し。移植元は `GetOrDefault` を 20 か所、`GetOrCreate` を 6 か所で使う |
-| `ModMenuLoader.cs` (新規) | `ModMenuLoader.cs`、`BinaryLoader.cs` | `MenuInfo` と、フルパスから読む `ModMenuLoader`。`partsColorId` を除き、`filePath` (フルパス) を足し、`CacheVersion` を上げる |
+| `HostClients.cs` (試作にある) | `*Client.cs` | そのまま。リンクしたファイルとプラグインが呼ばなくなった型 (`AutoEditModeClient`、`EditorStateClient`、`TimelineLayerGateClient`、`UIScaleClient`) は消す。`HistoryClient` は c の 7 番目で消す |
+| `Extensions.cs` (新規) | `Extensions.cs` | 上流の `GetOrCreate` と `GetOrDefault` だけの写し。移植元は `GetOrDefault` を 20 か所、`GetOrCreate` を 6 か所で使う。上流のほかの拡張は COM3D2 にしかない型 (`IKDragPoint`、`FingerBlend`、`UltimateOrbitCamera` など) を使うか、誰も呼ばない |
+| `ModMenuLoader.cs` (新規) | `ModMenuLoader.cs`、`BinaryLoader.cs` | `MenuInfo` と、フルパスから読む `ModMenuLoader.LoadDirect`。`partsColorId` と、公式を外して使わなくなった `isOfficial` を除き、`filePath` (フルパス) を足し、`CacheVersion` を上げる。コマンドの分割は `Formats/MenuParser` の `GetStringCom` と `GetStringList` を `internal` にして使う。名前から引く `Load` とそのキャッシュ (`ClearCache`)、`mod_*.mod` を読む `LoadModDirect` は持ち込まない (7 節の 4 で `mod_*.mod` を一覧に出さない) |
 
 リンクしないもの: `AnimationLayerInfo`、`BinaryLoader`、`BodySlotUtils`、`BoneUtils`、`CustomFieldBase`、`GearMenu`、`NaturalStringComparer`、`ParallelHelper`、`PostEffect*`、`PresetLoader`、`TextureLoader`、`TexturePickerWindow`、`TextureUtils`、全部の `*Client.cs`、`Extensions.cs` と `ModMenuLoader.cs` と `MTEUtils.cs` の上流の版。
 

@@ -173,7 +173,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>UTY.GetStringCom と同じ。先頭が / ならコメントとして空を返す</summary>
-        private static string GetStringCom(string s)
+        internal static string GetStringCom(string s)
         {
             var i = 0;
             while (i < s.Length && IsSpace(s[i]))
@@ -195,7 +195,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>UTY.GetStringList と同じ分割</summary>
-        private static string[] GetStringList(string s)
+        internal static string[] GetStringList(string s)
         {
             var list = new List<string>();
             var sb = new StringBuilder();

@@ -41,9 +41,10 @@
   <!--
     MTEUtils（サブモジュール）から、要るファイルだけをリンクする。
     COM3D2 のゲーム API に依存するファイルが混ざっているので glob にしない。依存が増えたら CS0246 の型のファイルを足す。
-    MTEUtils.cs と *Client.cs は CRC ではコンパイルできないため、src/MTEUtilsCrc の版を使う。
+    MTEUtils.cs・*Client.cs・Extensions.cs・ModMenuLoader.cs は CRC ではコンパイルできないため、src/MTEUtilsCrc の版を使う。
   -->
   <ItemGroup>
+    <Compile Include="MTEUtils\BinaryExtensions.cs" Link="MTEUtils\BinaryExtensions.cs" />
     <Compile Include="MTEUtils\ColorExtensions.cs" Link="MTEUtils\ColorExtensions.cs" />
     <Compile Include="MTEUtils\ColorPickerWindow.cs" Link="MTEUtils\ColorPickerWindow.cs" />
     <Compile Include="MTEUtils\ComboBoxPopupWindow.cs" Link="MTEUtils\ComboBoxPopupWindow.cs" />
@@ -51,6 +52,8 @@
     <Compile Include="MTEUtils\CurveEditorWindow.cs" Link="MTEUtils\CurveEditorWindow.cs" />
     <Compile Include="MTEUtils\DialogPopupWindow.cs" Link="MTEUtils\DialogPopupWindow.cs" />
     <Compile Include="MTEUtils\DockableWindowBase.cs" Link="MTEUtils\DockableWindowBase.cs" />
+    <Compile Include="MTEUtils\GizmoTargetRowDrawer.cs" Link="MTEUtils\GizmoTargetRowDrawer.cs" />
+    <Compile Include="MTEUtils\GizmoToolRowDrawer.cs" Link="MTEUtils\GizmoToolRowDrawer.cs" />
     <Compile Include="MTEUtils\GUICache.cs" Link="MTEUtils\GUICache.cs" />
     <Compile Include="MTEUtils\GUIComboBox.cs" Link="MTEUtils\GUIComboBox.cs" />
     <Compile Include="MTEUtils\GUIScale.cs" Link="MTEUtils\GUIScale.cs" />
@@ -60,13 +63,18 @@
     <Compile Include="MTEUtils\IScreenScalableWindow.cs" Link="MTEUtils\IScreenScalableWindow.cs" />
     <Compile Include="MTEUtils\ITabVisibleWindow.cs" Link="MTEUtils\ITabVisibleWindow.cs" />
     <Compile Include="MTEUtils\KeyBind.cs" Link="MTEUtils\KeyBind.cs" />
+    <Compile Include="MTEUtils\MaidPartType.cs" Link="MTEUtils\MaidPartType.cs" />
+    <Compile Include="MTEUtils\MaidPartUtils.cs" Link="MTEUtils\MaidPartUtils.cs" />
+    <Compile Include="MTEUtils\MainThreadDispatcher.cs" Link="MTEUtils\MainThreadDispatcher.cs" />
     <Compile Include="MTEUtils\ManagerRegistry.cs" Link="MTEUtils\ManagerRegistry.cs" />
+    <Compile Include="MTEUtils\MPNUtils.cs" Link="MTEUtils\MPNUtils.cs" />
     <Compile Include="MTEUtils\ResizeCursor.cs" Link="MTEUtils\ResizeCursor.cs" />
     <Compile Include="MTEUtils\TabBarDrawer.cs" Link="MTEUtils\TabBarDrawer.cs" />
     <Compile Include="MTEUtils\TabBarLayout.cs" Link="MTEUtils\TabBarLayout.cs" />
     <Compile Include="MTEUtils\TooltipDrawer.cs" Link="MTEUtils\TooltipDrawer.cs" />
     <Compile Include="MTEUtils\TransformCache.cs" Link="MTEUtils\TransformCache.cs" />
     <Compile Include="MTEUtils\TransformGizmo.cs" Link="MTEUtils\TransformGizmo.cs" />
+    <Compile Include="MTEUtils\UIScaleSliderRow.cs" Link="MTEUtils\UIScaleSliderRow.cs" />
     <Compile Include="MTEUtils\WindowManagerBase.cs" Link="MTEUtils\WindowManagerBase.cs" />
     <Compile Include="MTEUtils\WindowResizeController.cs" Link="MTEUtils\WindowResizeController.cs" />
   </ItemGroup>

@@ -673,7 +673,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return menu;
             }
 
-            menu = ModMenuLoader.LoadDirect(menuFileName, menuFilePath, isOfficial: false);
+            menu = ModMenuLoader.LoadDirect(menuFileName, menuFilePath);
             if (menu != null)
             {
                 menu.lastWriteAt = lastWriteAt;

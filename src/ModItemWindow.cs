@@ -1427,7 +1427,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         MTEUtils.ShowConfirmDialog("設定を初期化しますか？", () =>
                         {
-                            GameMain.Instance.SysDlg.Close();
                             configManager.ResetConfig();
                             modItemManager.Load(rebuild: true);
                         }, null);
@@ -1437,7 +1436,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         MTEUtils.ShowConfirmDialog("キャッシュを再構築しますか？", () =>
                         {
-                            GameMain.Instance.SysDlg.Close();
                             modItemManager.DeleteMenuCache();
                             modItemManager.Load(reset: true);
                         }, null);

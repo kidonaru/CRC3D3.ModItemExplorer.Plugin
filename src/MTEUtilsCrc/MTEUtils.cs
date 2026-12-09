@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -141,5 +142,53 @@ namespace COM3D2.MotionTimelineEditor
             return Enum.GetValues(typeof(T)).Cast<T>().ToList();
         }
 
+        /// <summary>ExecuteNextFrame のコルーチンを回す。プラグインが Awake で自分を入れる</summary>
+        public static MonoBehaviour coroutineHost;
+
+        public static void ExecuteNextFrame(Action action)
+        {
+            coroutineHost.StartCoroutine(ExecuteNextFrameInternal(action));
+        }
+
+        private static IEnumerator ExecuteNextFrameInternal(Action action)
+        {
+            yield return null;
+            action?.Invoke();
+        }
+
+        public static void EnqueueAction(Action action)
+        {
+            MainThreadDispatcher.Enqueue(action);
+        }
+
+        public static void ShowDialog(string message)
+        {
+            DialogPopupWindow.ShowDialog(message);
+        }
+
+        public static void ShowConfirmDialog(string message, Action onYes, Action onNo = null)
+        {
+            DialogPopupWindow.ShowConfirmDialog(message, onYes, onNo);
+        }
+
+        /// <summary>表示中でボーンのあるキャラ。CRC ではメイドと男性が混ざる</summary>
+        public static List<Maid> GetReadyMaidList()
+        {
+            var result = new List<Maid>();
+            var characterManager = GameMain.CharacterManager;
+            if (characterManager == null)
+            {
+                return result;
+            }
+
+            foreach (var maid in characterManager.allCharaList)
+            {
+                if (maid != null && maid.Visible && maid.body0 != null && maid.body0.m_trBones != null)
+                {
+                    result.Add(maid);
+                }
+            }
+            return result;
+        }
     }
 }
