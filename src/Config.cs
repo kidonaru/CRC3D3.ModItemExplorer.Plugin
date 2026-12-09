@@ -81,7 +81,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public float tagBGAlpha = 0.9f;
         public int modelOperationWindowPosX = -1;
         public int modelOperationWindowPosY = -1;
-        public int modelOperationWindowWidth = 480;
+        public int modelOperationWindowWidth = 510;
         public int modelOperationWindowHeight = 420;
 
         // 色設定

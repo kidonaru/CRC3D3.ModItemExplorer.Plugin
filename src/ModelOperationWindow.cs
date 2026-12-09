@@ -13,7 +13,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public readonly static int WINDOW_ID = 582880;
 
         /// <summary>ウィンドウの最小サイズ。タブの行のボタンが重ならない幅を下限にする</summary>
-        public readonly static int MIN_WINDOW_WIDTH = 480;
+        public readonly static int MIN_WINDOW_WIDTH = 510;
         public readonly static int MIN_WINDOW_HEIGHT = 340;
 
         public readonly static int ROW_HEIGHT = 20;
