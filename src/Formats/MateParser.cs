@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
@@ -46,7 +46,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// <summary>ImportCM.LoadMaterial と ReadMaterial と同じ順で読む</summary>
     public static class MateParser
     {
-        public static ParseResult<MateData> Parse(byte[] data) => BinReader.Run(data, ReadFile);
+        public static ParseResult<MateData> Parse(byte[] data) => BinReader.Run(data, ReadFile, TailClassifier.EndString);
 
         private static MateData ReadFile(BinReader r)
         {

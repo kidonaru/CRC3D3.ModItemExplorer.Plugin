@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Xunit;
 
 namespace CRC3D3.ModItemExplorer.Plugin.Tests
@@ -38,6 +38,17 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Assert.True(result.Ok, result.Error);
             Assert.Equal(TailKind.None, result.Tail);
             return result.Value;
+        }
+
+        [Theory]
+        [InlineData(new byte[] { 1, 0 }, TailKind.StaleOverwrite)]
+        [InlineData(new byte[] { 0, 0, 3, (byte)'e', (byte)'n', (byte)'d' }, TailKind.Unknown)]
+        public void BytesAfterTerminator_AreClassifiedByTheZeroByte(byte[] tail, TailKind expected)
+        {
+            var result = MenuParser.Parse(Bytes.Concat(Menu(new[] { "additem", "a.model", "acchat" }), tail));
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal(expected, result.Tail);
         }
 
         [Fact]
@@ -220,6 +231,19 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Assert.Equal(12345, result.Value.Hash);
             Assert.Equal("mat1", result.Value.MaterialName);
             Assert.Equal(2600f, result.Value.RenderQueue);
+            Assert.Null(result.Value.ShaderName);
+        }
+
+        [Fact]
+        public void TrailingShaderName_IsPartOfTheFormat()
+        {
+            var data = Bytes.Build(w => { w.Write("CM3D2_PMATERIAL"); w.Write(1000); w.Write(12345); w.Write("mat1"); w.Write(2600f); w.Write("CM3D2/Toony_Lighted_Trans"); });
+
+            var result = PmatParser.Parse(data);
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal("CM3D2/Toony_Lighted_Trans", result.Value.ShaderName);
+            Assert.Equal(TailKind.None, result.Tail);
         }
 
         [Fact]

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
@@ -17,7 +17,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// <summary>ImportCM.LoadTextureFile と同じ順で読む</summary>
     public static class TexParser
     {
-        public static ParseResult<TexData> Parse(byte[] data) => BinReader.Run(data, Read);
+        public static ParseResult<TexData> Parse(byte[] data) => BinReader.Run(data, Read, null);
 
         private static TexData Read(BinReader r)
         {

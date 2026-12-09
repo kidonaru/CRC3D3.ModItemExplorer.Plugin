@@ -43,7 +43,7 @@ public readonly struct ParseResult<T>
 }
 ```
 
-- 論理的な終端まで読んだあと、残りのバイト数を `TailBytes` に入れる。残りが `end` (BinaryWriter の長さ付き文字列 `03 65 6E 64`) で終わるか、その末尾の一部 (`nd`、`d`) で終わるなら `StaleOverwrite`、それ以外は `Unknown`。
+- 論理的な終端まで読んだあと、残りのバイト数を `TailBytes` に入れる。残りが形式の終端か、その末尾の一部で終わるなら `StaleOverwrite`、それ以外は `Unknown`。終端は `.mate` と `.model` が長さ付き文字列 `end` (`03 65 6E 64`)、`.menu` が引数の数 0 (`00`) で、`.tex` と `.pmat` には無い。`.pmat` の末尾のシェーダー名は形式の一部として読む。
 - 長さ付き文字列は `BinaryReader.ReadString` (UTF-8、7 ビット可変長の長さ) で読む。
 - 配列の長さがファイルの残りより明らかに大きいときは、確保する前に失敗にする (壊れたファイルで巨大な配列を作らない)。
 

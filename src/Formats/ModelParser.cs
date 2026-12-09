@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
@@ -47,7 +47,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// </summary>
     public static class ModelParser
     {
-        public static ParseResult<ModelData> Parse(byte[] data) => BinReader.Run(data, Read);
+        public static ParseResult<ModelData> Parse(byte[] data) => BinReader.Run(data, Read, TailClassifier.EndString);
 
         private static ModelData Read(BinReader r)
         {

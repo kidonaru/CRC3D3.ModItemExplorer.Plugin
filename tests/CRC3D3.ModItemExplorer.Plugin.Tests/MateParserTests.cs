@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -184,6 +184,20 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Assert.True(result.Ok, result.Error);
             Assert.Equal(TailKind.StaleOverwrite, result.Tail);
             Assert.Equal(15, result.TailBytes);
+        }
+
+        [Theory]
+        [InlineData(new byte[] { (byte)'n', (byte)'d' }, TailKind.StaleOverwrite)]
+        [InlineData(new byte[] { (byte)'d' }, TailKind.StaleOverwrite)]
+        [InlineData(new byte[] { 9, (byte)'e', (byte)'n', (byte)'d' }, TailKind.Unknown)]
+        [InlineData(new byte[] { 1, 2, 3 }, TailKind.Unknown)]
+        public void BytesAfterEnd_AreClassifiedByTheEndString(byte[] tail, TailKind expected)
+        {
+            var result = MateParser.Parse(Bytes.Concat(Mate("mat1", null), tail));
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal(expected, result.Tail);
+            Assert.Equal(tail.Length, result.TailBytes);
         }
     }
 }

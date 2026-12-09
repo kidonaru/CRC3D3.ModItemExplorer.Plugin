@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Xunit;
 
 namespace CRC3D3.ModItemExplorer.Plugin.Tests
@@ -142,13 +142,10 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Theory]
-        [InlineData(new byte[] { 0, 0, 3, (byte)'e', (byte)'n', (byte)'d' }, TailKind.StaleOverwrite)]
-        [InlineData(new byte[] { 3, (byte)'e', (byte)'n', (byte)'d' }, TailKind.StaleOverwrite)]
-        [InlineData(new byte[] { (byte)'n', (byte)'d' }, TailKind.StaleOverwrite)]
-        [InlineData(new byte[] { (byte)'d' }, TailKind.StaleOverwrite)]
-        [InlineData(new byte[] { 9, (byte)'e', (byte)'n', (byte)'d' }, TailKind.Unknown)]
+        [InlineData(new byte[] { 3, (byte)'e', (byte)'n', (byte)'d' }, TailKind.Unknown)]
+        [InlineData(new byte[] { 0 }, TailKind.Unknown)]
         [InlineData(new byte[] { 1, 2, 3 }, TailKind.Unknown)]
-        public void BytesAfterLogicalEnd_AreClassified(byte[] tail, TailKind expected)
+        public void BytesAfterPayload_AreUnknownBecauseTexHasNoTerminator(byte[] tail, TailKind expected)
         {
             var result = TexParser.Parse(Bytes.Concat(Tex(1010, new byte[4], 4, 4), tail));
 

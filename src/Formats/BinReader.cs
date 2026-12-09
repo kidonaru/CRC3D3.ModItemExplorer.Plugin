@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 
 namespace CRC3D3.ModItemExplorer.Plugin
@@ -22,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _data = data;
         }
 
-        public static ParseResult<T> Run<T>(byte[] data, Func<BinReader, T> read)
+        public static ParseResult<T> Run<T>(byte[] data, Func<BinReader, T> read, byte[] terminator)
         {
             if (data == null)
                 return ParseResult<T>.Failure("データがありません");
@@ -30,7 +30,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             try
             {
                 var value = read(reader);
-                return ParseResult<T>.Success(value, data, reader.Position);
+                return ParseResult<T>.Success(value, data, reader.Position, terminator);
             }
             catch (ParseException e)
             {

@@ -1,10 +1,10 @@
-namespace CRC3D3.ModItemExplorer.Plugin
+﻿namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>論理的な終端の後ろに残ったバイト列の種類</summary>
     public enum TailKind
     {
         None,
-        /// <summary>短い内容で上書きしたときに残った、前の内容の末尾 (`end` で終わる)</summary>
+        /// <summary>短い内容で上書きしたときに残った、前の内容の末尾 (形式の終端で終わる)</summary>
         StaleOverwrite,
         Unknown,
     }
@@ -27,9 +27,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             TailBytes = tailBytes;
         }
 
-        internal static ParseResult<T> Success(T value, byte[] data, int end)
+        internal static ParseResult<T> Success(T value, byte[] data, int end, byte[] terminator)
         {
-            return new ParseResult<T>(value, null, TailClassifier.Classify(data, end), data.Length - end);
+            return new ParseResult<T>(value, null, TailClassifier.Classify(data, end, terminator), data.Length - end);
         }
 
         internal static ParseResult<T> Failure(string error)

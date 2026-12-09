@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -63,7 +63,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// </summary>
     public static class MenuParser
     {
-        public static ParseResult<MenuData> Parse(byte[] data) => BinReader.Run(data, Read);
+        public static ParseResult<MenuData> Parse(byte[] data) => BinReader.Run(data, Read, TailClassifier.ZeroByte);
 
         private static MenuData Read(BinReader r)
         {
