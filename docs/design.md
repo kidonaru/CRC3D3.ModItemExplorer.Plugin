@@ -20,11 +20,13 @@ COM3D2 の Mod (`.menu`、`.model`、`.mate`、`.tex`) を CRC 3D 3 のシーン
 依存は上から下へだけ向く。`Formats`、`Catalog`、`Placement/State` の純粋な部分は UnityEngine の構造体 (`Vector3`、`Quaternion`、`Color`、`Matrix4x4`、`BoneWeight`、`Rect`、`TextureFormat`) だけを使い、`UnityEngine.Object` を作らない。この部分はテストプロジェクトから実機なしで動かせる。
 
 ```
-UI ── Placement ── Rendering ── Formats
- │        │            │
- │        └── Gizmo    └── Files
+UI ── Gizmo ── Placement ── Rendering ── Formats
+ │                │            │
+ │                └────────────┴── Files
  └── Catalog ── Files, Formats
 ```
+
+`UI/Rules` (数値の入力を履歴 1 件にまとめる範囲、回転の欄に出すオイラー角) も UnityEngine の構造体だけを使い、テストプロジェクトから動かす。
 
 ## Formats: バイナリ形式の解析
 
@@ -192,7 +194,7 @@ public sealed class PlacementState   // 配置の正の値。プリセットと�
 - `Wrapper` は常にプラグインのルート GameObject `CRC3D3.ModItemExplorer.Plugin` の子にし、ゲームのボーンの子にはしない。キャラが消えたときに配置の GameObject が巻き添えで消え、Mesh などが残るのを防ぐため。ルートは最初の配置で作って `DontDestroyOnLoad` にし、原点から動かさない (だから `Wrapper` のローカル値がワールドの値になる)。外から破棄されていたら次の配置で作り直す。
     - ルートが CRC のシーンの切り替えで消えないことは実機で確かめた。セーブの読込とタイトルへの戻り (`GameSessionManager.ReturnToTitle`) のどちらでも、`DontDestroyOnLoad` の GameObject、BepInEx の管理 GameObject の子、`HideFlags.DontSave` の GameObject は残り、シーンの GameObject は消えた。CRC が BepInEx の管理 GameObject を壊すのは起動中 (ワークスペースの CLAUDE.md の記録) で、プラグインのルートを作るのはタイトルを抜けてからなので、いちばん単純な `DontDestroyOnLoad` にした。
 - 外から `Wrapper` か中身の GameObject が破棄されたら、`LateUpdate` で見つけて、その配置の Mesh と Material を破棄し、テクスチャを返して一覧から外す (警告を 1 行出す)。`ModelInstance.Dispose` は GameObject が無くても Mesh、Material、テクスチャを片付ける。
-- 選択は `SelectedId` と `SelectionChanged` だけを持つ。選択中のモデルを光らせるのは UI の側で、マテリアルの `_Color` を元の色と緑 (0.4, 1, 0.4) の間で 1.2 秒周期で往復させ、選択を外したら元の色へ戻す。
+- 選択は `SelectedId` と `SelectionChanged` だけを持つ。選択中のモデルを光らせるのは UI の側 (`SelectionHighlight`) で、ウィンドウを開いている間だけ、マテリアルの `_Color` を元の色と緑 (0.4, 1, 0.4) の間で 1.2 秒周期で往復させる。元の色は光らせ始めるときに控え、選択、中身 (`Content`) のどちらかが変わったとき、ウィンドウを閉じたときに、`SelectionChanged` と `Changed` の中ですぐ書き戻す。色は `PlacementState` に無いので、履歴とプリセットには入らない。
 
 ### PlacementManager
 
@@ -210,7 +212,7 @@ public sealed class PlacementManager : IDisposable
 
     public PlacedModel Find(int id);
     public PlacementState[] CaptureStates();
-    public PlacedModel Add(string menuFile, string displayName, Vector3 point, Quaternion rotation, out string error);
+    public PlacedModel Add(string menuPath, string displayName, Vector3 point, Quaternion rotation, out string error);
     public bool Delete(int id);
     public void DeleteAll();
     public void Select(int id);
@@ -235,7 +237,7 @@ public sealed class PlacementManager : IDisposable
 - `Attach` は今のワールドの姿勢を保ってオフセットを計算する。外すときも今のワールドの姿勢を保つ。ボーンが見つからなければ何もせずに理由を返す。
 - 読み込めない `.menu` (Mod の一覧を読み込み中、ファイルが無い、壊れている) は、履歴とプリセットから作るときは状態だけを持つ空の配置にし、`LoadError` に理由を入れる。Mod の一覧が作り直されたら空の配置を読み直す。プリセットを読んで保存し直したときに、読めなかった配置が消えないようにするため。
 - `Reload` は先に今の中身を片付けてから `.menu` を読み直す。ほかの配置と共有していないテクスチャもファイルから読み直される。読み込めなければ中身を空にして理由を返す。状態と履歴は変えない。
-- `.menu` は索引のファイル名で引く (`ModFileIndex.Resolve(menuFile, null)`)。同じ名前の `.menu` が複数あれば、どの配置も並べた順で先のものになる。
+- `.menu` はフルパスのファイル名とフォルダーで索引を引く (`ModFileIndex.Resolve(ファイル名, フォルダー)`)。そのパスに今もあればそのファイル、無ければ同名で最も近いフォルダーのものになる。
 
 ### アタッチ
 
@@ -288,23 +290,39 @@ public sealed class PresetStore   // Plugin.Presets
 ## Gizmo
 
 - `MTEUtils/TransformGizmo.cs` をそのままリンクする。
-- `GizmoDriver` が描画と入力を受け持つ。描画は `RenderPipelineManager.endCameraRendering` で、`Camera.main` のときだけ `TransformGizmo.Draw` を呼ぶ。入力は旧 Input API で、プラグインのウィンドウの上ではギズモを掴まない。
-- ギズモを掴んでいる間は、ゲームのカメラ操作を止める (MToonMaid の `WindowManager.UpdateCameraControl` と同じ方法)。
-- 移動、回転、拡縮の切り替えキーの既定は移植元と同じ `Z`、`X`、`C` で、ウィンドウが開いていてモデルを選んでいるときだけ効く。
+- `GizmoDriver` が描画と入力を受け持ち、ウィンドウを開いている間だけ働く。描画は `RenderPipelineManager.endCameraRendering` で、`Camera.main` のときだけ `TransformGizmo.Draw` を呼ぶ。入力は旧 Input API。
+- 配置ごとに `TransformGizmo` を 1 つ持ち、対象は `Wrapper`、大きさは移植元と同じ `sizeScale = 0.5`。どの配置に出すかは設定の `gizmoVisibility` (`Hidden`、`Selected`、`All`。既定は移植元と同じ `All`) で決め、非表示の配置には出さない。
+- シーンで選べるのはギズモだけで、移植元と同じく、左ボタンを押した点がどれかのギズモの上なら掴み、その配置を選ぶ。選択中のギズモを先に調べる。何も無い所を押しても選択は変えない。カーソルがプラグインのウィンドウの上にあるときは掴まない。
+- 掴んだら `PlacementManager.BeginChange`、動かすたびに `SetWorldPose(id, wrapper.position, wrapper.rotation, wrapper.localScale)`、離したら `CommitChange` で、1 回のドラッグを履歴 1 件にする。アタッチ中の配置は `LateUpdate` で `Wrapper` を状態から置き直すので、ギズモの変更はかならず `SetWorldPose` を通す。
+- ギズモを掴んでいる間とカーソルがウィンドウの上にある間は、ゲームのカメラ操作 (`CameraMain.inputEnabled`) と uGUI の `EventSystem` を止める (MToonMaid の `WindowManager.UpdateCameraControl` と同じ方法)。
+- 移動、回転、拡縮の切り替えキーの既定は移植元と同じ `Z`、`X`、`C` で、ウィンドウが開いていて配置を選んでいて、入力欄に打っていない間だけ効く。キーは設定ファイルの `gizmoMoveKey`、`gizmoRotateKey`、`gizmoScaleKey` で変えられる。軸の向き (ローカルとワールド) は「配置」タブで切り替える。
 
 ## UI
 
-MToonMaid と同じく、MTEUtils の `WindowManagerBase` と `GUIView` を使う。ウィンドウは 1 枚で、タブは次の 4 つ。
+MToonMaid と同じく、MTEUtils の `WindowManagerBase`、`DockableWindowBase`、`GUIView`、`GUITreeView`、`GUIComboBox`、`KeyBind` を使う。ウィンドウ (`ExplorerWindow`、タイトル `ModItemExplorer`) は 1 枚で、タブは次の 4 つ。どのタブにも、Mod の一覧の状態 (読み込み中の件数、失敗の理由) と、最後の操作の結果や失敗の理由を日本語で出す。
 
-1. アイテム: フォルダーのツリー (`GUITreeView`)、検索欄、`.menu` の一覧 (アイコンは見えている行だけ読み込む)。行を押すと、カメラの注視点の地面に置く。
-2. 配置: 配置したモデルの一覧 (表示の切り替え、削除)、選択中のモデルの位置、回転、拡縮、アタッチ先 (キャラとボーン)、再読込、Undo と Redo。
-3. プリセット: 名前を付けて保存、一覧から読込、削除。
-4. 設定: 追加の Mod パス、開閉キー、ギズモの表示。
+1. アイテム: フォルダーのツリー (`GUITreeView`)、検索欄、`.menu` の一覧。
+    - 一覧は選んだフォルダーの子孫を、検索欄の語 (`MenuCatalog.Search`) で絞る。検索は打ち終わって 0.3 秒たってから行う。行は見えている分だけ描く。
+    - アイコンは `IconCache` が描いた行の分だけ読む。1 フレームに 4 ms まで読み、読めていない行は次のフレームで読む。Repaint で描かなかった行のアイコンは捨てるので、スクロールで外れたとき、ほかのタブにしたとき、一覧が作り直されたとき、ウィンドウを閉じたときに解放され、持つ数は見えている行の数で頭打ちになる。名前は `MIE-icon:` で始め、配置のリークの数え上げ (`MIE:`) と分ける。
+    - 行を押すと `SpawnPoint.Default()` に置いて選ぶ。読み込みはメインスレッドを止める (重い Mod で 1.8 秒) ので、押したフレームには「読み込み中です」を描くだけにして、その表示を Repaint で 1 度描いた次のフレームで読み込む。
+2. 配置: 元に戻す、やり直す、すべて削除 (履歴で戻せるので確認は出さない)、ギズモの移動、回転、拡縮と軸の向き、配置の一覧 (表示の切り替え、選択、削除)、選んだ配置の位置、回転、拡縮、アタッチ先 (キャラとボーン)、アタッチ先なしの表示、読み直し。
+    - 回転は四元数で持つ。欄にはオイラー角を出すが、四元数からオイラー角へ戻すと同じ向きの別の表し方 (実機で (100, 30, 0) が (80, 210, 180)) に変わるので、欄で入れた値とそれから作った四元数を `EulerDisplay` が覚え、四元数がビット単位で同じ間は入れた値を出す。ギズモや Undo で変わったら四元数から計算し直す。
+    - 数値の欄の 1 回の入力を履歴 1 件にする範囲は `EditSession` が決める。ラベルのドラッグはマウスを離すまで、打ち込みは同じ欄にキーボードのフォーカスがあってクリックの無い間。選択が変わったとき、タブを変えたとき、ほかの操作をしたとき、ウィンドウを閉じたときにも確定する。リセットのボタンは 1 回で 1 件。
+    - アタッチ先のキャラは `allCharaList` のうち、シーンに出ていて `body0.m_trBones` のあるキャラで、名前は `status` の `lastName` と `firstName` (無ければ guid の先頭) で出す。ボーンは移植元の 19 か所 (頭、首、胸、手など) から選ぶ。名前で引けることは CRC のメイドで確かめた (男性には `Mune_L`、`Mune_R` が無い)。
+3. プリセット: 名前を付けて保存 (同じ名前なら上書き)、一覧から読込、削除。削除は消えたら戻せないので、もう 1 度押して確かめる。
+4. 設定: 追加の Mod フォルダー (足す、外す。フルパスで、あるフォルダーだけ。変えたら `ModLibrary.Reload()`)、開閉キー (`ToggleKeyRule` で読めるものだけ)、ギズモを出す配置。`PluginConfigStore` に書く。
 
-ウィンドウの開閉キーがゲームの操作に届かないように、MToonMaid の `GameHotkeyGuard` と同じパッチを当てる。
+入力の扱い:
+
+- ウィンドウの開閉キーがゲームの操作に届かないように、MToonMaid の `GameHotkeyGuard` と同じパッチを `CRC.InputManager` の `GetKey`、`GetKeyDown`、`GetKeyUp` に当てる。
+- ウィンドウの入力欄に打っている間は、すべてのキーをゲームに届かせない。CRC の移動 (WASD) は `InputManager` を通らず `Scourt.Utility.InputUtility.GetKey` から `Input.GetKey` を呼ぶので、`InputUtility` の `GetKey`、`GetKeyDown`、`GetKeyUp` (KeyCode 版) にもパッチを当てる。`InputManager` もこれを通る。
+- 「入力欄に打っている」は、最後にマウスのボタンを押したのがプラグインのウィンドウの上で、`GUIUtility.keyboardControl` が 0 でない間とする。ウィンドウの外を押したら、ウィンドウの入力欄からキーボードのフォーカスを外す (外さないと、ゲームで WASD を押すと検索欄にも文字が入る)。Enter でも外す。
+- フィールドの移動中にゲームがロックするカーソルは、MToonMaid と同じくウィンドウの表示中だけ外す (`FieldCursorRule`)。
+- ウィンドウの位置と大きさは保存しない。開くたびに前の位置で出て、ゲームを起動し直すと画面の中央に戻る。
 
 ## 検証
 
 1. バイナリ完全性: テストプロジェクトの `CorpusTests` が、環境変数 `MIE_CORPUS` に `;` 区切りで書いたフォルダーの全ファイルを `Formats` で解析する。未処理の例外が 0 件であること、失敗したファイルの集合が `docs/experiments/proto/corpus_scan.py` の失敗の集合と一致すること、`Unknown` の残りの件数を報告することを確かめる。生成した `Mesh` の妥当性 (頂点数、サブメッシュ数、三角形の添字が頂点数未満で 3 の倍数、ボーンウェイトの添字が bones の長さ未満で合計が 1 に近い、bindposes の数が bones と同じ) は、実機でプラグインのデバッグ用の静的メソッドを `eval_csharp` から呼んで確かめる。
 2. 描画健全性: 実機で不透明、半透明、カットアウト、アウトラインの代表 Mod を置き、プラグインのレンダラーに `Hidden/InternalErrorShader` が 0 件で、BepInEx のログにエラーが無いこと。
 3. 寿命: 置く、動かす、消す、プリセットの保存と復元を繰り返したあと、名前が `MIE:` で始まる `Mesh`、`Material`、`Texture2D`、`GameObject` が 0 件で、`TextureStore` の数が 0 であること。復元した Transform が保存時と一致すること。実機で `RuntimeChecks.StartLifecycle` を回して確かめ、名前に頼らない突き合わせとしてシーン全体の `Material` と `Texture2D` の数が始める前に戻ることも見る。配置があるままシーンを切り替えたあとも 0 件であること。
+4. ウィンドウを通した操作: 実機で `RuntimeChecks.StartUiCycle` を回す。ウィンドウを開いたまま `StartLifecycle` を回し、続けて一覧からの追加、ギズモのドラッグ、数値の入力、Undo と Redo、プリセットの保存と読込、全削除を繰り返して、ウィンドウを閉じた次のフレームで、`MIE:` と `MIE-icon:` の数、`TextureStore` と `IconCache` の数が 0 で、シーン全体の `Material` と `Texture2D` の数が始める前に戻ること。選択を外したあとのマテリアルの `_Color` が、別に読み込んだ同じモデルの色とビット単位で同じこと。ギズモのドラッグと 3 回の打ち込みが、それぞれ Undo 1 回で戻ること。読み込み中の表示を描いたフレームより後に読み込みが始まること。

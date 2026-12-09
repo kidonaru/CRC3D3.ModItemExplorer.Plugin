@@ -202,3 +202,84 @@ Unity は四元数を入れるたびに正規化し直し、その結果は入�
 - 6F の自室のように床にコライダーの無い場所では、三人称の追加の位置は主人公の頭の高さになる。床の高さを主人公の足 (`PlayerMoveController` の位置) から取る手はあるが、画角 35 度のカメラから 2 m 先の床は画面の下に外れて見えないので、注視点に置くほうが見つけやすい。
 - 背の高いモデル (水飲み器、1.05 m) は見た目の底を目の高さに置くので、上が画面から切れる。
 - 外から破棄された配置は履歴に残ったままで、その配置の追加を Undo しても何も起きない (実機で 3 回空振りした)。
+
+# ウィンドウとギズモの確認 (UI)
+
+2026-12-10 に、ウィンドウ (`ExplorerWindow`)、ギズモ (`GizmoDriver`)、選択の点滅 (`SelectionHighlight`)、キー入力の遮断 (`GameHotkeyGuard`) を配備した CRC 3D 3 で、設計書の「検証」の 2 と 4 を確かめた。
+
+- DLL: SHA-256 `6e7ed603c1d44a1409edce3e1b9c6175e2012e476f6e48bd3d85ce73c82b9e5f` (ビルドと配備先で一致、コミット `ff1d08d`)。画面は 1 つ前の DLL (`fee4de01…`、違いは `StartUiCycle` の準備だけ) で撮った
+- セーブ 000 (2026-12-08 22:57) を読み込み、`SceneWorld` の 6F の自室で確かめた。カメラは三人称の肩越しで、前を向いたまま動かしていない。セーブはしていない。
+- マウスとキーは実機に送れないので、入力の経路はプラグインの型を `eval_csharp` から呼んで通した。ギズモは `GizmoDriver.TryGrab`、`DragTo`、`EndDrag` を、実際のマウスと同じく画面の座標で呼んだ。数値の入力は `ExplorerWindow.EditPose` を、打ち込みと同じ `EditGesture.Typing` とキーボードのフォーカスの ID で呼んだ。
+
+## 画面
+
+| アイテム | 配置 |
+|---|---|
+| ![アイテムのタブ](img/ui-items.png) | ![配置のタブ](img/ui-placements.png) |
+| プリセット | 設定 |
+| ![プリセットのタブ](img/ui-presets.png) | ![設定のタブ](img/ui-settings.png) |
+
+アイテムのタブは「table」で検索した 31 件で、見えている 11 行にだけアイコンを読んでいる。配置のタブは水飲み器を選んだところで、選択中の行と移動のボタンが緑になっている。ウィンドウの背景には、緑に光った水飲み器と移動のギズモが透けて見える。
+
+![移動のギズモと選択の点滅](img/ui-gizmo-move-highlight.png)
+
+`camera:CameraMain` で撮った。どちらの配置にもギズモが出ていて (設定の既定 `すべて`)、選んだ水飲み器が緑に光っている。ギズモは水飲み器の台に隠れず、手前に描かれている。
+
+![回転のギズモ](img/ui-gizmo-rotate.png)
+
+選択をテーブルに移して回転のギズモにした。水飲み器の `_Color` は 5 枚とも `(1, 1, 1, 1)` (float のビットで `3F800000`) に戻った。
+
+## ウィンドウを通した操作と後片付け
+
+`RuntimeChecks.StartUiCycle(20, 10)` を回した。手順は次のとおり。
+
+1. 準備: 見える配置と隠した配置を置いてウィンドウの 4 つのタブを 1 度ずつ描き、片付けてウィンドウを閉じる。一度だけ作られるもの (下の「準備で作られるもの」) をここで作る
+2. ウィンドウを閉じた状態で、シーン全体の数を控える
+3. ウィンドウを開いて配置のタブを出したまま、`StartLifecycle(20)` を回す
+4. UI の手順を 10 周回す。1 周で、検索欄に代表の `.menu` の名前を入れて一覧から `RequestAdd` で置き、光ったことを見て、ギズモを掴んで動かし、Undo と Redo をして、数値の欄に 3 回打ち込み、Undo と Redo をして、選択を外して色を見て、プリセットに保存し、全削除し、プリセットを読み、全削除する
+5. ウィンドウを閉じ、次のフレームで `Census()` とシーン全体の数を見る
+
+色の正は、同じ `.menu` を `ModelLoader.LoadFromMenu` で別に読んだときの `_Color` で、選択を外した直後のマテリアルの色とビット単位で比べた。
+
+| 項目 | 結果 |
+|---|---|
+| `StartLifecycle(20)` (ウィンドウを開いたまま) | 失敗 0 件。四元数の差は最大 2 ULP、保ったワールドの姿勢の差は 3.8e-6 m、描画の直前の追従の誤差は最大 1.9e-6 m (300 回) |
+| UI の手順の失敗 | 0 件 (10 周) |
+| 一覧から置いた時間 (代表 5 種、10 回) | 最大 36 ms、平均 23 ms |
+| 読み込み中の表示を描いたフレームから読み込みを始めたフレームまで | 10 回とも 1 フレーム |
+| 光らせたマテリアル / 色が元と変わったのを見たマテリアル | 18 / 18 |
+| 選択を外したあとの `_Color` | 10 回とも、別に読んだものとビット単位で一致 |
+| ギズモのドラッグ、3 回の打ち込み | どちらも Undo 1 回で操作の前の状態にビット単位で戻り、Redo で後の状態に戻った |
+| プリセットを通した状態と Transform | 保存時とビット単位で一致 |
+| ウィンドウを閉じた次のフレームの `Census()` | `MIE:` の Mesh、Material、Texture2D、GameObject、`texOwned`、`texBorrowed`、`MIE-icon:` の Texture2D、`IconCache` の数がすべて 0。`errorShaderRenderers=0` |
+| シーン全体の数 (準備の後、ウィンドウを閉じた状態) | `material=4269 texture2D=3918 mesh=13502 gameObject=286243` (frame 1159) |
+| シーン全体の数 (ウィンドウを閉じた次のフレーム) | `material=4269 texture2D=3918 mesh=13502 gameObject=286243` (frame 1662) |
+| 起動直後からの Texture2D と Material のインスタンス ID の差 | 増えたのは下の「準備で作られるもの」だけで、減ったものは 0 |
+
+### 準備で作られるもの
+
+起動直後 (セーブを読んだ直後) と、`StartUiCycle` の後でインスタンス ID を突き合わせると、増えたのは次のものだけで、減ったものは無かった。どれも 1 つのプロセスで 1 度だけ作られ、2 回目の実行では増えない。
+
+- Texture2D: IMGUI の `UnityGUIClip`、`GUIView.InitStyles` の 1x1 の色のテクスチャ 9 枚、組み込みのスキンのテクスチャ (`box`、`button`、`toggle`、`toggle on`、`textfield`、`vertical scrollbar`、`vertical scrollbar thumb`)
+- Material: IMGUI の `Hidden/Internal-GUITextureClip`、`Hidden/Internal-GUITextureClipText`、ギズモの線の `Hidden/Internal-Colored`
+- GameObject: プラグインのルート `CRC3D3.ModItemExplorer.Plugin` (GameObject は 1 つ前の DLL の実行で突き合わせた)
+
+組み込みのスキンのテクスチャは、その状態のコントロールを初めて描いたときに読まれる。準備で隠した配置を描くまでは、寿命の確認の中で初めて非表示のトグルを描いたときに `toggle` が読まれ、シーン全体の Texture2D が 1 つ戻らなかった (同じプロセスで 2 回目を回すと、インスタンス ID で増減 0)。
+
+## キー入力の遮断
+
+- 入力欄に打っている状態を作り (`WindowManager` の `_focusInWindow` と `GUIUtility.keyboardControl` を書いた)、パッチの前処理を呼んだ。`W` はゲームの元のメソッドを呼ばずに false を返し、`Mouse0` は元のメソッドを呼んだ。状態を戻すと `W` も元のメソッドを呼んだ。
+- `InputUtility` の前処理は、移動のモード (`PlayerInput.Mode.Move`) の間に 1 フレームあたり約 27 回呼ばれた (184 フレームで 4,968 回)。CRC の移動の入力 (`PlayerInput` の WASD と Shift) は毎フレーム `InputUtility.GetKey` を呼ぶので、呼び出し元に埋め込まれずにパッチが効いていると見ている (どのキーの呼び出しかは数えていない)。
+- 開閉キーの遮断は MToonMaid と同じ判断 (`HotkeyInputRule`) をそのまま使っている。キーを押せないので、実機では確かめていない。
+
+## ログ
+
+確認の間の BepInEx のログ (`LogOutput.log`) と Unity のログ (`Player.log`) に、プラグインのエラー、警告、例外は無かった。`Hidden/InternalErrorShader` はどちらのログにも出ず、`Census()` の `errorShaderRenderers` は 0 だった。
+
+`StartUiCycle` のコルーチンで出た例外は `LogOutput.log` に出ず、`%USERPROFILE%\AppData\LocalLow\KISS\CRC 3D 3\Player.log` にだけ出た (作りかけの版の確認で 1 度出た)。実機で確かめるときは両方を見る。
+
+## 気づいたこと
+
+- ギズモの軸の線のちょうど上 (画面の同じ列) を押すと掴めないことがある。追加した直後の配置はカメラの注視点にあり、カメラがワールドの軸を向いていると、視線を含む面ハンドルが画面で線に潰れる。`TransformGizmo.IsInsideTriangle` は潰れた三角形の延長線上の点を内側とみなし、面を掴もうとして交点が取れずに諦める。軸から 2 ピクセル離すと掴めた (`DragGizmo(962, 613.7)` は掴み、`DragGizmo(960, 613.7)` は掴まなかった)。MTEUtils の判定なので、このリポジトリでは直していない。
+- 光らせる色の往復は `Time.time` で決まるので、撮る瞬間によっては元の色に近い。同じ状態で 3 回撮って 1 回目と 2 回目は白に近く、3 回目は緑だった。
+- 代表 5 種は軽いので一覧から置く時間は 50 ms 未満だった。重い Mod (`CM3D2\etc\フィッシュル(原神)\ワンピース\yukukanezamadefeixieer_onep_z1_i_.menu`) を `RequestAdd` で置くと、「読み込み中です」を描いたのがフレーム 3691、読み込みを始めたのがフレーム 3692 で、読み込みに 1,755 ms かかった。

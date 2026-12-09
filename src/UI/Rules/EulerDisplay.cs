@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// 回転の欄に出すオイラー角を覚える。四元数からオイラー角へ戻すと別の表し方 (190 度が -170 度など) になるので、
+    /// 回転の欄に出すオイラー角を覚える。四元数からオイラー角へ戻すと別の表し方 ((100, 30, 0) が (80, 210, 180) など) になるので、
     /// 欄で入れた値から作った四元数がそのまま残っている間は、入れた値を出し続ける
     /// </summary>
     public sealed class EulerDisplay
