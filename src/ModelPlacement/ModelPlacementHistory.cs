@@ -44,6 +44,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>前フレームの編集モード。モード復帰時に基準を取り直すために持つ</summary>
         private bool _wasEditing;
 
+        /// <summary>Undo と Redo で作り直した配置の、前のラッパーから今のラッパーを引く表。項目は登録時のラッパーで配置を指す</summary>
+        private readonly ReplacementTable<StudioModelStatWrapper> _replacements
+            = new ReplacementTable<StudioModelStatWrapper>();
+
         public ModelPlacementHistory(SelfModelPlacer placer)
         {
             _placer = placer;
@@ -132,6 +136,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             _generation++;
             _baselines.Clear();
+            _replacements.Clear();
         }
 
         /// <summary>
@@ -237,66 +242,64 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             _baselines[model] = state;
-            RegisterExistence("モデル配置: " + ResolveDisplayName(state, model?.displayName), state, model);
+            RegisterExistence("モデル配置: " + ResolveDisplayName(state, model?.displayName), state, model, true);
         }
 
         /// <summary>
         /// state と fallbackName は削除前に控えておくこと
         /// （破棄後は BuildPresetItem も displayName も読めないため）
         /// </summary>
-        public void RegisterDelete(ModelPlacementPresetItem state, string fallbackName)
+        public void RegisterDelete(StudioModelStatWrapper model, ModelPlacementPresetItem state, string fallbackName)
         {
             if (state == null)
             {
                 return;
             }
 
-            RegisterExistence("モデル削除: " + ResolveDisplayName(state, fallbackName), state, null);
+            RegisterExistence("モデル削除: " + ResolveDisplayName(state, fallbackName), state, model, false);
         }
 
-        /// <summary>
-        /// 生成/削除の履歴。undo/redo で再生成するたびにラッパーが変わるため、
-        /// クロージャ間で共有するローカル変数に現在のインスタンスを持たせる
-        /// </summary>
+        /// <summary>生成/削除の履歴。作り直したラッパーは _replacements に載せ、ほかの項目からも引けるようにする</summary>
         private void RegisterExistence(
-            string description, ModelPlacementPresetItem state, StudioModelStatWrapper model)
+            string description, ModelPlacementPresetItem state, StudioModelStatWrapper model, bool created)
         {
-            // null は「今は存在しない」。create/delete 両方から書き換える
-            var current = model;
+            var exists = created;
             var generation = _generation;
 
             Action create = () =>
             {
-                if (current != null)
+                if (exists)
                 {
                     return;
                 }
 
                 RunSuppressed(() =>
                 {
-                    current = _placer.RestoreModel(state);
-                    Rebase(current);
+                    var restored = _placer.RestoreModel(state);
+                    _replacements.Replace(Resolve(model), restored);
+                    exists = restored != null;
+                    Rebase(restored);
                 });
                 ModItemManager.instance.UpdateModelItems();
             };
 
             Action delete = () =>
             {
-                if (current == null)
+                if (!exists)
                 {
                     return;
                 }
 
                 RunSuppressed(() =>
                 {
+                    var current = Resolve(model);
                     Forget(current);
                     _placer.DeleteModel(current);
-                    current = null;
+                    exists = false;
                 });
                 ModItemManager.instance.UpdateModelItems();
             };
 
-            var created = model != null;
             undoStack.Register(
                 description,
                 created ? delete : create,
@@ -321,8 +324,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 + ResolveDisplayName(state, model?.displayName);
             undoStack.Register(
                 description,
-                () => RunSuppressed(() => _placer.SetVisible(model, !visible)),
-                () => RunSuppressed(() => _placer.SetVisible(model, visible)),
+                () => RunSuppressed(() => _placer.SetVisible(Resolve(model), !visible)),
+                () => RunSuppressed(() => _placer.SetVisible(Resolve(model), visible)),
                 () => IsAlive(model));
         }
 
@@ -348,8 +351,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 + ResolveDisplayName(state, model?.displayName);
             undoStack.Register(
                 description,
-                () => RunSuppressed(() => _placer.SetLayer(model, beforeLayer)),
-                () => RunSuppressed(() => _placer.SetLayer(model, afterLayer)),
+                () => RunSuppressed(() => _placer.SetLayer(Resolve(model), beforeLayer)),
+                () => RunSuppressed(() => _placer.SetLayer(Resolve(model), afterLayer)),
                 () => IsAlive(model));
         }
 
@@ -384,6 +387,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void ApplyAttachState(StudioModelStatWrapper model, ModelPlacementPresetItem state)
         {
+            model = Resolve(model);
             RunSuppressed(() =>
             {
                 if (!_placer.RestoreAttachState(model, state))
@@ -412,6 +416,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void ApplyTransformState(StudioModelStatWrapper model, ModelPlacementPresetItem state)
         {
+            model = Resolve(model);
             RunSuppressed(() =>
             {
                 _placer.ApplyTransform(model, state);
@@ -449,10 +454,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return Mathf.Abs(a - b) < TransformEpsilon;
         }
 
-        /// <summary>履歴エントリの canApply 用。破棄済みモデルへの適用を飛ばす</summary>
-        private static bool IsAlive(StudioModelStatWrapper model)
+        private StudioModelStatWrapper Resolve(StudioModelStatWrapper model)
         {
-            return model?.obj as GameObject != null;
+            return _replacements.Resolve(model);
+        }
+
+        /// <summary>履歴エントリの canApply 用。破棄済みモデルへの適用を飛ばす</summary>
+        private bool IsAlive(StudioModelStatWrapper model)
+        {
+            return Resolve(model)?.obj as GameObject != null;
         }
 
         /// <summary>アイテム名を優先し、menu が引けないときはモデル名にフォールバックする</summary>

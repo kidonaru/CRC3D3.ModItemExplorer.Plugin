@@ -1135,7 +1135,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             if (!isBatching)
             {
-                history.RegisterDelete(historyState, historyName);
+                history.RegisterDelete(model, historyState, historyName);
             }
         }
 

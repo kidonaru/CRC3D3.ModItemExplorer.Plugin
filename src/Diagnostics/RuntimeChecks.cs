@@ -222,6 +222,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ExpectSnapshot(run, added, "削除をもう一度 Undo した後");
             yield return null;
 
+            run.phase = "recreate";
+            ExpectRecreatedPlacementKeepsLaterEntries(run, paths[0], added);
+            yield return null;
+
             // Undo と Redo で作り直した配置は別のインスタンスになるので、ここから先は今の一覧を使う
             models = placer.modelList;
             snapshots = new List<string> { Snapshot() };
@@ -311,6 +315,42 @@ namespace CRC3D3.ModItemExplorer.Plugin
             placer.DeleteAll();
             yield return null;
             run.Expect(IsCensusZero(), "全削除の次のフレームの Census が 0 でない: " + Census());
+        }
+
+        /// <summary>
+        /// 置いて動かし、Undo 2 回と Redo 2 回で動かした後に戻ることと、
+        /// 置いて消し、削除の Undo で作り直した配置が配置の Undo で消えることを確かめる。終わると initial の状態に戻す
+        /// </summary>
+        private static void ExpectRecreatedPlacementKeepsLaterEntries(LifecycleRun run, string path, string initial)
+        {
+            var history = placer.history;
+            var model = placer.CreateModel(Path.GetFileName(path), path, 0, true);
+            run.Expect(model != null, "置けない: " + path);
+            if (model == null)
+            {
+                return;
+            }
+            history.UpdateTransformAggregation(placer.modelList, true);
+            var item = placer.BuildPresetItem(model);
+            item.posX += 0.5f;
+            item.rotY += 30f;
+            placer.ApplyTransform(model, item);
+            history.UpdateTransformAggregation(placer.modelList, true);
+            var moved = Snapshot();
+
+            run.Expect(history.undoStack.Undo() != null && history.undoStack.Undo() != null, "移動と配置を Undo できない");
+            ExpectSnapshot(run, initial, "移動と配置を Undo した後");
+            run.Expect(history.undoStack.Redo() != null && history.undoStack.Redo() != null, "配置と移動を Redo できない");
+            ExpectSnapshot(run, moved, "配置と移動を Redo した後");
+            history.undoStack.Undo();
+            history.undoStack.Undo();
+            ExpectSnapshot(run, initial, "もう一度 Undo した後");
+
+            var other = placer.CreateModel(Path.GetFileName(path), path, 0, true);
+            placer.DeleteModel(other);
+            run.Expect(history.undoStack.Undo() != null, "削除を Undo できない");
+            run.Expect(history.undoStack.Undo() != null, "配置を Undo できない");
+            ExpectSnapshot(run, initial, "削除と配置を Undo した後");
         }
 
         /// <summary>
