@@ -11,7 +11,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public class ModelMaidAttachRowDrawer
     {
         private static SelfModelPlacer placer => SelfModelPlacer.instance;
-        private static ModItemManager modItemManager => ModItemManager.instance;
 
         /// <summary>部位のボタン幅。部位名は 2 文字程度なので固定にし、残りはメイド側へ回す</summary>
         private const float PointButtonWidth = 60f;
@@ -21,7 +20,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly GUIComboBox<Maid> _maidComboBox = new GUIComboBox<Maid>
         {
-            getName = (maid, _) => maid == null ? "なし" : maid.status.fullNameJpStyle,
+            getName = (maid, _) => maid == null ? "なし" : MTEUtils.GetMaidName(maid),
             contentSize = new Vector2(150, 300),
         };
 
@@ -54,7 +53,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var maid = attachedMaid;
             if (maid == null)
             {
-                maid = maids.Contains(_pendingMaid) ? _pendingMaid : modItemManager.currentMaid;
+                maid = maids.Contains(_pendingMaid) ? _pendingMaid : null;
             }
 
             view.BeginHorizontal();

@@ -463,8 +463,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             // メイドを選べるため、同じ部位のままのメイドの付け替えも見分けられるよう名前を添える
             var maid = string.IsNullOrEmpty(state.attachMaidGuid)
-                ? null : GameMain.Instance.CharacterMgr.GetMaid(state.attachMaidGuid);
-            return maid != null ? maid.status.fullNameJpStyle + " / " + point.displayName : point.displayName;
+                ? null : MTEUtils.GetMaidByGuid(state.attachMaidGuid);
+            return maid != null ? MTEUtils.GetMaidName(maid) + " / " + point.displayName : point.displayName;
         }
     }
 }

@@ -1645,7 +1645,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>選択中アイテムを、選択中の配置プラグインへ配置する</summary>
         private void CreateSelectedModel()
         {
-            modItemManager.CreateModel(selectedItem, SelfModelPlacer.PluginName);
+            modItemManager.CreateModel(selectedItem);
 
             // 配置したモデルをすぐ操作できるよう操作ウィンドウを前面へ出す。
             windowManager.modelOperationWindow.Activate();

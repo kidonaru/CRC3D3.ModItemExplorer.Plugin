@@ -421,8 +421,8 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 | `build: MTEUtils のリンクと MTEUtilsCrc の代わりを足す` | 5.3 節のリンクと 4 つのファイル。`Properties/AssemblyInfo.cs` を消す | エラーの一覧から MTEUtils の型が消える |
 | `feat: BepInEx から起動し、Alt+I で開く` | 入口 (5.1 節)。`GameHotkeyGuard` を `prototype` から戻し、ログを `MTEUtils.LogError` などに替える。`Config` の既定 (`Alt+I`。`contentMode` の既定の `モデル` は b の 2 番目で済んでいる)。タイトルのシーン名と `LoadSceneMode.Single` | エラーの一覧から UnityInjector が消える |
 | `feat: Mod フォルダーと追加のフォルダーから .menu を一覧にする` | `ModItemManager.Load` のワーカーの初めに索引を作る。`LoadModItems`、`GetOrLoadModMenu`、`DumpDuplicatedMods`、`modRootItem` のパス。`TextureManager` のアイコン。設定の追加フォルダーの行。`IsVisibleMenu` の絞り込み (7 節の 4) | エラーの一覧から `GameUty`、`UTY`、`TextureResource` が消える |
-| `feat: 選んだ .menu を URP のマテリアルで置く` | `SelfModelPlacer` の `CreateModel`、`ReloadModel` を `ModelLoader` と `TextureStore` に替え、`ModelInstance` を配置ごとに持つ。`SpawnPoint`。アタッチのキャラの探し方。`ModelMaidAttachRowDrawer`。`ModelMenuScript`、`ModelMeshLoader`、`RuntimeAssetReload`、`GizmoRenderHack` を消す。置くときは押したアイテムのフルパスを使い、プリセットに `filePath` を足す (8 節の 3) | エラーの一覧から `ImportCM`、`CharacterMgr` が消える |
-| `fix: URP でギズモを描き、ウィンドウの上でゲームの入力を止める` | `ModelGizmoManager` の `endCameraRendering`。`WindowManager` のカメラ、`EventSystem`、カーソル | **ここでビルドが通る**。`dotnet test` が通る |
+| `feat: 選んだ .menu を URP のマテリアルで置く` | `SelfModelPlacer` の `CreateModel`、`ReloadModel` を `ModelLoader` と `TextureStore` に替え、`ModelInstance` を配置ごとに持つ。`SpawnPoint`。アタッチのキャラの探し方。`ModelMaidAttachRowDrawer`。`ModelMenuScript`、`ModelMeshLoader`、`RuntimeAssetReload` を消す。置くときは押したアイテムのフルパスを使い、プリセットに `filePath` を足す (8 節の 3)。モデル再読込で `.tex` を読み直す (8 節の 10)。外から破棄された配置の片付け (8 節の 2) | エラーの一覧から `ImportCM`、`CharacterMgr` が消える |
+| `fix: URP でギズモを描き、ウィンドウの上でゲームの入力を止める` | `ModelGizmoManager` の `endCameraRendering`。`WindowManager` のカメラ、`EventSystem`、カーソル。`WindowManager` の `GizmoRender` のロックと掴みの抑止を外し、`GizmoRenderHack` を消す (`WindowManager` が使うので、5 番目ではなくここで消す) | **ここでビルドが通る**。`dotnet test` が通る |
 | `feat: 配置の Undo と Redo を自前の履歴で行う` | 積み場のクラス、`ModelPlacementHistory` の登録先、ボタンとキー (7 節の 3) | ビルド、テスト (積み場の単体テスト) |
 | `test: 実機の確認用の RuntimeChecks を足す` | `Census()` と、`SelfModelPlacer` を通した寿命のループ | ビルド |
 
@@ -462,7 +462,7 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 ## 8. リスク
 
 1. **ビルドが c の途中まで通らない**。a から c の 6 番目まではビルドが赤いので、途中のコミットを二分探索に使えない。各コミットでエラーの一覧が減ることと、残りの名前が決まった集合に収まることを確かめて補う。
-2. **アタッチで小物が歪む、キャラが消えると巻き添えになる**。移植元はラッパーをボーンの子にするので、ボーンの拡縮を受け継ぐ。CRC の頭のボーンの `lossyScale` は軸ごとに 0.93〜1.04 で、小物は最大 7% ほど歪む。場面の途中でキャラが消えると配置の GameObject も消え、Mesh と Material は全削除かシーンの切り替えまで残る。移植元のまま進め、d の 7 で確かめる。目に見える問題なら、試作の `PlacementManager` の追従 (ボーンの子にせず `LateUpdate` で位置と回転だけを合わせる) に替える。
+2. **アタッチで小物が歪む、キャラが消えると巻き添えになる**。移植元はラッパーをボーンの子にするので、ボーンの拡縮を受け継ぐ。CRC の頭のボーンの `lossyScale` は軸ごとに 0.93〜1.04 で、小物は最大 7% ほど歪む。場面の途中でキャラが消えると配置の GameObject も消える。移植元では Mesh と Material が全削除かシーンの切り替えまで残るので、c の 5 番目で `SelfModelPlacer.ReleaseDestroyedModels` を足した。ウィンドウを閉じている間も入口の `Update` から毎フレーム呼び、ラッパーが外から破棄された配置を履歴に積まずに削除して、`ModelInstance` の Mesh、Material、テクスチャを返す。ボーンの子にする作りは移植元のまま進め、d の 7 で確かめる。目に見える問題なら、試作の `PlacementManager` の追従 (ボーンの子にせず `LateUpdate` で位置と回転だけを合わせる) に替える。
 3. **同じ名前の .menu の取り違え**。移植元は menu をファイル名で持ち、`GameUty` が選んだ 1 つを置く。コーパスでは 2,641 の名前が重複していた。CRC 版は `MenuInfo` にフルパスを持たせて、押したファイルを置く。プリセットには `fileName` に加えて `filePath` を書き、読むときはパスを先に試し、無ければ `ModFileIndex.Resolve(fileName, フォルダー)` で引く。足すのは要素だけなので、移植元の形式のプリセットも読める。
 4. **置く位置の高さ**。`.menu` のメッシュは体の座標で作られている (チョーカーは根元の 1.4 m 上)。床のコライダーの無い部屋 (6F の自室) では `SpawnPoint` が注視点を返すので、チョーカーが頭の上に出る。試作は見た目の底を床に合わせて直したが、移植元に無い動きなので入れない。気になれば後で足す。
 5. **アイコンのメモリ**。移植元の `TextureManager` は、見たアイコンをシーンの切り替えまで全部持つ。3 万件を超える Mod をフラットビューで眺めると、その分のテクスチャが残る。移植元と同じ動きなので変えない。
@@ -470,4 +470,4 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 7. **カテゴリで隠れる menu**。移植元は、`category` が編集できる部位でない menu を隠す (`FixMenu` の `isHidden`)。知らない部位の名前を使う小物の Mod は一覧に出ない。移植元と同じ動きなので変えない。
 8. **CRC のタイトルのシーン名**。移植元は `"SceneTitle"` でプラグインを閉じる。CRC の名前が違えば、タイトルに戻ってもウィンドウが開いたままになる。c の 3 番目で確かめ、CRC も `SceneTitle` だった (実機の `SceneManager` のビルド設定は `_crc`、`SceneADV`、`SceneWorld`、`SceneTitle`、`SceneRomanceSystem` の 5 つ)。
 9. **MTEUtils のコミットの差**。5.3 節のとおり。曖昧な呼び出しのエラーが出たら、サブモジュールを `6d52afa` に戻す。
-10. **モデル再読込で .tex の変更が出ない**。移植元の `ReloadModel` は、新しい中身を読み終えてから古い中身と入れ替える (失敗したら古いものを残す)。`TextureStore` は解決したパスごとにテクスチャを共有するので、古い中身が持っている間に読むと、ファイルを読み直さずに同じテクスチャを返す。読み直すときは、その配置が使うパスを `TextureStore` で読み直させる手段を足す。試作は先に古い中身を片付けてから読んでいたが、それだと失敗したときに古いモデルが残らない。d の 10 で確かめる。
+10. **モデル再読込で .tex の変更が出ない**。移植元の `ReloadModel` は、新しい中身を読み終えてから古い中身と入れ替える (失敗したら古いものを残す)。`TextureStore` は解決したパスごとにテクスチャを共有するので、古い中身が持っている間に読むと、ファイルを読み直さずに同じテクスチャを返す。読み直すときは、その配置が使うパスを `TextureStore` で読み直させる手段を足す。試作は先に古い中身を片付けてから読んでいたが、それだと失敗したときに古いモデルが残らない。c の 5 番目で `ModelInstance.DetachTextures` (中で `TextureStore.Detach`) を足し、`ReloadModel` は読む前に古い中身のテクスチャを共有から外す。古い中身は外したテクスチャを使い続け、返したときに破棄される。新しい中身は同じパスをファイルから読み直す。CRC から借りたテクスチャは外さない。移植元の再読込は `.mate` か `.tex` が欠けていると失敗にして古いモデルを残したが、CRC 版の `ModelLoader` は警告を出して欠けたまま組み立てるので、その場合も入れ替わる。d の 10 で確かめる。

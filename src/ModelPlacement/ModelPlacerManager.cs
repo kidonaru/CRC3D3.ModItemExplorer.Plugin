@@ -24,13 +24,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        public void CreateModel(string label, string fileName, int group, string pluginName, bool visible)
+        public void CreateModel(string fileName, string filePath, int group, bool visible)
         {
-            if (pluginName == SelfModelPlacer.PluginName)
-            {
-                selfPlacer.CreateModel(fileName, group, visible);
-                return;
-            }
+            selfPlacer.CreateModel(fileName, filePath, group, visible);
         }
 
         public void DeleteModel(StudioModelStatWrapper model)

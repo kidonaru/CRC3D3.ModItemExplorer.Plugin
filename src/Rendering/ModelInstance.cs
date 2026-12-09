@@ -37,6 +37,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         internal void AddMaterial(Material material) => _materials.Add(material);
 
+        /// <summary>借りているテクスチャを TextureStore の共有から外す。次に同じ .tex を読むモデルはファイルから読み直す</summary>
+        public void DetachTextures()
+        {
+            foreach (var lease in _leases)
+                _textures.Detach(lease);
+        }
+
         /// <summary>GameObject、Mesh、Material を Destroy し、テクスチャを返す。2 度目以降は何もしない</summary>
         public void Dispose()
         {

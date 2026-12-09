@@ -13,6 +13,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public int type { get; set; }
         public string label { get; set; }
         public string fileName { get; set; }
+        /// <summary>読んだ .menu のフルパス</summary>
+        public string filePath { get; set; }
         public string prefabName { get; set; }
         public int myRoomId { get; set; }
         public long bgObjectId { get; set; }

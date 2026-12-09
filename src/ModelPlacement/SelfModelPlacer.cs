@@ -95,31 +95,29 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var wrapper = (GameObject)model.obj;
             var oldContent = _modelContents[model];
-            var resources = new List<UnityEngine.Object>();
-            GameObject replacement = null;
+            ModelInstance oldInstance;
+            _disposables.TryGetValue(model, out oldInstance);
+            ModelInstance replacement = null;
             try
             {
-                RuntimeAssetReload.RefreshSearchPath(model.infoWrapper.fileName);
-                var script = ModelMenuScript.Load(model.infoWrapper.fileName);
-                if (script == null || string.IsNullOrEmpty(script.modelFileName))
-                    throw new InvalidOperationException("menuからモデルを取得できませんでした。");
+                // 同じパスのテクスチャを古い中身と共有したままだとファイルを読み直さないので、先に共有から外す
+                oldInstance?.DetachTextures();
+                var result = ModelLoader.LoadFromMenu(model.infoWrapper.filePath, modItemManager.modFileIndex, textureStore);
+                if (!result.Ok)
+                    throw new InvalidOperationException(result.Error);
 
-                replacement = ModelMeshLoader.LoadMesh(script.modelFileName, oldContent.layer, resources);
-                if (replacement == null)
-                    throw new InvalidOperationException("モデルを読み込めませんでした。");
-                replacement.SetActive(false);
-                // 再読み込みでは欠損を黙って無視せず、失敗として旧モデルを保持する
-                ApplyMenuChanges(replacement, script, resources, strict: true);
-                SetLayerRecursively(replacement, oldContent.layer);
-                replacement.transform.SetParent(wrapper.transform, false);
-                replacement.transform.localPosition = oldContent.transform.localPosition;
-                replacement.transform.localRotation = oldContent.transform.localRotation;
-                replacement.transform.localScale = oldContent.transform.localScale;
+                replacement = result.Instance;
+                var replacementGo = replacement.Root;
+                replacementGo.SetActive(false);
+                SetLayerRecursively(replacementGo, oldContent.layer);
+                replacementGo.transform.SetParent(wrapper.transform, false);
+                replacementGo.transform.localPosition = oldContent.transform.localPosition;
+                replacementGo.transform.localRotation = oldContent.transform.localRotation;
+                replacementGo.transform.localScale = oldContent.transform.localScale;
             }
             catch (Exception e)
             {
-                if (replacement != null) UnityEngine.Object.Destroy(replacement);
-                DestroyAll(resources);
+                replacement?.Dispose();
                 MTEUtils.LogWarning("モデルの再読み込みに失敗しました。{0}", e.Message);
                 MTEUtils.ShowDialog("モデルの再読み込みに失敗しました（元のモデルを保持）\n" + e.Message);
                 return false;
@@ -130,21 +128,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var wasActive = oldContent.activeSelf;
             oldContent.SetActive(false);
             oldContent.transform.SetParent(null, false);
-            _modelContents[model] = replacement;
-            List<UnityEngine.Object> oldResources;
-            _disposables.TryGetValue(model, out oldResources);
-            _disposables[model] = resources;
-            replacement.SetActive(wasActive);
+            _modelContents[model] = replacement.Root;
+            _disposables[model] = replacement;
+            replacement.Root.SetActive(wasActive);
             UnityEngine.Object.Destroy(oldContent);
-            if (oldResources != null) DestroyAll(oldResources);
+            oldInstance?.Dispose();
             RefreshHighlight();
             MTEUtils.Log("モデルを再読み込みしました。{0}", model.infoWrapper.fileName);
             return true;
         }
 
         // Mesh / Material は GameObject を Destroy しても解放されないため、モデルごとに追跡して明示破棄する
-        private readonly Dictionary<StudioModelStatWrapper, List<UnityEngine.Object>> _disposables
-            = new Dictionary<StudioModelStatWrapper, List<UnityEngine.Object>>();
+        private readonly Dictionary<StudioModelStatWrapper, ModelInstance> _disposables
+            = new Dictionary<StudioModelStatWrapper, ModelInstance>();
+
+        /// <summary>配置したモデルのテクスチャ。同じ .tex は配置をまたいで 1 枚を共有する</summary>
+        internal readonly TextureStore textureStore = new TextureStore();
 
         private GameObject _parentGo = null;
 
@@ -497,30 +496,23 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// .menu アイテムをシーンに配置し、生成したモデルを返す（失敗時は null）。
         /// group は呼び出し側の採番をヒントとして受け取るが、名前の一意性は内部で採り直して保証する
         /// </summary>
-        public StudioModelStatWrapper CreateModel(string fileName, int group, bool visible)
+        public StudioModelStatWrapper CreateModel(string fileName, string filePath, int group, bool visible)
         {
-            GameObject modelGo = null;
-            var disposables = new List<UnityEngine.Object>();
+            ModelInstance instance = null;
 
             try
             {
-                var script = ModelMenuScript.Load(fileName);
-                if (script == null || string.IsNullOrEmpty(script.modelFileName))
+                var result = ModelLoader.LoadFromMenu(filePath, modItemManager.modFileIndex, textureStore);
+                if (!result.Ok)
                 {
-                    MTEUtils.LogWarning("menuの解析に失敗しました。{0}", fileName);
+                    MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", result.Error);
                     return null;
                 }
 
-                modelGo = ModelMeshLoader.LoadMesh(script.modelFileName, GetModelLayer(), disposables);
-                if (modelGo == null)
-                {
-                    DestroyAll(disposables);
-                    return null;
-                }
+                instance = result.Instance;
+                SetLayerRecursively(instance.Root, GetModelLayer());
 
-                ApplyMenuChanges(modelGo, script, disposables);
-
-                return RegisterCreatedModel(modelGo, fileName, group, visible, disposables);
+                return RegisterCreatedModel(instance, fileName, filePath, group, visible);
             }
             catch (Exception e)
             {
@@ -528,11 +520,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 MTEUtils.LogException(e);
 
                 // 登録前に失敗した分は誰からも参照されず削除もできなくなるため、ここで片付ける
-                if (modelGo != null)
-                {
-                    UnityEngine.Object.Destroy(modelGo);
-                }
-                DestroyAll(disposables);
+                instance?.Dispose();
 
                 return null;
             }
@@ -542,21 +530,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
 #endif
 
         /// <summary>
-        /// 生成済みの modelGo をラッパーで包んでシーンへ据え、配置中モデルとして登録する。
-        /// menu 経路 (CreateModel) と prefab 経路 (CreateBgObject / CreateGameModel / CreateMyRoomObject) の共通後半部分。
-        /// 途中で失敗した場合はラッパーだけ片付けて呼び出し側へ投げ返す
-        /// (modelGo と disposables の後始末は生成した側の責務)。
-        /// keepPrefabTransform: true なら modelGo のローカル変換を prefab のまま残す。公式の背景オブジェクトは
-        /// prefab ルートに X -90 度の回転や拡縮・位置オフセットを持つため、リセットすると横倒しになる
+        /// 生成済みのモデルをラッパーで包んでシーンへ据え、配置中モデルとして登録する。
+        /// 途中で失敗した場合はラッパーだけ片付けて呼び出し側へ投げ返す (instance の後始末は生成した側の責務)
         /// </summary>
         private StudioModelStatWrapper RegisterCreatedModel(
-            GameObject modelGo,
+            ModelInstance instance,
             string fileName,
+            string filePath,
             int group,
-            bool visible,
-            List<UnityEngine.Object> disposables,
-            bool keepPrefabTransform = false)
+            bool visible)
         {
+            var modelGo = instance.Root;
             // ギズモ操作でモデル内部の Transform を壊さないよう、ラッパー越しに動かす
             var resolvedGroup = ResolveGroup(fileName, group);
             var modelName = GetModelName(fileName, resolvedGroup);
@@ -567,12 +551,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
                 wrapperGo.transform.position = GetDefaultPosition();
                 modelGo.transform.SetParent(wrapperGo.transform, false);
-                if (!keepPrefabTransform)
-                {
-                    modelGo.transform.localPosition = Vector3.zero;
-                    modelGo.transform.localRotation = Quaternion.identity;
-                    modelGo.transform.localScale = Vector3.one;
-                }
+                modelGo.transform.localPosition = Vector3.zero;
+                modelGo.transform.localRotation = Quaternion.identity;
+                modelGo.transform.localScale = Vector3.one;
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -589,12 +570,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     infoWrapper = new OfficialObjectInfoWrapper
                     {
                         fileName = fileName,
+                        filePath = filePath,
                         label = fileName,
                     },
                 };
 
                 _models.Add(wrapper);
-                _disposables[wrapper] = disposables;
+                _disposables[wrapper] = instance;
                 _modelContents[wrapper] = modelGo;
 
                 // 一括操作中は選択の切り替えも履歴の登録も行わない（Undo 履歴を汚さないため）
@@ -615,10 +597,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// GameObject とその全子孫のレイヤーを設定する。
-        /// menu 経路 (ModelMeshLoader) が生成したボーンごとにレイヤーを設定しているのに合わせる
-        /// </summary>
+        /// <summary>GameObject とその全子孫のレイヤーを設定する</summary>
         private static void SetLayerRecursively(GameObject go, int layer)
         {
             go.layer = layer;
@@ -761,7 +740,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 return null;
             }
-            return GameMain.Instance.CharacterMgr.GetMaid(state.maidGuid);
+            return MTEUtils.GetMaidByGuid(state.maidGuid);
         }
 
         /// <summary>
@@ -1047,23 +1026,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>
         /// guid からアタッチ先メイドを引く。別セーブのプリセットなど guid が一致しない場合は
-        /// 現在の対象メイドで代替する（見つからなければ null）
+        /// 親メイドの一覧の先頭のキャラで代替する（見つからなければ null）
         /// </summary>
         private static Maid FindAttachTargetMaid(string maidGuid)
         {
-            var maid = GameMain.Instance.CharacterMgr.GetMaid(maidGuid);
+            var maid = MTEUtils.GetMaidByGuid(maidGuid);
             if (maid != null)
             {
                 return maid;
             }
 
-            var currentMaid = modItemManager.currentMaid;
-            if (currentMaid != null)
+            var maids = MTEUtils.GetReadyMaidList();
+            var firstMaid = maids.Count > 0 ? maids[0] : null;
+            if (firstMaid != null)
             {
-                MTEUtils.LogWarning("アタッチ先メイドが見つからないため現在の対象メイドに割り当てます。{0}", maidGuid);
+                MTEUtils.LogWarning("アタッチ先メイドが見つからないため一覧の先頭のキャラに割り当てます。{0}", maidGuid);
             }
 
-            return currentMaid;
+            return firstMaid;
         }
 
         /// <summary>
@@ -1135,10 +1115,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     UnityEngine.Object.Destroy(go);
                 }
 
-                List<UnityEngine.Object> disposables;
-                if (_disposables.TryGetValue(model, out disposables))
+                ModelInstance instance;
+                if (_disposables.TryGetValue(model, out instance))
                 {
-                    DestroyAll(disposables);
+                    instance.Dispose();
                     _disposables.Remove(model);
                 }
             }
@@ -1157,6 +1137,41 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 history.RegisterDelete(historyState, historyName);
             }
+        }
+
+        /// <summary>
+        /// ラッパーが外から破棄された配置 (アタッチ先のキャラが消えたときなど) を一覧から外し、
+        /// Mesh・Material・テクスチャを返す。履歴には積まない。ウィンドウを閉じている間も毎フレーム呼ぶ
+        /// </summary>
+        public void ReleaseDestroyedModels()
+        {
+            List<StudioModelStatWrapper> destroyed = null;
+            foreach (var model in _models)
+            {
+                if (model.obj is GameObject go && go == null)
+                {
+                    if (destroyed == null)
+                    {
+                        destroyed = new List<StudioModelStatWrapper>();
+                    }
+                    destroyed.Add(model);
+                }
+            }
+
+            if (destroyed == null)
+            {
+                return;
+            }
+
+            history.RunSuppressed(() =>
+            {
+                foreach (var model in destroyed)
+                {
+                    MTEUtils.LogWarning("配置したモデルが外から破棄されたため片付けます。{0}", model.displayName);
+                    DeleteModel(model);
+                }
+            });
+            modItemManager.UpdateModelItems();
         }
 
         /// <summary>
@@ -1387,6 +1402,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return new ModelPlacementPresetItem
             {
                 fileName = fileName,
+                filePath = model.infoWrapper?.filePath,
                 group = model.group,
                 visible = model.visible,
                 // UI・アタッチと揃えるためローカル系で保存する
@@ -1461,8 +1477,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// </summary>
         internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
         {
+            var filePath = ResolveMenuPath(item);
+            if (filePath == null)
+            {
+                MTEUtils.LogWarning("menuが見つかりません。{0}", item.fileName);
+                return null;
+            }
+
             // 保存時と同じ生成経路を再実行してから Transform を適用する。
-            var wrapper = CreateModel(item.fileName, item.group, item.visible);
+            var wrapper = CreateModel(item.fileName, filePath, item.group, item.visible);
             if (wrapper?.obj as GameObject == null)
             {
                 return null;
@@ -1474,6 +1497,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ApplyTransform(wrapper, item);
             ApplyLayer(wrapper, item);
             return wrapper;
+        }
+
+        /// <summary>
+        /// 保存データの menu のフルパス。保存したパスに無ければ (filePath の無い移植元の形式も)、
+        /// Mod フォルダーの索引から同じ名前のものを、保存したパスに近い順で探す。無ければ null
+        /// </summary>
+        private static string ResolveMenuPath(ModelPlacementPresetItem item)
+        {
+            if (!string.IsNullOrEmpty(item.filePath) && File.Exists(item.filePath))
+            {
+                return item.filePath;
+            }
+
+            var nearDirectory = string.IsNullOrEmpty(item.filePath) ? null : Path.GetDirectoryName(item.filePath);
+            return modItemManager.modFileIndex?.Resolve(item.fileName, nearDirectory);
         }
 
         /// <summary>
@@ -1525,97 +1563,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 SetLayerRecursively(go, layer);
             }
-        }
-
-        /// <summary>
-        /// menu のマテリアル変更・テクスチャ変更を適用し、生成したリソースを disposables に積む
-        /// </summary>
-        private static void ApplyMenuChanges(
-            GameObject modelGo,
-            ModelMenuScript script,
-            List<UnityEngine.Object> disposables,
-            bool strict = false)
-        {
-            if (script.materialChanges.Count == 0 && script.textureChanges.Count == 0)
-            {
-                return;
-            }
-
-            foreach (var smr in modelGo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                // sharedMaterials を使う。materials は複製を作るので追跡対象とインスタンスがずれる
-                var materials = smr.sharedMaterials;
-
-                foreach (var change in script.materialChanges)
-                {
-                    if (change.materialNo < 0 || change.materialNo >= materials.Length)
-                    {
-                        if (strict) throw new InvalidOperationException("menuの材質番号がモデルの範囲外です。");
-                        continue;
-                    }
-
-                    // LoadMaterial は欠損時に NDebug.Assert へ落ちるため、事前に存在を確かめる。
-                    // MOD の mate は GameUty.FileSystem 側には無いので Mod 側も見る MTEUtils を使う
-                    if (!MTEUtils.IsExistentFile(change.fileName))
-                    {
-                        if (strict) throw new InvalidOperationException("mateファイルが見つかりません。" + change.fileName);
-                        MTEUtils.LogWarning("mateファイルが見つかりません。{0}", change.fileName);
-                        continue;
-                    }
-
-                    var material = ImportCM.LoadMaterial(change.fileName, null);
-                    if (material == null)
-                    {
-                        if (strict) throw new InvalidOperationException("材質を読み込めません。" + change.fileName);
-                        continue;
-                    }
-
-                    materials[change.materialNo] = material;
-                    disposables.Add(material);
-                }
-
-                foreach (var change in script.textureChanges)
-                {
-                    if (change.materialNo < 0 || change.materialNo >= materials.Length)
-                    {
-                        if (strict) throw new InvalidOperationException("menuのテクスチャ変更先がモデルの範囲外です。");
-                        continue;
-                    }
-
-                    var material = materials[change.materialNo];
-                    if (material == null || !material.HasProperty(change.propName))
-                    {
-                        if (strict) throw new InvalidOperationException("テクスチャの変更先プロパティがありません。" + change.propName);
-                        continue;
-                    }
-
-                    // CreateTexture と違い TryCreateTexture は欠損時に null を返す（Assert に落ちない）
-                    var texture = ImportCM.TryCreateTexture(change.fileName);
-                    if (texture == null)
-                    {
-                        if (strict) throw new InvalidOperationException("texファイルを読み込めません。" + change.fileName);
-                        MTEUtils.LogWarning("texファイルが読み込めません。{0}", change.fileName);
-                        continue;
-                    }
-
-                    material.SetTexture(change.propName, texture);
-                    disposables.Add(texture);
-                }
-
-                smr.sharedMaterials = materials;
-            }
-        }
-
-        private static void DestroyAll(List<UnityEngine.Object> disposables)
-        {
-            foreach (var obj in disposables)
-            {
-                if (obj != null)
-                {
-                    UnityEngine.Object.Destroy(obj);
-                }
-            }
-            disposables.Clear();
         }
 
         /// <summary>
@@ -1745,22 +1692,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 配置初期位置を返す。カメラの注視点（CameraMain.GetTargetPos）の真下、床の高さに置く。
+        /// 配置初期位置を返す。カメラの注視点の真下の地面に置く。
         /// 原点固定だと画面外に配置されて見えず、カメラ前方に置くと注視点からずれるため
         /// </summary>
         private static Vector3 GetDefaultPosition()
         {
-            try
-            {
-                var pos = GameMain.Instance.MainCamera.GetTargetPos();
-                pos.y = 0f;
-                return pos;
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-                return Vector3.zero;
-            }
+            return SpawnPoint.Default();
         }
 
         private GameObject GetOrCreateParent()

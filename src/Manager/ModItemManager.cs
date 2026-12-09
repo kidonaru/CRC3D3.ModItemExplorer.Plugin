@@ -93,7 +93,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public bool isLoading { get; private set; }
         public int modMenuLoadedIndex { get; private set; }
         public int modMenuTotalCount { get; private set; }
-        public Maid currentMaid { get; private set; }
 
         /// <summary>Mod フォルダーと追加のフォルダーのファイル名の索引。Load のたびに作り直す。最初の Load の前は null</summary>
         public ModFileIndex modFileIndex { get; private set; }
@@ -284,9 +283,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateHistoryItems();
         }
 
-        public void CreateModel(ModItemBase item, string pluginName)
+        public void CreateModel(ModItemBase item)
         {
-            if (item == null || string.IsNullOrEmpty(pluginName))
+            if (item == null)
             {
                 return;
             }
@@ -294,7 +293,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var created = false;
             if (item is MenuItem menuItem)
             {
-                created = CreateMenuModel(menuItem, pluginName);
+                created = CreateMenuModel(menuItem);
             }
 
             if (created)
@@ -304,7 +303,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>モデルを配置する。配置まで到達した場合のみ true を返す</summary>
-        private bool CreateMenuModel(MenuItem item, string pluginName)
+        private bool CreateMenuModel(MenuItem item)
         {
             try
             {
@@ -333,9 +332,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 modelPlacerManager.CreateModel(
                     fileName,
-                    fileName,
+                    menu.filePath,
                     group,
-                    pluginName,
                     true);
 
                 UpdateModelItems();

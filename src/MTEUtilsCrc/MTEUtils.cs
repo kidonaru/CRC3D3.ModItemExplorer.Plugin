@@ -190,5 +190,43 @@ namespace COM3D2.MotionTimelineEditor
             }
             return result;
         }
+
+        /// <summary>status.guid が一致するキャラ。いなければ null</summary>
+        public static Maid GetMaidByGuid(string guid)
+        {
+            var characterManager = GameMain.CharacterManager;
+            if (characterManager == null || string.IsNullOrEmpty(guid))
+            {
+                return null;
+            }
+
+            foreach (var maid in characterManager.allCharaList)
+            {
+                if (maid != null && maid.status != null && maid.status.guid == guid)
+                {
+                    return maid;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>「姓 名」。片方だけならそれ、どちらも無ければ guid の先頭 8 文字</summary>
+        public static string GetMaidName(Maid maid)
+        {
+            var status = maid.status;
+            if (!string.IsNullOrEmpty(status.lastName) && !string.IsNullOrEmpty(status.firstName))
+            {
+                return status.lastName + " " + status.firstName;
+            }
+            if (!string.IsNullOrEmpty(status.lastName))
+            {
+                return status.lastName;
+            }
+            if (!string.IsNullOrEmpty(status.firstName))
+            {
+                return status.firstName;
+            }
+            return "(名前なし) " + (status.guid.Length <= 8 ? status.guid : status.guid.Substring(0, 8));
+        }
     }
 }

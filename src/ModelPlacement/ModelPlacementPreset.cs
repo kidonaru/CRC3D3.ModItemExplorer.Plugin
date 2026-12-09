@@ -27,6 +27,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public class ModelPlacementPresetItem
     {
         public string fileName;
+
+        /// <summary>.menu のフルパス。要素の無い旧 XML は null として読み、fileName で Mod フォルダーから探す</summary>
+        public string filePath;
+
         public int group;
         public bool visible = true;
 

@@ -104,6 +104,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 modItemManager.PreUpdate();
+                SelfModelPlacer.instance.ReleaseDestroyedModels();
 
                 if (config.GetKeyDown(KeyBindType.PluginToggle))
                 {

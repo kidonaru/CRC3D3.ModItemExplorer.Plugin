@@ -78,8 +78,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var entry = lease.entry;
             if (--entry.refCount > 0)
                 return;
-            _entries.Remove(entry.key);
+            if (_entries.TryGetValue(entry.key, out var current) && current == entry)
+                _entries.Remove(entry.key);
             Free(entry);
+        }
+
+        /// <summary>
+        /// lease のテクスチャを共有から外す。借りている側はそのまま使え、返したときに破棄される。
+        /// 次に同じパスを Acquire するとファイルから読み直す。CRC から借りたテクスチャは外さない
+        /// </summary>
+        public void Detach(TextureLease lease)
+        {
+            var entry = lease.entry;
+            if (lease.released || entry.borrowed)
+                return;
+            if (_entries.TryGetValue(entry.key, out var current) && current == entry)
+                _entries.Remove(entry.key);
         }
 
         public void Dispose()
