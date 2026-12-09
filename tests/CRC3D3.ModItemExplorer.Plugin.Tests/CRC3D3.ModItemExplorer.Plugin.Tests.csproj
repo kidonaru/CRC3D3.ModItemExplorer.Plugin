@@ -28,5 +28,6 @@
     <Compile Include="../../src/Catalog/**/*.cs" Link="Linked/Catalog/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Rendering/Rules/**/*.cs" Link="Linked/Rendering/Rules/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Placement/State/**/*.cs" Link="Linked/Placement/State/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/UI/Rules/**/*.cs" Link="Linked/UI/Rules/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
