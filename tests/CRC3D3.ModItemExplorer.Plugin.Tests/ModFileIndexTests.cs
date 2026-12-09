@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Xunit;
@@ -191,6 +192,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        [SupportedOSPlatform("windows")]
         public void UnreadableFolder_WarnsAndIsSkipped()
         {
             using var t = new TempDir();
