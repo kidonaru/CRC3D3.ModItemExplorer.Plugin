@@ -11,7 +11,6 @@ namespace COM3D2.ModItemExplorer.Plugin
     /// <summary>ウィンドウの編集モード。設定へ保存するため公開型にしている</summary>
     public enum ContentMode
     {
-        メイド,
         モデル,
         設定,
     }
@@ -20,7 +19,6 @@ namespace COM3D2.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582870;
         public readonly static int VARIATION_WINDOW_ID = 4474065;
-        public readonly static int COLOR_SET_WINDOW_ID = 6345715;
         /// <summary>
         /// ウィンドウの最小サイズ。
         /// 幅は「ナビ最小 100 + 情報エリア1行目 (編集モード80 + モード切替60x3 + 表示40 +
@@ -31,16 +29,9 @@ namespace COM3D2.ModItemExplorer.Plugin
         public readonly static int DRAG_EDGE_WIDTH = 5; // 右端に確保するウィンドウドラッグ用余白
         public readonly static int MIN_WINDOW_HEIGHT = 320;
         public readonly static int INFO_HEIGHT = (20 + 5) * 3 + 10;
-
-        /// <summary>メイド情報エリアの行送り（行高20 + 行間5）</summary>
-        public readonly static int MAID_INFO_ROW_OFFSET = 25;
-
-        /// <summary>メイド情報エリアのサムネの一辺。2行分（20*2 + 行間5）に合わせる</summary>
-        public readonly static int MAID_THUMB_SIZE = 45;
         public readonly static int MIN_NAVI_WIDTH = 100;
         public readonly static int MAX_NAVI_WIDTH = 400;
         public readonly static int VARIATION_WIDTH = 100;
-        public readonly static int COLOR_SET_WIDTH = 100;
         public readonly static int FOOTER_HEIGHT = 20;
 
         private static ModItemExplorer plugin => ModItemExplorer.instance;
@@ -52,7 +43,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private static ItemHistoryManager itemHistoryManager => ItemHistoryManager.instance;
         private static Config config => ConfigManager.instance.config;
         private static DirItem rootItem => modItemManager.rootItem;
-        private static CharacterMgr characterMgr => GameMain.Instance.CharacterMgr;
 
         protected override int windowId => WINDOW_ID;
         protected override string windowTitle => PluginInfo.WindowName;
@@ -60,7 +50,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         protected override int minHeight => MIN_WINDOW_HEIGHT;
 
         private Rect _variationWindowRect;
-        private Rect _colorSetWindowRect;
 
         private readonly UIScaleSliderRow _uiScaleRow = new UIScaleSliderRow();
 
@@ -80,22 +69,12 @@ namespace COM3D2.ModItemExplorer.Plugin
                     return;
                 }
 
-                if (selectedColorSet != null)
-                {
-                    selectedColorSet.scrollPosition = _colorSetView.scrollPosition;
-                }
-
                 if (selectedMenuItem != null)
                 {
                     selectedMenuItem.scrollPosition = _variationView.scrollPosition;
                 }
 
                 _selectedItem = value;
-
-                if (selectedColorSet != null)
-                {
-                    _colorSetView.scrollPosition = selectedColorSet.scrollPosition;
-                }
 
                 if (selectedMenuItem != null)
                 {
@@ -143,7 +122,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private GUIView _footerView = new GUIView();
 
         private GUIView _variationView = new GUIView();
-        private GUIView _colorSetView = new GUIView();
 
         public GUIStyle gsWin => GUIView.gsWin;
 
@@ -189,7 +167,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private bool canCreateSelectedModel
             => (selectedItem is MenuItem && !(selectedItem is HandMenuItem handItem && handItem.isRemoveItem))
                 || selectedItem is BgObjectItem;
-        private ColorSetInfo selectedColorSet => selectedMenuItem?.colorSet;
 
         /// <summary>モデル操作ウィンドウの表示条件。編集モードがモデルのときのみ</summary>
         public bool isModelMode => _contentMode == ContentMode.モデル;
@@ -203,35 +180,7 @@ namespace COM3D2.ModItemExplorer.Plugin
                     return false;
                 }
 
-                if (selectedMenuItem.colorSet == null)
-                {
-                    return true;
-                }
-
-                if (selectedMenuItem.menuList != null && selectedMenuItem.menuList.Count > 1)
-                {
-                    return true;
-                }
-
-                return false;
-            }
-        }
-
-        private bool isColorSetVisible
-        {
-            get
-            {
-                if (selectedMenuItem == null)
-                {
-                    return false;
-                }
-
-                if (selectedMenuItem.colorSet != null)
-                {
-                    return true;
-                }
-
-                return false;
+                return true;
             }
         }
 
@@ -256,12 +205,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             config.windowHeight = height;
             config.dirty = true;
         }
-
-        /// <summary>メイド編集モードは一時記録が2行目に増えるため、情報エリアを1行分高くする</summary>
-        // メイド0人時は案内1行だけなので2行分の高さを確保しない
-        private int currentInfoHeight => _contentMode == ContentMode.メイド && modItemManager.currentMaid != null
-            ? INFO_HEIGHT + MAID_INFO_ROW_OFFSET
-            : INFO_HEIGHT;
 
         private int _infoHeight = INFO_HEIGHT;
 
@@ -288,7 +231,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             _footerView.Init(0, _windowHeight - FOOTER_HEIGHT, _windowWidth, FOOTER_HEIGHT);
 
             _variationView.Init(0, 0, VARIATION_WIDTH, _windowHeight);
-            _colorSetView.Init(0, 0, COLOR_SET_WIDTH, _windowHeight);
 
             _infoView.parent = _rootView;
             _naviView.parent = _rootView;
@@ -391,12 +333,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 InitView();
             }
 
-            if (_infoHeight != currentInfoHeight)
-            {
-                _infoHeight = currentInfoHeight;
-                InitView();
-            }
-
             base.OnGUI();
 
             // 非アクティブタブのときは本体窓が描かれないため、従属窓も描いてはいけない
@@ -406,7 +342,7 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return;
             }
 
-            // variation / colorSet は本体窓と同階層の兄弟ウィンドウとして描く。
+            // variation は本体窓と同階層の兄弟ウィンドウとして描く。
             // DrawContent 内 (= 本体窓のコールバック内) へ移すと GUI.Window の入れ子になり
             // 入力と重なり順が壊れるため、必ずここで呼ぶこと。
             // 従属窓も UI 倍率で拡大し、本体窓の実矩形の右隣へ並べる (窓矩形のサイズは論理サイズ)
@@ -456,10 +392,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 parent = parent.parent as DirItem;
             }
 
-            if (item == modItemManager.equippedRootItem)
-            {
-                modItemManager.UpdateEquippedItems();
-            }
             if (item == modItemManager.modelRootItem)
             {
                 modItemManager.UpdateModelItems();
@@ -513,7 +445,7 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             if (_contentMode == ContentMode.設定)
             {
-                _contentMode = ContentMode.メイド;
+                _contentMode = ContentMode.モデル;
             }
 
             ExpandParentItem(item);
@@ -550,7 +482,7 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             if (_contentMode == ContentMode.設定)
             {
-                _contentMode = ContentMode.メイド;
+                _contentMode = ContentMode.モデル;
             }
 
             var item = currentDirItem;
@@ -572,7 +504,7 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             if (_contentMode == ContentMode.設定)
             {
-                _contentMode = ContentMode.メイド;
+                _contentMode = ContentMode.モデル;
             }
 
             var item = currentDirItem;
@@ -627,82 +559,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
             return current ?? rootItem;
         }
-
-        private GUIComboBox<Maid> _maidComboBox = new GUIComboBox<Maid>
-        {
-            getName = (maid, _) => maid == null ? "なし" : maid.status.fullNameJpStyle,
-            buttonSize = new Vector2(100, 20),
-            contentSize = new Vector2(150, 300),
-            // ユーザー操作時のみ呼ばれるため、SceneEditor からの通知を押し返すことはない
-            onSelected = (maid, _) => MaidSelectClient.TrySelectMaid(maid),
-        };
-
-        /// <summary>
-        /// SceneEditor の選択中メイドへ追従する。
-        /// 一覧に居ないメイドや選択解除（null）は現状維持とし、こちらの選択を巻き込まない
-        /// </summary>
-        public void SelectMaid(Maid maid)
-        {
-            if (maid == null)
-            {
-                return;
-            }
-
-            // 一覧は描画時にしか作り直されないため、ここで最新の状態に合わせてから引き当てる
-            _maidComboBox.items = GetMaidComboItems();
-            var index = _maidComboBox.items.IndexOf(maid);
-            if (index < 0)
-            {
-                return;
-            }
-
-            // currentItem 経由にすると GUIComboBox の実装次第で onSelected へ回り込み、
-            // TrySelectMaid を押し返すループになりかねないので index を直接入れる
-            _maidComboBox.currentIndex = index;
-
-            // メイドタブ以外を表示中は DrawMaidInfo が走らないため、ここで確定させる
-            modItemManager.SetCurrentMaid(maid);
-        }
-
-        /// <summary>メイド選択コンボ用の一覧。メイドが1体でも居れば「なし」は出さない</summary>
-        private static List<Maid> GetMaidComboItems()
-        {
-            var maids = MTEUtils.GetReadyMaidList();
-            return maids.Count > 0 ? maids : new List<Maid> { null };
-        }
-
-        public enum MaskMode
-        {
-            None,
-            Underwear,
-            Swim,
-            Nude
-        }
-
-        private readonly static List<string> _maskModeNames = new List<string>
-        {
-            "なし",
-            "下着",
-            "水着",
-            "裸"
-        };
-
-        private GUIComboBox<TBody.MaskMode> _maskModeComboBox = new GUIComboBox<TBody.MaskMode>
-        {
-            items = MTEUtils.GetEnumValues<TBody.MaskMode>(),
-            getName = (mask, index) => _maskModeNames.GetOrDefault(index, ""), 
-            buttonSize = new Vector2(50, 20),
-            contentSize = new Vector2(50, 300),
-        };
-
-        private GUIComboBox<CharacterMgr.PresetType> _presetTypeComboBox = new GUIComboBox<CharacterMgr.PresetType>
-        {
-            items = MTEUtils.GetEnumValues<CharacterMgr.PresetType>(),
-            currentIndex = (int)CharacterMgr.PresetType.All,
-            getName = (presetType, index) => MTEUtils.GetPresetTypeName(presetType), 
-            buttonSize = new Vector2(50, 20),
-            contentSize = new Vector2(50, 300),
-        };
 
         private GUIComboBox<string> _pluginComboBox = new GUIComboBox<string>
         {
@@ -842,24 +698,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
 
             view.EndLayout();
-        }
-
-        /// <summary>選択中メイドのサムネ。黒boxを下地に敷き、未選択・未撮影でも列がずれないようにする</summary>
-        private void DrawSelectedMaidThumb(GUIView view, Maid maid)
-        {
-            var savedPos = view.currentPos;
-            // 下地はアイテム一覧のタイルと同じ半透明の黒
-            view.DrawTexture(GUIView.texWhite, MAID_THUMB_SIZE, MAID_THUMB_SIZE, new Color(0f, 0f, 0f, 0.5f));
-
-            var thumb = maid != null ? maid.GetThumIcon() : null;
-            if (thumb == null)
-            {
-                return;
-            }
-
-            // 下地描画でカーソルが進むため位置を戻して重ねる
-            view.currentPos = savedPos;
-            view.DrawTexture(thumb, MAID_THUMB_SIZE, MAID_THUMB_SIZE);
         }
 
         private void DrawModelInfo()
@@ -1291,20 +1129,11 @@ namespace COM3D2.ModItemExplorer.Plugin
                 case ModItemManager.LoadState.LoadOfficialMenuItems:
                     view.DrawLabel("Loading Official Menu Items... " + officialMenuLoadedIndex + "/" + officialMenuTotalCount, -1, 20);
                     break;
-                case ModItemManager.LoadState.LoadOfficialAnmItems:
-                    view.DrawLabel("Loading Official Anm Items...", -1, 20);
-                    break;
                 case ModItemManager.LoadState.LoadModItems:
                     view.DrawLabel("Loading Mod Items... " + modMenuLoadedIndex + "/" + modMenuTotalCount, -1, 20);
                     break;
-                case ModItemManager.LoadState.UpdateModAnmItems:
-                    view.DrawLabel("Updating Mod Anm Items...", -1, 20);
-                    break;
                 case ModItemManager.LoadState.CollectVariationMenu:
                     view.DrawLabel("Collecting Variation Menu...", -1, 20);
-                    break;
-                case ModItemManager.LoadState.CollectColorSetMenu:
-                    view.DrawLabel("Collecting Color Set Menu...", -1, 20);
                     break;
                 default:
                     view.DrawLabel("Loading...", -1, 20);
@@ -1316,7 +1145,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         {
             switch (_contentMode)
             {
-                case ContentMode.メイド:
                 case ContentMode.モデル:
                     DrawContentMain();
                     break;
@@ -1594,32 +1422,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                     // 選択中モデルの色を即座に戻す/掛け直す
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
-
-                view.DrawToggle("カスタムパーツ選択時の自動編集", config.customPartsAutoEditMode, 200, 20, newValue =>
-                {
-                    config.customPartsAutoEditMode = newValue;
-                    config.dirty = true;
-                });
-
-                view.BeginHorizontal();
-                {
-                    view.DrawLabel("カスタムパーツの移動範囲", 200, 20);
-
-                    view.DrawSliderValue(new GUIView.SliderOption
-                    {
-                        min = 0.1f,
-                        max = 10f,
-                        step = 0.1f,
-                        defaultValue = 1f,
-                        value = config.customPartsPositionRange,
-                        onChanged = newValue =>
-                        {
-                            config.customPartsPositionRange = newValue;
-                            config.dirty = true;
-                        },
-                    });
-                }
-                view.EndLayout();
 
                 view.BeginHorizontal();
                 {
@@ -1947,8 +1749,7 @@ namespace COM3D2.ModItemExplorer.Plugin
                     var text = $"{bgObjectItem.name} [{bgObjectItem.tag}]";
                     view.DrawLabel(text, -1, 20);
                 }
-                else if (_mouseOverItem.itemType == ModItemType.Dir ||
-                        _mouseOverItem.itemType == ModItemType.Anm)
+                else if (_mouseOverItem.itemType == ModItemType.Dir)
                 {
                     view.DrawLabel(_mouseOverItem.itemPath, -1, 20);
                 }

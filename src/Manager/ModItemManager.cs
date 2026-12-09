@@ -13,58 +13,14 @@ using UnityEngine.SceneManagement;
 
 namespace COM3D2.ModItemExplorer.Plugin
 {
-    public class ColorSetInfo
-    {
-        public MPN colorSetMPN;
-        public string colorSetMenuName;
-        public int index;
-        public List<MenuInfo> colorMenuList = null;
-        public Vector2 scrollPosition;
-
-        public MenuInfo selectedMenu
-        {
-            get => colorMenuList?.GetOrDefault(index);
-            set
-            {
-                if (colorMenuList?.Count > 0)
-                {
-                    index = colorMenuList.IndexOf(value);
-                    index = Mathf.Clamp(index, 0, colorMenuList.Count - 1);
-                }
-            }
-        }
-
-        public ColorSetInfo(MPN colorSetMPN, string colorSetMenuName)
-        {
-            this.colorSetMPN = colorSetMPN;
-            this.colorSetMenuName = colorSetMenuName;
-        }
-
-        public void AddColorMenu(MenuInfo menu)
-        {
-            if (colorMenuList == null)
-            {
-                colorMenuList = new List<MenuInfo>(16);
-            }
-
-            if (!colorMenuList.Contains(menu))
-            {
-                colorMenuList.Add(menu);
-            }
-        }
-    }
-
     public class ModItemManager : ManagerBase
     {
         public static readonly string OfficialDirName = "Official";
         public static readonly string ModDirName = "Mod";
-        public static readonly string EquippedDirName = "Equipped";
         public static readonly string ModelDirName = "Model";
         public static readonly string SearchDirName = "Search";
         public static readonly string FavoriteDirName = "Favorite";
         public static readonly string HistoryDirName = "History";
-        public static readonly int MinLayerIndex = 2;
-        public static readonly int MaxLayerIndex = 8;
 
         private static ModItemManager _instance;
         public static ModItemManager instance
@@ -104,15 +60,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             itemPath = ModDirName,
             canFavorite = false,
             fullPath = Path.Combine(UTY.gameProjectPath, ModDirName),
-            children = new List<ITileViewContent>(16),
-        };
-
-        public DirItem equippedRootItem { get; private set; } = new DirItem
-        {
-            name = "着用中",
-            itemName = EquippedDirName,
-            itemPath = EquippedDirName,
-            canFavorite = false,
             children = new List<ITileViewContent>(16),
         };
 
@@ -158,22 +105,18 @@ namespace COM3D2.ModItemExplorer.Plugin
         public int modMenuLoadedIndex { get; private set; }
         public int modMenuTotalCount { get; private set; }
         public Maid currentMaid { get; private set; }
-        public int animationLayer { get; set; }
 
         public enum LoadState
         {
             None,
             LoadOfficialNameCsv,
             LoadOfficialMenuItems,
-            LoadOfficialAnmItems,
             LoadOfficialBgObjectItems,
             LoadOfficialMyRoomObjectItems,
             LoadOfficialHandItems,
             LoadModItems,
             LoadModBgObjectItems,
-            UpdateModAnmItems,
             CollectVariationMenu,
-            CollectColorSetMenu,
         }
 
         public LoadState loadState { get; private set; }
@@ -199,8 +142,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity); // rid -> path
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
 
-        private HashSet<string> _warnedNotFoundEquippedItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
         /// <summary>アセットバンドル名 -> 背景オブジェクト情報。配置中アイテムの表示名解決に使う</summary>
         private Dictionary<string, BgObjectInfo> _bgObjectInfoMap = new Dictionary<string, BgObjectInfo>(64, StringComparer.OrdinalIgnoreCase);
 
@@ -219,30 +160,16 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// <summary>ハンドアイテムを置く Official 直下のフォルダ名</summary>
         public static readonly string OfficialHandItemDirName = "ハンドアイテム";
 
-        /// <summary>今のメイドのレイヤー情報。SceneEditor に接続中はそちらの MaidCache を指す</summary>
-        public List<AnimationLayerInfo> animationLayerInfos;
-        /// <summary>SceneEditor 不在時・今のメイドが SceneEditor に無いときに使う自前のレイヤー情報</summary>
-        private readonly List<AnimationLayerInfo> _localAnimationLayerInfos = new List<AnimationLayerInfo>();
-        public List<AnimationState> animationStates = new List<AnimationState>();
-
         public static Config config => ConfigManager.instance.config;
-        private static MaidManagerWrapper maidManagerWrapper => MaidManagerWrapper.instance;
 
         private ModItemManager()
         {
-            for (int i = 0; i <= MaxLayerIndex; i++)
-            {
-                _localAnimationLayerInfos.Add(new AnimationLayerInfo(i));
-                animationStates.Add(null);
-            }
-            animationLayerInfos = _localAnimationLayerInfos;
         }
 
         public override void Init()
         {
             rootItem.AddChild(officialRootItem);
             rootItem.AddChild(modRootItem);
-            rootItem.AddChild(equippedRootItem);
             rootItem.AddChild(modelRootItem);
             rootItem.AddChild(searchRootItem);
             rootItem.AddChild(favoriteRootItem);
@@ -292,7 +219,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             _officialMenuFileNameList.Clear();
             _variationMenuPathMap.Clear();
             _variationMenuMap.Clear();
-            _warnedNotFoundEquippedItems.Clear();
 
             // MenuDataBaseは非同期構築のため、完了前に列挙すると公式アイテムを途中までしか登録できない
             MTEUtils.ExecuteAfterMenuDataBaseReady(() =>
@@ -333,7 +259,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                         }
 
                         LoadOfficialMenuItems();
-                        LoadOfficialAnmItems();
                         LoadOfficialBgObjectItems();
                         LoadOfficialMyRoomObjectItems();
                         LoadOfficialHandItems();
@@ -343,15 +268,12 @@ namespace COM3D2.ModItemExplorer.Plugin
                         LoadModItems("*.menu");
                         LoadModItems("mod_*.mod");
                         LoadModBgObjectItems();
-                        UpdateModAnmItems();
                         ValidateItemChildren(modRootItem);
                         SortItemChildren(modRootItem);
 
                         SaveMenuCache();
 
                         CollectVariationMenu();
-                        CollectColorSetMenu();
-                        UpdateEquippedItems();
                         UpdateSearchItems();
                         UpdateFavoriteItems();
                         UpdateHistoryItems();
@@ -402,193 +324,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         {
             itemHistoryManager.Add(item.itemPath);
             UpdateHistoryItems();
-        }
-
-        // colorSetMPN -> colorSetMenuName -> ColorSetInfo
-        private Dictionary<MPN, Dictionary<string, ColorSetInfo>> _colorSetMap = new Dictionary<MPN, Dictionary<string, ColorSetInfo>>(16);
-
-        public ColorSetInfo GetOrCreateColorSetInfo(MPN colorSetMPN, string colorSetMenuName)
-        {
-            var colorSetMap = _colorSetMap.GetOrCreate(colorSetMPN);
-            return colorSetMap.GetOrCreate(colorSetMenuName, () => new ColorSetInfo(colorSetMPN, colorSetMenuName));
-        }
-
-        public ColorSetInfo GetOrNullColorSetInfo(MPN colorSetMPN, string colorSetMenuName)
-        {
-            if (colorSetMPN == MPN.null_mpn || string.IsNullOrEmpty(colorSetMenuName))
-            {
-                return null;
-            }
-
-            var colorSetMap = _colorSetMap.GetOrDefault(colorSetMPN);
-            if (colorSetMap == null)
-            {
-                return null;
-            }
-
-            return colorSetMap.GetOrDefault(colorSetMenuName);
-        }
-
-        private const float EquipmentReloadTimeoutSeconds = 30f;
-        public bool isReloadingEquipment { get; private set; }
-
-        public bool CanReloadEquippedItem(MenuItem item)
-        {
-            if (isLoading || isReloadingEquipment) return false;
-            if (currentMaid == null || currentMaid.body0 == null
-                || !currentMaid.Visible || currentMaid.IsAllProcPropBusy) return false;
-
-            var menu = item?.variationMenu;
-            if (menu == null || menu.mpn == MPN.null_mpn) return false;
-            if (!string.Equals(Path.GetExtension(menu.fileName), ".menu", StringComparison.OrdinalIgnoreCase))
-                return false;
-            var prop = currentMaid.GetProp(menu.mpn);
-            return prop != null && prop.type == RuntimeAssetReload.FilePropType
-                && string.Equals(RuntimeAssetReload.GetActiveMenuName(prop), menu.fileName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>選択中かつ着用中のmenuだけを再処理する。装備名・一時装備・スケール設定は書き換えない。</summary>
-        public void ReloadEquippedItem(MenuItem item)
-        {
-            if (!CanReloadEquippedItem(item)) return;
-            var maid = currentMaid;
-            var menu = item.variationMenu;
-            var prop = maid.GetProp(menu.mpn);
-            var fileName = RuntimeAssetReload.GetActiveMenuName(prop);
-            try
-            {
-                RuntimeAssetReload.RefreshSearchPath(fileName);
-                if (!MTEUtils.IsExistentFile(fileName))
-                    throw new InvalidOperationException("着用中のmenuファイルが見つかりません。");
-                var missing = FindMissingFileName(menu);
-                if (missing != null)
-                    throw new InvalidOperationException("参照先ファイルが見つかりません。" + missing);
-
-                // SetProp は使わず既存設定をそのまま再処理する。ゲームの ProcItem と同じフラグを選ぶ。
-                RuntimeAssetReload.MarkEquippedPropDirty(prop);
-                if (menu.mpn == MPN.eye_hi && maid.IsNewFace())
-                    RuntimeAssetReload.MarkEquippedPropDirty(maid.GetProp(MPN.eye_hi_r));
-                if (item.colorSet != null && item.colorSet.colorSetMPN != MPN.null_mpn)
-                    RuntimeAssetReload.MarkEquippedPropDirty(maid.GetProp(item.colorSet.colorSetMPN));
-                isReloadingEquipment = true;
-                maid.AllProcPropSeqStart();
-                GameMain.Instance.StartCoroutine(WaitForEquipmentReload(maid, menu.mpn, fileName));
-            }
-            catch (Exception e)
-            {
-                isReloadingEquipment = false;
-                MTEUtils.LogWarning("衣装の再読み込みに失敗しました。{0}", e.Message);
-                MTEUtils.ShowDialog("衣装の再読み込みに失敗しました\n" + e.Message);
-            }
-        }
-
-        private IEnumerator WaitForEquipmentReload(Maid maid, MPN mpn, string fileName)
-        {
-            var deadline = Time.realtimeSinceStartup + EquipmentReloadTimeoutSeconds;
-            try
-            {
-                yield return null;
-                while (maid != null && maid.IsAllProcPropBusy && Time.realtimeSinceStartup < deadline)
-                    yield return null;
-
-                if (maid == null || maid.IsAllProcPropBusy)
-                {
-                    MTEUtils.LogWarning("衣装の再読み込み待機を終了しました。対象の消失またはタイムアウトです。");
-                    MTEUtils.ShowDialog("衣装の再読み込みを確認できませんでした");
-                }
-                else if (!string.Equals(RuntimeAssetReload.GetActiveMenuName(maid.GetProp(mpn)), fileName, StringComparison.OrdinalIgnoreCase))
-                {
-                    MTEUtils.LogWarning("再読み込み後の装備が対象menuと一致しません。{0}", fileName);
-                    MTEUtils.ShowDialog("装備が変更されたため再読み込みを確認できません");
-                }
-                else
-                {
-                    UpdateEquippedItems();
-                    MTEUtils.Log("衣装の再読み込み処理が完了しました。{0}", fileName);
-                }
-            }
-            finally
-            {
-                isReloadingEquipment = false;
-            }
-        }
-
-        /// <summary>
-        /// ハンドアイテムをフォトモードと同じく一時装備で持たせる。
-        /// 一時装備は操作履歴 (MaidPropsSnapshot は通常装備のみ控える) の対象外
-        /// </summary>
-        private bool ApplyHandItem(HandMenuItem item)
-        {
-            var info = item.handItemInfo;
-            var menu = item.menu;
-            if (info == null || menu == null)
-            {
-                MTEUtils.LogWarning("ハンドアイテムの情報がありません。" + item.itemPath);
-                return false;
-            }
-
-            var missingFileName = FindMissingFileName(menu);
-            if (missingFileName != null)
-            {
-                MTEUtils.LogWarning("参照先ファイルが見つかりません。" + missingFileName + " " + item.itemPath);
-                return false;
-            }
-
-            currentMaid.SetProp(info.mpn, info.menuFileName, 0, f_bTemp: true);
-            currentMaid.AllProcPropSeqStart();
-            return true;
-        }
-
-        /// <summary>
-        /// メニューが参照するモデル・子メニューのうち、存在しないファイル名を返す（すべて存在する場合はnull）
-        /// </summary>
-        private string FindMissingFileName(MenuInfo menu)
-        {
-            return FindMissingFileName(menu, new HashSet<string>());
-        }
-
-        private string FindMissingFileName(MenuInfo menu, HashSet<string> checkedMenuNames)
-        {
-            if (!string.IsNullOrEmpty(menu.modelFileName) &&
-                !MTEUtils.IsExistentFile(menu.modelFileName))
-            {
-                return menu.modelFileName;
-            }
-
-            if (menu.setItemMenuNames == null)
-            {
-                return null;
-            }
-
-            // セット系は子メニューのモデルも読み込まれるため再帰的に確認する
-            foreach (var menuName in menu.setItemMenuNames)
-            {
-                // 循環参照や重複参照で再帰が膨らまないように確認済みはスキップする
-                if (!checkedMenuNames.Add(menuName))
-                {
-                    continue;
-                }
-
-                if (!MTEUtils.IsExistentFile(menuName))
-                {
-                    return menuName;
-                }
-
-                // 読み込みに失敗した場合は判定できないためスキップする
-                var childMenu = ModMenuLoader.Load(menuName);
-                if (childMenu == null)
-                {
-                    continue;
-                }
-
-                var missingFileName = FindMissingFileName(childMenu, checkedMenuNames);
-                if (missingFileName != null)
-                {
-                    return missingFileName;
-                }
-            }
-
-            return null;
         }
 
         public void CreateModel(ModItemBase item, string pluginName)
@@ -734,96 +469,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 RemoveItem(item);
                 return;
             }
-        }
-
-        public void SetCurrentMaid(Maid maid)
-        {
-            if (maid == currentMaid)
-            {
-                return;
-            }
-
-            currentMaid = maid;
-
-            // SceneEditor の info は持ち主が消すので、自前のリストだけ初期化する
-            foreach (var info in _localAnimationLayerInfos)
-            {
-                info.Reset();
-            }
-            animationLayerInfos = _localAnimationLayerInfos;
-
-            for (int i = 0; i < animationStates.Count; i++)
-            {
-                animationStates[i] = null;
-            }
-
-            if (currentMaid != null && currentMaid.IsAllProcPropBusy)
-            {
-                // 適用途中の不完全な状態を読まないよう、完了を待ってから更新する
-                UpdateEquippedItemsAfterProcProp();
-            }
-            else
-            {
-                UpdateEquippedItems();
-            }
-        }
-
-        public bool IsEquippedItem(MenuItem item)
-        {
-            if (currentMaid == null || item == null || item.menu == null)
-            {
-                return false;
-            }
-
-            var itemName = GetEquippedItemName(item.maidPartType);
-            var equippedItem = GetItemByName<MenuItem>(itemName);
-
-            return item.menu == equippedItem?.menu;
-        }
-
-        public MenuItem GetEquippedItem(MaidPartType maidPartType)
-        {
-            if (currentMaid == null)
-            {
-                return null;
-            }
-
-            if (!MaidPartUtils.IsEquippableType(maidPartType))
-            {
-                return null;
-            }
-
-            var prop = currentMaid.GetProp(maidPartType.ToMPN());
-            if (prop == null || string.IsNullOrEmpty(prop.strFileName))
-            {
-                return null;
-            }
-
-            var menu = GetMenu(prop.strFileName);
-            if (menu == null)
-            {
-                MTEUtils.LogWarning("着用中のアイテムが見つかりません。" + prop.strFileName);
-                return null;
-            }
-
-            if (!string.IsNullOrEmpty(menu.variationBaseFileName))
-            {
-                var baseItem = GetItemByName<MenuItem>(menu.variationBaseFileName);
-                if (baseItem != null)
-                {
-                    baseItem.variationMenu = menu;
-                    return baseItem;
-                }
-            }
-
-            var equippedItem = GetItemByName<MenuItem>(prop.strFileName);
-            if (equippedItem == null && _warnedNotFoundEquippedItems.Add(prop.strFileName))
-            {
-                // 非表示・男性用・未所持のアイテムを着用している場合もここに来る
-                MTEUtils.LogWarning("着用中のアイテムがツリーに登録されていません。" + prop.strFileName);
-            }
-
-            return equippedItem;
         }
 
         private static string WildCardMatchEvaluator(Match match)
@@ -1072,40 +717,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                         var itemPath = GetOfficialItemPath(menu);
                         item = GetOrCreateMenuItem(itemPath, menu, ModItemType.Official);
                     }
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-        }
-
-        public void LoadOfficialAnmItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialAnmItems");
-            loadState = LoadState.LoadOfficialAnmItems;
-
-            if (PhotoMotionData.data == null)
-            {
-                PhotoMotionData.Create();
-            }
-
-            foreach (var motionData in PhotoMotionData.data)
-            {
-                try
-                {
-                    if (!motionData.direct_file.EndsWith(".anm", StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-                    if (motionData.is_man_pose)
-                    {
-                        continue;
-                    }
-
-                    var itemPath = GetOfficialItemPath(motionData);
-                    var fullPath = (motionData.is_mod || motionData.is_mypose) ? motionData.direct_file : null;
-                    GetOrCreateAnmItem(itemPath, fullPath, motionData.name, ModItemType.Anm);
                 }
                 catch (Exception e)
                 {
@@ -1489,29 +1100,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return MTEUtils.CombinePaths(ModDirName, filePath);
         }
 
-        public void UpdateModAnmItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] UpdateModAnmItems");
-            loadState = LoadState.UpdateModAnmItems;
-
-            string[] anmFilePaths = Directory.GetFiles(MTEUtils.ModDirPath, "*.anm", SearchOption.AllDirectories);
-
-            foreach (var anmFilePath in anmFilePaths)
-            {
-                try
-                {
-                    var relativePath = GetRelativePath(MTEUtils.ModDirPath, anmFilePath);
-                    var itemPath = MTEUtils.CombinePaths(ModDirName, relativePath);
-                    var name = Path.GetFileNameWithoutExtension(anmFilePath);
-                    GetOrCreateAnmItem(itemPath, null, name, ModItemType.Anm);
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-        }
-
         public MenuInfo GetMenu(string menuFileName)
         {
             if (string.IsNullOrEmpty(menuFileName))
@@ -1796,66 +1384,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        private void CollectColorSetMenu()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] CollectColorSetMenu");
-            loadState = LoadState.CollectColorSetMenu;
-
-            // 使用しているColorSetを生成
-            foreach (var item in _itemNameMap.Values)
-            {
-                var menuItem = item as MenuItem;
-                if (menuItem == null ||
-                    menuItem.colorSet != null ||
-                    menuItem.menu == null ||
-                    menuItem.menu.colorSetMPN == MPN.null_mpn ||
-                    string.IsNullOrEmpty(menuItem.menu.colorSetMenuName))
-                {
-                    continue;
-                }
-
-                menuItem.colorSet = GetOrCreateColorSetInfo(menuItem.menu.colorSetMPN, menuItem.menu.colorSetMenuName);
-            }
-
-            // 未初期化のColorSetを取得
-            var colorSetList = new List<ColorSetInfo>(128);
-            foreach (var colorSetMap in _colorSetMap.Values)
-            {
-                foreach (var colorSet in colorSetMap.Values)
-                {
-                    if (colorSet.colorMenuList == null)
-                    {
-                        colorSetList.Add(colorSet);
-                    }
-                }
-            }
-
-            // ColorSetで使用しているMenuを収集
-            var menuList = _menuMap.Values.ToList();
-            ParallelHelper.ForEach(colorSetList, colorSet =>
-            {
-                colorSet.colorMenuList = new List<MenuInfo>(16);
-
-                var patternStr = Regex.Replace(colorSet.colorSetMenuName, ".", new MatchEvaluator(WildCardMatchEvaluator));
-                var pattern = new Regex(patternStr, RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-                foreach (var menu in menuList)
-                {
-                    if (menu.mpn != colorSet.colorSetMPN)
-                    {
-                        continue;
-                    }
-
-                    if (pattern.IsMatch(menu.fileName))
-                    {
-                        colorSet.AddColorMenu(menu);
-                    }
-                }
-
-                colorSet.colorMenuList.Sort(CompareMenu);
-            });
-        }
-
         public static void SortItemChildren(ITileViewContent item)
         {
             if (item.children == null)
@@ -1964,81 +1492,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
 
             return string.Compare(a.name, b.name, StringComparison.Ordinal);
-        }
-
-        private string GetEquippedItemName(MaidPartType maidPartType)
-        {
-            return "equipped_" + maidPartType.ToName();
-        }
-
-        public void UpdateEquippedItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] UpdateEquippedItems");
-
-            var mpnList = MaidPartUtils.GetAllMaidPartType();
-            foreach (var mpn in mpnList)
-            {
-                UpdateEquippedItem(mpn);
-            }
-
-            SortItemChildren(equippedRootItem);
-        }
-
-        private bool _isEquippedItemsUpdateReserved = false;
-
-        /// <summary>
-        /// メイドへの適用完了を待ってから着用中アイテムを更新する
-        /// </summary>
-        public void UpdateEquippedItemsAfterProcProp()
-        {
-            // 連続適用でコルーチンが多重起動しないよう、待機中は予約済みの更新に任せる
-            if (currentMaid == null || _isEquippedItemsUpdateReserved)
-            {
-                return;
-            }
-            _isEquippedItemsUpdateReserved = true;
-
-            MTEUtils.ExecuteAfterProcProp(currentMaid, () =>
-            {
-                _isEquippedItemsUpdateReserved = false;
-                UpdateEquippedItems();
-            });
-        }
-
-        public void UpdateEquippedItem(MaidPartType maidPartType)
-        {
-            try
-            {
-                var itemName = GetEquippedItemName(maidPartType);
-                var itemPath = MTEUtils.CombinePaths(EquippedDirName, itemName);
-
-                var equippedItem = GetEquippedItem(maidPartType);
-                if (equippedItem == null || equippedItem.menu == null)
-                {
-                    var item = GetItemByPath<MenuItem>(itemPath);
-                    RemoveItem(item);
-                    return;
-                }
-
-                // カラーセット更新
-                if (equippedItem.colorSet != null)
-                {
-                    var colorSet = equippedItem.colorSet;
-                    var prop = currentMaid.GetProp(colorSet.colorSetMPN);
-                    var menu = GetMenu(prop?.strFileName);
-                    if (menu != null)
-                    {
-                        MTEUtils.LogDebug("[ModMenuItemManager] Update colorSet {0} {1}", colorSet.colorSetMPN, prop?.strFileName);
-                        colorSet.selectedMenu = menu;
-                    }
-                }
-
-                GetOrCreateRefMenuItem(itemPath, equippedItem, ModItemType.Equipped);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-            }
         }
 
         public DirItem searchTargetDirItem = null;
@@ -2467,49 +1920,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return item;
         }
 
-        private AnmItem GetOrCreateAnmItem(
-            string itemPath,
-            string fullPath,
-            string name,
-            ModItemType itemType)
-        {
-            if (string.IsNullOrEmpty(itemPath))
-            {
-                return null;
-            }
-
-            var item = GetItemByPath<AnmItem>(itemPath);
-            if (item != null)
-            {
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-
-            item = new AnmItem
-            {
-                name = name,
-                itemName = itemName,
-                itemPath = itemPath,
-                itemType = itemType,
-                fullPath = fullPath,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
         private BgObjectItem GetOrCreateBgObjectItem(string itemPath, BgObjectInfo info)
         {
             if (string.IsNullOrEmpty(itemPath) || info == null)
@@ -2636,52 +2046,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        public void ThumShot(Maid maid)
-        {
-            GameMain.Instance.StartCoroutine(ThumShotInternal(maid));
-        }
-
-        public IEnumerator ThumShotInternal(Maid maid)
-        {
-            if (maid == null)
-            {
-                yield break;
-            }
-
-            if (isLoading)
-            {
-                yield break;
-            }
-
-            isLoading = true;
-
-            maid.body0.SetMaskMode(TBody.MaskMode.None);
-            maid.status.UpdateBodyParam();
-            GameMain.Instance.SysDlg.Close();
-            windowManager.isExternalUIInputBlocked = true;
-
-            var savedLookTarget = maid.body0.trsLookTarget;
-            // 表情編集中などでまばたきを止めているケースがあるため、決め打ちで true に戻さない
-            var savedMabataki = maid.boMabataki;
-
-            maid.ThumShotCamMove();
-            maid.body0.trsLookTarget = GameMain.Instance.ThumCamera.transform;
-            maid.boMabataki = false;
-
-            for (int nF = 0; nF < 60; nF++)
-            {
-                yield return null;
-            }
-
-            GameMain.Instance.SoundMgr.PlaySe("SE022.ogg", false);
-            maid.ThumShot();
-            maid.boMabataki = savedMabataki;
-            maid.body0.trsLookTarget = savedLookTarget;
-            windowManager.isExternalUIInputBlocked = false;
-
-            isLoading = false;
-        }
-
         public override void OnChangedSceneLevel(Scene scene, LoadSceneMode sceneMode)
         {
             // シーンをまたぐと配置モデルは無効になるため、UIの表示状態に関わらず自前配置分を破棄する
@@ -2697,100 +2061,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             {
                 ResetItems();
             }
-        }
-
-        public void UpdateAnimationLayerInfos()
-        {
-            if (currentMaid == null || currentMaid.body0 == null)
-            {
-                return;
-            }
-
-            MaidCacheWrapper maidCache = null;
-            if (maidManagerWrapper.IsValid())
-            {
-                var maidCaches = maidManagerWrapper.maidCaches;
-                if (maidCaches != null)
-                {
-                    maidCache = maidCaches.FirstOrDefault(x => x.maid == currentMaid);
-                }
-            }
-
-            // SceneEditor に今のメイドが無ければ自前のリストへ戻す
-            // (前のメイドの info を指したままだと、別メイドの状態を書き込んでしまう)
-            var isSceneEditorOwned = maidCache != null;
-            animationLayerInfos = isSceneEditorOwned ? maidCache.animationLayerInfos : _localAnimationLayerInfos;
-
-            for (int i = 0; i <= MaxLayerIndex; i++)
-            {
-                animationStates[i] = null;
-            }
-
-            var animation = currentMaid.GetAnimation();
-
-            foreach (AnimationState state in animation)
-            {
-                if (state == null)
-                {
-                    continue;
-                }
-
-                if (state.layer > 0 && state.enabled && state.layer < animationStates.Count)
-                {
-                    animationStates[state.layer] = state;
-                }
-            }
-
-            // レイヤー0は直取得
-            animationStates[0] = currentMaid.body0.GetAnist();
-
-            for (int i = 0; i <= MaxLayerIndex; i++)
-            {
-                var info = animationLayerInfos.GetOrDefault(i);
-                if (info == null)
-                {
-                    continue;
-                }
-
-                var state = animationStates.GetOrDefault(i);
-                if (state == info.state)
-                {
-                    continue;
-                }
-
-                if (isSceneEditorOwned)
-                {
-                    // SceneEditor は層を無効化したまま info に保持することがあるため、
-                    // 有効な state が無くても空へ戻さない (層の破棄は SceneEditor 側が判断する)
-                    if (state == null)
-                    {
-                        continue;
-                    }
-
-                    // state 名は小文字化したファイル名なので、同じアニメなら Mod のフルパスを残す
-                    if (!IsSameAnm(info.anmName, state.name))
-                    {
-                        info.anmName = state.name;
-                    }
-                }
-                else
-                {
-                    info.anmName = state != null ? state.name : "";
-                }
-
-                info.state = state;
-                info.ApplyToObject();
-            }
-        }
-
-        /// <summary>SceneEditor の層読み込みと同じく、ファイル名の小文字で比べる</summary>
-        private static bool IsSameAnm(string anmName, string stateName)
-        {
-            if (string.IsNullOrEmpty(anmName) || string.IsNullOrEmpty(stateName))
-            {
-                return false;
-            }
-            return Path.GetFileName(anmName).ToLower() == Path.GetFileName(stateName).ToLower();
         }
     }
 }

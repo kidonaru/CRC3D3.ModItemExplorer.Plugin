@@ -45,7 +45,7 @@
 | `BgObject/OfficialBgObjectLoader.cs` | 削除 (対象外) | 公式 BG オブジェクト (`PhotoBGObjectData`) | |
 | `COM3D2.ModItemExplorer.Plugin.cs` | CRC 用に書き換え | UnityInjector の `PluginBase` が入口 | `GUIOption` は残す。入口を BepInEx の `BaseUnityPlugin` にする (5.1 節)。`GearMenu`、`EditorStateClient` と `MaidSelectClient` の購読、`ExPresetWrapper`、`TempPresetManager` と `MaidPresetManager` の登録、`BinaryLoader`・`TextureLoader`・`PresetLoader` のキャッシュ消去を外す |
 | `ColorPaletteWindow.cs` | 削除 (着せ替え) | 無限色 | |
-| `Config.cs` | 編集 | 設定の型に着せ替えの値が混ざる | `animationExtend`、`colorPaletteWindow*`、`customPartsWindow*`、`customPartsPositionRange`、`customPartsAutoEditMode`、`hairLengthWindow*`、`motionWindow*`。公式を外すなら `groupOfficialItemsByMPN`。手順 3 で `contentMode` の既定を `モデル`、`PluginToggle` の既定を `Alt+I` にし、追加の Mod フォルダーのリストを足す |
+| `Config.cs` | 編集 | 設定の型に着せ替えの値が混ざる | `animationExtend`、`colorPaletteWindow*`、`customPartsWindow*`、`customPartsPositionRange`、`customPartsAutoEditMode`、`hairLengthWindow*`、`motionWindow*`。公式を外すなら `groupOfficialItemsByMPN`。`contentMode` の既定は `メイド` を外すときに `モデル` にする。手順 3 で `PluginToggle` の既定を `Alt+I` にし、追加の Mod フォルダーのリストを足す |
 | `CustomPartsData.cs` | 削除 (着せ替え) | カスタムパーツ | |
 | `CustomPartsWindow.cs` | 削除 (着せ替え) | カスタムパーツ | |
 | `HairLengthData.cs` | 削除 (着せ替え) | 髪の長さ | |
@@ -107,9 +107,10 @@
 
 削るもの:
 
-- 着せ替え: `ColorSetInfo` と `_colorSetMap` と `GetOrCreateColorSetInfo`、`GetOrNullColorSetInfo`、`equippedRootItem`、`presetRootItem`、`tempPresetRootItem`、`currentMaid`、`animationLayer`、`animationLayerInfos`、`_localAnimationLayerInfos`、`animationStates`、`maidManagerWrapper`、`ApplyItem` (中の `AddItemHistory` は残す)、`isReloadingEquipment` から `WaitForEquipmentReload` まで、`ApplyMenuItem`、`CapturePropsForHistory`、`RegisterPropsHistory`、`RestoreProps`、`FindMissingFileName` (2 つ)、`ApplyColorSet`、`ApplyColorSetInternal`、`ApplyPresetItem`、`ApplyTempPreset`、`CapturePresetForHistory`、`RegisterPresetHistory`、`ApplyAnmItem`、`DelItem` の着用中・公式・Mod の分岐、`SetCurrentMaid`、`IsEquippedItem`、`GetEquippedItem`、`_warnedNotFoundEquippedItems`、`UpdatePresetItems`、`GetPresetMaidName`、`GetPresetItemPath`、`UpdateTempPresetItems`、`UpdateModPresetItems`、`UpdateModAnmItems`、`CollectColorSetMenu`、`GetEquippedItemName`、`UpdateEquippedItems`、`UpdateEquippedItemsAfterProcProp`、`UpdateEquippedItem`、`GetOrCreatePresetItem` (2 つ)、`GetOrCreateAnmItem`、`ThumShot`、`ThumShotInternal`、`UpdateAnimationLayerInfos`、`IsSameAnm`。
+- 着せ替え: `ColorSetInfo` と `_colorSetMap` と `GetOrCreateColorSetInfo`、`GetOrNullColorSetInfo`、`equippedRootItem`、`presetRootItem`、`tempPresetRootItem`、`animationLayer`、`animationLayerInfos`、`_localAnimationLayerInfos`、`animationStates`、`maidManagerWrapper`、`ApplyItem` (中の `AddItemHistory` は残す)、`isReloadingEquipment` から `WaitForEquipmentReload` まで、`ApplyMenuItem`、`CapturePropsForHistory`、`RegisterPropsHistory`、`RestoreProps`、`FindMissingFileName` (2 つ)、`ApplyColorSet`、`ApplyColorSetInternal`、`ApplyPresetItem`、`ApplyTempPreset`、`CapturePresetForHistory`、`RegisterPresetHistory`、`ApplyAnmItem`、`DelItem` の着用中・公式・Mod の分岐、`SetCurrentMaid`、`IsEquippedItem`、`GetEquippedItem`、`_warnedNotFoundEquippedItems`、`UpdatePresetItems`、`GetPresetMaidName`、`GetPresetItemPath`、`UpdateTempPresetItems`、`UpdateModPresetItems`、`UpdateModAnmItems`、`CollectColorSetMenu`、`GetEquippedItemName`、`UpdateEquippedItems`、`UpdateEquippedItemsAfterProcProp`、`UpdateEquippedItem`、`GetOrCreatePresetItem` (2 つ)、`GetOrCreateAnmItem`、`LoadOfficialAnmItems` (公式のモーションも `AnmItem` を作るので着せ替えと一緒に外す)、`ApplyHandItem` (メイドに持たせる処理)、`ThumShot`、`ThumShotInternal`、`UpdateAnimationLayerInfos`、`IsSameAnm`。
+- `currentMaid` は残す。`ModelMaidAttachRowDrawer` の親メイドの既定と `SelfModelPlacer.FindAttachTargetMaid` が読むので、外すと配置の動きが変わる。メイドのモードが無くなると誰も設定しないので常に null になり、親メイドの行は一覧の先頭を選ぶ。手順 3 でこの 2 か所と一緒に CRC の探し方に替える。
 - 対象外: `_bgObjectInfoMap`、`_officialBgObjectInfoMap`、`_myRoomObjectInfoMap`、`OfficialBgObjectDirName`、`OfficialMyRoomObjectDirName`、`OfficialHandItemDirName`、`CreateBgObjectModel`、`LoadOfficialBgObjectItems`、`LoadOfficialMyRoomObjectItems`、`RegisterOfficialBgObjectItems`、`LoadOfficialHandItems`、`GetOrCreateHandMenuItem`、`ApplyHandItem`、`LoadModBgObjectItems`、`RemoveStaleBgObjectItems`、`GetBgObjectInfo`、`IsBgObjectModelFileName`、`GetOrCreateModelBgObjectItem`、`GetOrCreateBgObjectItem`。
-- 公式 (7 節の 1 で外すと決めた場合): `officialRootItem`、`officialMenuLoadedIndex`、`officialMenuTotalCount`、`_officialMenuFileNameList`、`LoadOfficialMenuFileNameList`、`_officialNameMap`、`LoadOfficialNameCsv`、`LoadOfficialMenuItems`、`LoadOfficialAnmItems`、`GetOrLoadOfficialMenu`、`GetOfficialItemPath` (2 つ)、`IsVisibleMenu` と `CollectVariationMenu` の `isOfficial` の分岐。
+- 公式 (7 節の 1 で外すと決めた場合): `officialRootItem`、`officialMenuLoadedIndex`、`officialMenuTotalCount`、`_officialMenuFileNameList`、`LoadOfficialMenuFileNameList`、`_officialNameMap`、`LoadOfficialNameCsv`、`LoadOfficialMenuItems`、`GetOrLoadOfficialMenu`、`GetOfficialItemPath` (2 つ)、`IsVisibleMenu` と `CollectVariationMenu` の `isOfficial` の分岐。
 - 他プラグイン連携: `CreateMenuModel` の `StudioMode` の分岐。
 - `LoadState` は `None`、`LoadModItems`、`CollectVariationMenu` を残す。
 
@@ -137,7 +138,7 @@
 | 2078〜2145 | `DrawColorSet`、`DrawColorSetMenu` |
 | 2172〜2179 | フッターの `BgObjectItem`、`Preset`、`Anm` |
 
-`ContentMode` から `メイド` を外す。
+`ContentMode` から `メイド` を外す。設定のモードから一覧へ戻るときの行き先 (`SetCurrentDirItem`、`NextCurrentDirItem`、`PrevCurrentDirItem`) と `Config.contentMode` の既定は `モデル` にする。バリエーションのウィンドウは「カラーセットが無いか、バリエーションが 2 つ以上」で出ていたので、カラーセットを外した後は `MenuItem` を選んでいる間いつも出す。
 
 ### 1.3 SelfModelPlacer の削る所と替える所
 
@@ -417,7 +418,7 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 |---|---|---|
 | `refactor: 名前空間を CRC3D3.ModItemExplorer.Plugin にする` | `namespace COM3D2.ModItemExplorer.Plugin` を置き換えるだけ | 差分が名前空間の行だけであること |
 | `build: MTEUtils のリンクと MTEUtilsCrc の代わりを足す` | 5.3 節のリンクと 4 つのファイル。`Properties/AssemblyInfo.cs` を消す | エラーの一覧から MTEUtils の型が消える |
-| `feat: BepInEx から起動し、Alt+I で開く` | 入口 (5.1 節)。`GameHotkeyGuard` を `prototype` から戻し、ログを `MTEUtils.LogError` などに替える。`Config` の既定 (`モデル`、`Alt+I`)。タイトルのシーン名と `LoadSceneMode.Single` | エラーの一覧から UnityInjector が消える |
+| `feat: BepInEx から起動し、Alt+I で開く` | 入口 (5.1 節)。`GameHotkeyGuard` を `prototype` から戻し、ログを `MTEUtils.LogError` などに替える。`Config` の既定 (`Alt+I`。`contentMode` の既定の `モデル` は b の 2 番目で済んでいる)。タイトルのシーン名と `LoadSceneMode.Single` | エラーの一覧から UnityInjector が消える |
 | `feat: Mod フォルダーと追加のフォルダーから .menu を一覧にする` | `ModItemManager.Load` のワーカーの初めに索引を作る。`LoadModItems`、`GetOrLoadModMenu`、`DumpDuplicatedMods`、`modRootItem` のパス。`TextureManager` のアイコン。設定の追加フォルダーの行。`IsVisibleMenu` の絞り込み (7 節の 4) | エラーの一覧から `GameUty`、`UTY`、`TextureResource` が消える |
 | `feat: 選んだ .menu を URP のマテリアルで置く` | `SelfModelPlacer` の `CreateModel`、`ReloadModel` を `ModelLoader` と `TextureStore` に替え、`ModelInstance` を配置ごとに持つ。`SpawnPoint`。アタッチのキャラの探し方。`ModelMaidAttachRowDrawer`。`ModelMenuScript`、`ModelMeshLoader`、`RuntimeAssetReload`、`GizmoRenderHack` を消す。置くときは押したアイテムのフルパスを使い、プリセットに `filePath` を足す (8 節の 3) | エラーの一覧から `ImportCM`、`CharacterMgr` が消える |
 | `fix: URP でギズモを描き、ウィンドウの上でゲームの入力を止める` | `ModelGizmoManager` の `endCameraRendering`。`WindowManager` のカメラ、`EventSystem`、カーソル | **ここでビルドが通る**。`dotnet test` が通る |

@@ -13,9 +13,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         Dir,
         Official,
         Mod,
-        Equipped,
         Model,
-        Anm,
         BgObject,
     }
 
@@ -90,16 +88,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             get => menu != null ? MaidPartUtils.GetMaidPartColor(menu.maidPartType, config.tagBGAlpha) : Color.gray;
         }
 
-        public override bool isSelected
-        {
-            get => modItemManager.IsEquippedItem(this);
-        }
-
-        public override bool canDelete
-        {
-            get => isSelected;
-        }
-
         public override Texture2D thum
         {
             get
@@ -126,7 +114,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         public virtual List<MenuInfo> menuList { get; set; }
         public virtual int variationNumber { get; set; }
-        public virtual ColorSetInfo colorSet { get; set; }
         public virtual Vector2 scrollPosition { get; set; }
 
         public MenuInfo menu
@@ -249,12 +236,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         {
             get => sourceItem?.variationNumber ?? 0;
             set => sourceItem.variationNumber = value;
-        }
-
-        public override ColorSetInfo colorSet
-        {
-            get => sourceItem?.colorSet;
-            set => sourceItem.colorSet = value;
         }
 
         public override bool canFavorite
@@ -488,31 +469,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             {
                 ModItemManager.NotifyTreeChanged();
             }
-        }
-    }
-
-    public class AnmItem : ModItemBase
-    {
-        public override string tag => "アニメ";
-
-        public override Color tagColor =>
-            new Color(0.4f, 0.4f, 0.4f, config.tagBGAlpha);
-
-        public override bool canFavorite => true;
-
-        public override Texture2D thum
-        {
-            get
-            {
-                if (_thum != null)
-                {
-                    return _thum;
-                }
-
-                _thum = textureManager.GetTexture("cm3d2_poseicon01.tex");
-                return _thum;
-            }
-            set => _thum = value;
         }
     }
 }
