@@ -393,14 +393,16 @@
 
 | コミット | 中身 | 確かめ方 |
 |---|---|---|
-| `chore: 移植元の v2.6.0.0 のコードをそのまま写す` | 移植元のコミット `481f99a` の 63 ファイルを、`source/COM3D2.ModItemExplorer.Plugin/` からの相対パスのまま `src/` に写す。写すスクリプト `tools/port/copy-source.ps1` も入れる | スクリプトが、写した 63 ファイルと `git -C <移植元> show 481f99a:<パス>` のバイト列が同じことを確かめる。**このコミットからビルドは通らない** (UnityInjector、`GameUty` などが無い)。エラーの一覧を `tools/port/build-errors.txt` に控える |
+| `chore: 移植元の v2.6.0.0 のコードをそのまま写す` | 移植元のコミット `481f99a` の 63 ファイルを、`source/COM3D2.ModItemExplorer.Plugin/` からの相対パスのまま `src/` に写す。写すスクリプト `tools/port/copy-source.ps1` と、エラーの一覧を作る `tools/port/build-errors.ps1` も入れる | スクリプトが、写した 63 ファイルと `git -C <移植元> show 481f99a:<パス>` のバイト列が同じことを確かめる。**このコミットからビルドは通らない** (UnityInjector、`GameUty` などが無い)。エラーの一覧を `tools/port/build-errors.txt` に控える |
 
 ### b. 外す (手順 2)
 
 ビルドは通らないままなので、各コミットの確かめ方は次の 2 つにする。
 
 - 外した型とメンバーの名前の一覧を作り、`src/` に参照が 0 件であることを `rg -w` で確かめる。
-- `dotnet build` のエラーを、見つからない名前ごとにまとめる。前のコミットより増えていないこと、残りが 3 節の COM3D2 の API とまだリンクしていない MTEUtils の型だけであることを確かめる。
+- `tools/port/build-errors.ps1` でビルドのエラーを見つからない名前ごとにまとめる。前のコミットより増えていないこと、残りが 3 節の COM3D2 の API とまだリンクしていない MTEUtils の型だけであることを確かめる。
+
+csc は宣言 (型、フィールド、引数の型) にエラーがあると、メソッドの中身を調べずに止まる。`dotnet build` のエラーだけを数えると、宣言のエラーを消したコミットで中身のエラーが新しく出て、増えたように見える。そこで `build-errors.ps1` は `dotnet build` から csc の引数だけを取り、Roslyn で同じコンパイルを作って全部のエラーを出す (`tools/port/diagnostics/`)。
 
 | コミット | 中身 |
 |---|---|

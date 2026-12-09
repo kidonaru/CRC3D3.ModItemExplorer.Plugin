@@ -1,0 +1,6 @@
+<Project>
+  <!-- build-errors.ps1 が CustomAfterMicrosoftCommonTargets で読み込む。csc の引数を 1 行ずつ書き出す -->
+  <Target Name="PortWriteCscArgs" AfterTargets="CoreCompile" Condition="'$(PortCscArgsFile)' != ''">
+    <WriteLinesToFile File="$(PortCscArgsFile)" Lines="@(CscCommandLineArgs)" Overwrite="true" />
+  </Target>
+</Project>

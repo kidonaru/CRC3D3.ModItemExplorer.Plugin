@@ -17,12 +17,15 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）を CRC 3D 3（URP）�
 | `src/Placement/SpawnPoint.cs` | 追加の既定位置 |
 | `src/Input/` | 開閉キーと入力欄のキーをゲームに届かせるかの判断 (`HotkeyInputRule`) と、フィールドのカーソルの規則 (`FieldCursorRule`) |
 | `src/MTEUtilsCrc/` | MTEUtils のうち CRC でコンパイルできないファイルの代わり |
+| `src/` のそれ以外 (`Manager/`・`ModelPlacement/`・`ModItemWindow.cs` など) | 移植元のコミット `481f99a` から写したコード。ファイルごとの扱いは `docs/port-plan.md` の 1 節 |
+| `tools/port/` | 移植元を写すスクリプト (`copy-source.ps1`) と、ビルドのエラーを名前ごとにまとめるスクリプト (`build-errors.ps1`) とその結果 (`build-errors.txt`) |
 | `MTEUtils/` | 上流サブモジュール。必要なファイルだけ csproj でリンクする |
 
 ## コマンド
 
 - ビルド: `dotnet build -p:GameDir="D:\CRC 3D 3"`
 - テスト: `dotnet test tests/CRC3D3.ModItemExplorer.Plugin.Tests -p:GameDir="D:\CRC 3D 3"`
+- 移植の途中のエラーの一覧: `pwsh -File tools/port/build-errors.ps1 -GameDir "D:\CRC 3D 3"`。`docs/port-plan.md` の 6 節 a から c の途中まではビルドが通らないので、これで `tools/port/build-errors.txt` を書き直し、HEAD より増えた名前が無いことを確かめる
 - コーパステスト: 環境変数 `MIE_CORPUS` に `;` 区切りで Mod フォルダーを入れて上のテストを実行する（例: `MIE_CORPUS=W:\COM3D2_5\Mod`）。報告の出力先は `MIE_CORPUS_REPORT` で変えられる
 - 配備: `dotnet build -p:GameDir="D:\CRC 3D 3" -p:Deploy=true`（ゲーム停止中のみ。配備先は `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\`）
 
