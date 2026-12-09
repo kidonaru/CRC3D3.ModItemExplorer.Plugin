@@ -11,6 +11,7 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）を CRC 3D 3（URP）�
 | `docs/experiments/2026-12-09-experiments.md` | 技術選択の根拠にした実機とコーパスの実験 |
 | `docs/experiments/runtime-report.md` | 実機での組み立て、描画、寿命の確認の記録 |
 | `docs/experiments/proto/corpus_scan.py` | コーパスを独立に読む参照用スキャナー。`CorpusTests` の失敗の集合と突き合わせる |
+| `docs/experiments/proto/send-input.ps1` | 実機の確認で、ゲームのウィンドウへ OS のキーとマウスの入力を送る |
 | `src/Formats/` | `.tex`・`.mate`・`.model`・`.menu`・`.pmat` の解析。`UnityEngine.Object` を作らない |
 | `src/Files/` | Mod フォルダーのファイル名の索引 |
 | `src/Rendering/` | `.menu`・`.model` からモデルの GameObject・Mesh・Material・Texture2D を作る。`Rules/` は実機なしでテストできる規則表 |
