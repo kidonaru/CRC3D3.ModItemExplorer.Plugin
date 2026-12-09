@@ -70,6 +70,11 @@
       <HintPath>$(ManagedDir)\Unity.ResourceManager.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- アタッチ先のキャラを status.guid で探すのに要る (MaidStatus の基底型がある) -->
+    <Reference Include="WfSystem.Serialization">
+      <HintPath>$(ManagedDir)\WfSystem.Serialization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <!--

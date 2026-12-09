@@ -8,16 +8,13 @@ using UnityEngine;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>実機の検証で eval_csharp から呼ぶ。結果は短い文字列で返す。メインスレッドだけで使う</summary>
-    public static class RuntimeChecks
+    public static partial class RuntimeChecks
     {
         private const string ErrorShaderName = "Hidden/InternalErrorShader";
         private const int MaxListedFailures = 5;
 
-        private static readonly List<ModelInstance> PlacedModels = new List<ModelInstance>();
         private static ModFileIndex _sortedIndex;
         private static List<string> _sortedModels;
-
-        public static IReadOnlyList<ModelInstance> Placed => PlacedModels;
 
         public static string Status()
         {
@@ -28,7 +25,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return $"state={library.State} progress={library.Processed}/{library.Total} roots={string.Join(";", index.Roots)}"
                 + $" files={index.FileCount} menus={library.Catalog.Items.Count}"
                 + $" texOwned={library.Textures.LiveOwnedCount} texBorrowed={library.Textures.LiveBorrowedCount}"
-                + $" placed={PlacedModels.Count}"
+                + $" placed={Plugin.Placements?.Placements.Count}"
                 + (library.Error != null ? $" error={library.Error}" : "");
         }
 
@@ -207,34 +204,29 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return null;
         }
 
-        /// <param name="menuFileOrPath">.menu のフルパスか、索引で引くファイル名</param>
-        public static string Place(string menuFileOrPath, float x, float y, float z, float rotY)
+        /// <summary>PlacementManager.Add で、見た目の底面の中心を (x, y, z) に置く。履歴に積む</summary>
+        /// <param name="menuFile">索引で引く .menu のファイル名</param>
+        public static string Place(string menuFile, float x, float y, float z, float rotY)
         {
-            var library = Plugin.Library;
-            if (library == null || library.State != LibraryState.Ready)
-                return "ライブラリの読み込みが終わっていません: " + Status();
-            var path = Path.IsPathRooted(menuFileOrPath) ? menuFileOrPath : library.Index.Resolve(menuFileOrPath, null);
-            if (path == null)
-                return $"索引にありません: {menuFileOrPath}";
-            var result = ModelLoader.LoadFromMenu(path, library.Index, library.Textures);
-            if (!result.Ok)
-                return result.Error;
-            var instance = result.Instance;
-            instance.Root.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, rotY, 0));
-            PlacedModels.Add(instance);
-
-            var text = new StringBuilder($"#{PlacedModels.Count - 1} {instance.Root.name} bounds={instance.Renderer.bounds}");
+            var manager = Plugin.Placements;
+            if (manager == null)
+                return "プラグインの初期化が終わっていません";
+            var placed = manager.Add(menuFile, null, new Vector3(x, y, z), Quaternion.Euler(0, rotY, 0), out var error);
+            if (placed == null)
+                return error;
+            var instance = placed.Content;
+            var text = new StringBuilder($"#{placed.Id} {instance.Root.name} bounds={instance.Renderer.bounds}");
             foreach (var material in instance.Materials)
                 text.Append($"\n  {material.name} {material.shader.name} rq={material.renderQueue} keywords={string.Join(",", material.shaderKeywords)}");
             return text.ToString();
         }
 
+        /// <summary>PlacementManager の配置をすべて消す。履歴に積む</summary>
         public static string ClearPlaced()
         {
-            var count = PlacedModels.Count;
-            foreach (var instance in PlacedModels)
-                instance.Dispose();
-            PlacedModels.Clear();
+            var manager = Plugin.Placements;
+            var count = manager?.Placements.Count ?? 0;
+            manager?.DeleteAll();
             return $"cleared={count}";
         }
 
@@ -257,7 +249,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static bool IsOurs(Transform transform)
         {
-            return transform.root.name.StartsWith(TextureStore.NamePrefix, StringComparison.Ordinal);
+            for (var t = transform; t != null; t = t.parent)
+            {
+                if (t.name.StartsWith(TextureStore.NamePrefix, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
         }
 
         private static int CountOurs<T>() where T : UnityEngine.Object

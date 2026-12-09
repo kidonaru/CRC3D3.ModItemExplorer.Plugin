@@ -4,6 +4,7 @@ using System.IO;
 using BepInEx;
 using BepInEx.Logging;
 using COM3D2.MotionTimelineEditor;
+using UnityEngine.SceneManagement;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
@@ -14,12 +15,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private PluginConfigStore _config;
 
+        internal static Plugin Instance { get; private set; }
+
         /// <summary>Start より前と OnDestroy の後は null</summary>
         public static ModLibrary Library { get; private set; }
+        /// <summary>Start より前と OnDestroy の後は null</summary>
+        public static PlacementManager Placements { get; private set; }
+        /// <summary>BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Presets</summary>
+        public static PresetStore Presets { get; private set; }
 
         private void Awake()
         {
             Log = Logger;
+            Instance = this;
             MTEUtils.logOutput = WriteMteLog;
             _config = new PluginConfigStore(Path.Combine(Paths.ConfigPath, MyPluginInfo.PLUGIN_GUID + ".xml"), Log.LogWarning);
             Log.LogInfo($"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION} を読み込みました");
@@ -32,6 +40,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             Library.CatalogChanged += () =>
                 Log.LogInfo($"Mod の一覧を作りました: {Library.Catalog.Items.Count} 件 (索引 {Library.Index.FileCount} ファイル)");
             Library.Reload();
+            Placements = new PlacementManager(Library);
+            Presets = new PresetStore(Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_GUID, "Presets"));
+            SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
         private void Update()
@@ -40,11 +51,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
             RuntimeChecks.Tick();
         }
 
+        private void LateUpdate()
+        {
+            Placements?.LateUpdate();
+        }
+
         private void OnDestroy()
         {
-            RuntimeChecks.ClearPlaced();
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            Placements?.Dispose();
+            Placements = null;
             Library?.Dispose();
             Library = null;
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single)
+                Placements?.Clear();
         }
 
         /// <summary>&lt;GameDir&gt;\Mod (無ければ作る) と設定の追加パス</summary>
