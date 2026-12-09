@@ -16,6 +16,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public class ModItemManager : ManagerBase
     {
         public static readonly string ModDirName = "Mod";
+        public static readonly string ModDirPath = Path.Combine(BepInEx.Paths.GameRootPath, ModDirName);
         public static readonly string ModelDirName = "Model";
         public static readonly string SearchDirName = "Search";
         public static readonly string FavoriteDirName = "Favorite";
@@ -49,7 +50,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             itemName = ModDirName,
             itemPath = ModDirName,
             canFavorite = false,
-            fullPath = Path.Combine(UTY.gameProjectPath, ModDirName),
+            fullPath = ModDirPath,
             children = new List<ITileViewContent>(16),
         };
 
@@ -93,6 +94,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public int modMenuLoadedIndex { get; private set; }
         public int modMenuTotalCount { get; private set; }
         public Maid currentMaid { get; private set; }
+
+        /// <summary>Mod フォルダーと追加のフォルダーのファイル名の索引。Load のたびに作り直す。最初の Load の前は null</summary>
+        public ModFileIndex modFileIndex { get; private set; }
 
         public enum LoadState
         {
@@ -179,58 +183,78 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _variationMenuPathMap.Clear();
             _variationMenuMap.Clear();
 
-            // MenuDataBaseは非同期構築のため、完了前に列挙すると公式アイテムを途中までしか登録できない
-            MTEUtils.ExecuteAfterMenuDataBaseReady(() =>
+            ThreadPool.QueueUserWorkItem(_ =>
             {
-                ThreadPool.QueueUserWorkItem(_ =>
+                try
                 {
-                    try
+                    modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
+
+                    if (reset)
                     {
-                        if (reset)
-                        {
-                            _menuMap.Clear();
-                            InitItemCache();
-                        }
-                        else if (rebuild)
-                        {
-                            InitItemCache();
-                        }
-
-                        if (_menuMap.Count == 0)
-                        {
-                            LoadMenuCache();
-                        }
-
-                        LoadModItems("*.menu");
-                        LoadModItems("mod_*.mod");
-                        ValidateItemChildren(modRootItem);
-                        SortItemChildren(modRootItem);
-
-                        SaveMenuCache();
-
-                        CollectVariationMenu();
-                        UpdateSearchItems();
-                        UpdateFavoriteItems();
-                        UpdateHistoryItems();
-                        ResetFlatView();
-
-                        _variationMenuPathMap.Clear();
-                        _variationMenuMap.Clear();
-
-                        MTEUtils.EnqueueAction(() =>
-                        {
-                            UpdateModelItems();
-                            GC.Collect();
-                            isLoading = false;
-                        });
+                        _menuMap.Clear();
+                        InitItemCache();
                     }
-                    catch (Exception e)
+                    else if (rebuild)
                     {
-                        MTEUtils.LogException(e);
+                        InitItemCache();
+                    }
+
+                    if (_menuMap.Count == 0)
+                    {
+                        LoadMenuCache();
+                    }
+
+                    LoadModItems(".menu");
+                    ValidateItemChildren(modRootItem);
+                    SortItemChildren(modRootItem);
+
+                    SaveMenuCache();
+
+                    CollectVariationMenu();
+                    UpdateSearchItems();
+                    UpdateFavoriteItems();
+                    UpdateHistoryItems();
+                    ResetFlatView();
+
+                    _variationMenuPathMap.Clear();
+                    _variationMenuMap.Clear();
+
+                    MTEUtils.EnqueueAction(() =>
+                    {
+                        UpdateModelItems();
+                        GC.Collect();
                         isLoading = false;
-                    }
-                });
+                    });
+                }
+                catch (Exception e)
+                {
+                    MTEUtils.LogException(e);
+                    isLoading = false;
+                }
             });
+        }
+
+        /// <summary>&lt;GameDir&gt;\Mod (無ければ作る) と設定の追加のフォルダー</summary>
+        private List<string> GetModRoots()
+        {
+            try
+            {
+                Directory.CreateDirectory(ModDirPath);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogWarning("Mod フォルダーを作れませんでした: {0} ({1})", ModDirPath, e.Message);
+            }
+
+            var roots = new List<string> { ModDirPath };
+            foreach (var dir in config.extraModDirs)
+            {
+                if (!string.IsNullOrWhiteSpace(dir))
+                {
+                    roots.Add(dir.Trim());
+                }
+            }
+            return roots;
         }
 
         public T GetItemByPath<T>(string path)
@@ -467,6 +491,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return false;
             }
 
+            // additem の無い menu (セット、色替え、削除用) はモデルとして置けない
+            if (string.IsNullOrEmpty(menu.modelFileName))
+            {
+                return false;
+            }
+
             if (menu.fileName.EndsWith("_del.menu", StringComparison.Ordinal) ||
                 menu.fileName.EndsWith("_del_folder.menu", StringComparison.Ordinal))
             {
@@ -476,12 +506,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return true;
         }
 
-        private void LoadModItems(string searchPattern)
+        private void LoadModItems(string extension)
         {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadItems {0}", searchPattern);
+            MTEUtils.LogDebug("[ModMenuItemManager] LoadItems {0}", extension);
             loadState = LoadState.LoadModItems;
 
-            string[] menuFilePaths = Directory.GetFiles(MTEUtils.ModDirPath, searchPattern, SearchOption.AllDirectories);
+            string[] menuFilePaths = modFileIndex.FilesWithExtension(extension).ToArray();
 
             modMenuTotalCount = menuFilePaths.Length;
             for (modMenuLoadedIndex = 0; modMenuLoadedIndex < modMenuTotalCount; modMenuLoadedIndex++)
@@ -512,7 +542,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         continue;
                     }
 
-                    var itemPath = GetModItemPath(menu, GetRelativePath(MTEUtils.ModDirPath, menuFilePath));
+                    var itemPath = GetModItemPath(menu, GetModRelativePath(menuFilePath));
                     GetOrCreateMenuItem(itemPath, menu, ModItemType.Mod, menuFilePath);
                 }
                 catch (Exception e)
@@ -556,7 +586,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void DumpDuplicatedModsInternal(string searchPattern)
         {
-            string[] menuFilePaths = Directory.GetFiles(MTEUtils.ModDirPath, searchPattern, SearchOption.AllDirectories);
+            string[] menuFilePaths = modFileIndex.FilesWithExtension(searchPattern.TrimStart('*')).ToArray();
 
             var duplicatedModMap = new Dictionary<string, List<string>>(menuFilePaths.Length, StringComparer.OrdinalIgnoreCase);
             foreach (var menuFilePath in menuFilePaths)
@@ -668,7 +698,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var menuFileName = Path.GetFileName(menuFilePath);
             var menu = GetMenu(menuFileName);
-            if (menu != null && menu.lastWriteAt == lastWriteAt)
+            if (menu != null && menu.lastWriteAt == lastWriteAt &&
+                string.Equals(menu.filePath, menuFilePath, StringComparison.OrdinalIgnoreCase))
             {
                 return menu;
             }
@@ -769,7 +800,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         if (_variationMenuPathMap.TryGetValue(baseMenu.rid, out var menuFilePath))
                         {
                             MTEUtils.LogDebug("バリエーション元として表示: {0} {1}", baseMenu.name, baseMenu.fileName);
-                            var itemPath = GetModItemPath(baseMenu, GetRelativePath(MTEUtils.ModDirPath, menuFilePath));
+                            var itemPath = GetModItemPath(baseMenu, GetModRelativePath(menuFilePath));
                             baseItem = GetOrCreateMenuItem(itemPath, baseMenu, ModItemType.Mod, menuFilePath);
                         }
                     }
@@ -1088,7 +1119,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     var name = itemName;
 
-                    var fullPath = Path.Combine(UTY.gameProjectPath, itemPath);
+                    var fullPath = GetDirFullPath(itemPath);
                     if (!Directory.Exists(fullPath))
                     {
                         fullPath = null;
@@ -1267,6 +1298,55 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private long GetLastWriteAt(string path)
         {
             return File.GetLastWriteTime(path).Ticks;
+        }
+
+        /// <summary>
+        /// menu のフルパスを、一覧の Mod の下のパスにする。&lt;GameDir&gt;\Mod の中はそのまま、
+        /// 追加のフォルダーの中は、そのフォルダーの名前の 1 段の下に置く
+        /// </summary>
+        private string GetModRelativePath(string filePath)
+        {
+            foreach (var root in modFileIndex.Roots)
+            {
+                if (!filePath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var relativePath = GetRelativePath(root, filePath);
+                if (string.Equals(root, ModDirPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    return relativePath;
+                }
+                return Path.Combine(Path.GetFileName(root), relativePath);
+            }
+            return GetRelativePath(ModDirPath, filePath);
+        }
+
+        /// <summary>一覧のフォルダーのパス (Mod\...) を、そのフォルダーのフルパスにする。GetModRelativePath の逆</summary>
+        private string GetDirFullPath(string itemPath)
+        {
+            if (modFileIndex != null)
+            {
+                foreach (var root in modFileIndex.Roots)
+                {
+                    if (string.Equals(root, ModDirPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var rootItemPath = Path.Combine(ModDirName, Path.GetFileName(root));
+                    if (string.Equals(itemPath, rootItemPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return root;
+                    }
+                    if (itemPath.StartsWith(rootItemPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return Path.Combine(root, itemPath.Substring(rootItemPath.Length + 1));
+                    }
+                }
+            }
+            return Path.Combine(BepInEx.Paths.GameRootPath, itemPath);
         }
 
         private string GetRelativePath(string basePath, string fullPath)

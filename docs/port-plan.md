@@ -266,7 +266,7 @@
 | `MTEUtils.GearMenu` (中で `GameMain` と `UTY`) | 入口 | 削る。開閉は Alt+I だけにする |
 | シーン名 `"SceneTitle"` でプラグインを閉じる | 入口の `OnChangedSceneLevel` | CRC のタイトルも `SceneTitle` なので変えない (実機のビルド設定の `Assets/Scene/SceneTitle.unity`。CRC の `CRC.UI.ConfigManager` も同じ名前で比べる)。片付けは `LoadSceneMode.Single` のときだけにする (追加読み込みで配置を消さないため。試作と同じ) |
 | `UTY.gameProjectPath` と `MTEUtils.ModDirPath` | `ModItemManager` (`modRootItem.fullPath`、`LoadModItems`、`CollectVariationMenu`、`DumpDuplicatedModsInternal`) | `BepInEx.Paths.GameRootPath` + `Mod` と、設定の追加フォルダー。無ければ `Mod` を作る |
-| `Directory.GetFiles(ModDirPath, ...)` | `LoadModItems`、`DumpDuplicatedModsInternal` | `ModFileIndexBuilder.Build(roots)` の `FilesWithExtension(".menu")`。重複は `PathsOf(name).Count > 1`。シンボリックリンクとジャンクションをたどる |
+| `Directory.GetFiles(ModDirPath, ...)` | `LoadModItems`、`DumpDuplicatedModsInternal` | `ModFileIndexBuilder.Build(roots)` の `FilesWithExtension(".menu")`。重複の出力は、移植元と同じくパスの一覧をファイル名でまとめる (`FilesWithExtension` に `*.menu` などの `*` を除いて渡す)。シンボリックリンクとジャンクションをたどる。索引は `Load` のワーカーの初めに作り直し、`ModItemManager.modFileIndex` に持つ |
 | `ModMenuLoader.LoadDirect` → `BinaryLoader.ReadAFileBase` → `GameUty.FileOpen` (`AFileBase`) | `GetOrLoadModMenu`、`GetOrLoadOfficialMenu` | `MTEUtilsCrc/ModMenuLoader.cs` で、フルパスを `File.ReadAllBytes` で読む |
 | `UTY.GetStringCom`、`UTY.GetStringList` | `ModMenuLoader` | 同じファイルの中の小さな関数 |
 | `MenuInfo.partsColorId` (`MaidParts.PARTS_COLOR`)、`ToPartsColorId` | `MenuInfo`、`Extensions` | 削る。CRC の `PARTS_COLOR` は `MaidInfinityColor` の中にあり、使うのは無限色だけ |

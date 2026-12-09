@@ -62,6 +62,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public ModelLayerType defaultModelLayerType = ModelLayerType.Default;
         // 配置モデルのマテリアル色を書き換える演出なので、色を見ながら調整したい場合に切れるようにする
         public bool modelSelectHighlight = true;
+        // <GameDir>\Mod のほかに読む Mod フォルダー
+        [XmlArray("extraModDirs")]
+        [XmlArrayItem("value")]
+        public List<string> extraModDirs = new List<string>();
 
         // 表示設定
         // UI 倍率 (1 = 100%)。SceneEditor が有効ならそちらに従い、この値は使わない

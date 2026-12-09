@@ -1230,6 +1230,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private static List<string> _duplicatedModsSearchPatterns = new List<string> { "*.menu", "*.mod", "*.model" };
+        private string _extraModDirInput = "";
 
         private void DrawContentSetting()
         {
@@ -1375,6 +1376,42 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     // 選択中モデルの色を即座に戻す/掛け直す
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
+
+                view.DrawLabel("追加の Mod フォルダー", 200, 20);
+
+                foreach (var dir in config.extraModDirs.ToArray())
+                {
+                    view.BeginHorizontal();
+                    {
+                        view.DrawLabel(dir, 500, 20);
+
+                        if (view.DrawButton("削除", 60, 20))
+                        {
+                            config.extraModDirs.Remove(dir);
+                            config.dirty = true;
+                            modItemManager.Load(rebuild: true);
+                        }
+                    }
+                    view.EndLayout();
+                }
+
+                view.BeginHorizontal();
+                {
+                    view.DrawTextField(_extraModDirInput, 500, 20, newValue => _extraModDirInput = newValue);
+
+                    if (view.DrawButton("追加", 60, 20))
+                    {
+                        var dir = _extraModDirInput.Trim();
+                        if (dir.Length > 0 && !config.extraModDirs.Contains(dir))
+                        {
+                            config.extraModDirs.Add(dir);
+                            config.dirty = true;
+                            modItemManager.Load(rebuild: true);
+                        }
+                        _extraModDirInput = "";
+                    }
+                }
+                view.EndLayout();
 
                 view.BeginHorizontal();
                 {
