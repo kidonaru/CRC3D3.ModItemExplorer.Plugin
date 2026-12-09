@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin 移植計画
 
-状態: レビュー待ち。コードはまだ書いていない。
+状態: 実施中。6 節の順に進める。
 
 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` (コミット `481f99a`、v2.6.0.0) を、CRC 3D 3 の BepInEx プラグイン `CRC3D3.ModItemExplorer.Plugin` として移す。進め方はユーザーの指定どおり次の 3 段にする。
 
@@ -257,7 +257,7 @@
 
 ## 3. COM3D2 だけにある API の対応表
 
-残すファイルと編集するファイルで使っているものを並べる。消すファイルの中だけで使うもの (`TBody.MaskMode`、`CharacterMgr.Preset`、`MaidProp`、`PhotoBGObjectData`、ExternalPreset など) は載せない。CRC の欄の出どころは、ワークスペースの `CLAUDE.md`、試作の `docs/design.md` と `docs/experiments/*.md` と `src/**`、`D:\CRC 3D 3\work\Assembly-CSharp\`。
+残すファイルと編集するファイルで使っているものを並べる。消すファイルの中だけで使うもの (`TBody.MaskMode`、`CharacterMgr.Preset`、`MaidProp`、`PhotoBGObjectData`、ExternalPreset など) は載せない。CRC の欄の出どころは、ワークスペースの `CLAUDE.md`、試作 (ブランチ `prototype`) の `docs/design.md` と `docs/experiments/*.md` と `src/**`、`D:\CRC 3D 3\work\Assembly-CSharp\`。
 
 | API | 使っている所 | CRC での置き換え |
 |---|---|---|
@@ -373,13 +373,13 @@
 
 `tests/CRC3D3.ModItemExplorer.Plugin.Tests` は、残す試作のモジュールのテストだけを残す。
 
-- 残す: `CorpusTests`、`MenuParserTests`、`ModelParserTests`、`MateParserTests`、`MaterialRulesTests`、`ModFileIndexTests` と、補助の `Bytes`、`TempDir`。
-- 消す: `MenuCatalogTests`、`HistoryTests`、`PresetStoreTests`。csproj の `Catalog`、`Placement/State`、`UI/Rules` のリンクも消す。
+- 残す: `CorpusTests`、`MenuParserTests`、`ModelParserTests`、`MateParserTests`、`TexParserTests`、`MaterialRulesTests`、`ModFileIndexTests` と、補助の `Bytes`、`TempDir`。`CorpusTests` は `Catalog` で一覧とキャッシュの時間も測っていたので、その部分を消して解析と報告だけにする。
+- 消す: `MenuCatalogTests`、`HistoryTests`、`PresetStoreTests`、`UiRulesTests`。csproj の `Catalog`、`Placement/State`、`UI/Rules` のリンクも消す。
 - 足す: 配置の Undo の積み場 (上限、Redo の破棄、適用できない項目の飛ばし方)。UnityEngine の型を使わない作りにして、テストプロジェクトから動かす。
 
 ## 6. コミットの順序
 
-作業はブランチ `main` で行う (このリポジトリの `CLAUDE.md` の決まり)。今の `main` は `prototype` と同じコミット `192d4ca` を指している。
+作業はブランチ `main` で行う (このリポジトリの `CLAUDE.md` の決まり)。`main` は `prototype` と同じコミット `192d4ca` に、この計画のコミットを足したところから始める。
 
 ### 0. 試作の使わない部分を main から外す
 

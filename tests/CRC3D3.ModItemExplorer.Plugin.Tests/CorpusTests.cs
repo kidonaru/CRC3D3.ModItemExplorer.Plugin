@@ -59,47 +59,17 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = 8 }, f => results.Add(ParseFile(f.path, f.ext)));
             var parseMs = sw.ElapsedMilliseconds;
 
-            var cacheDir = Path.Combine(Path.GetTempPath(), "MIE-Corpus-" + Guid.NewGuid().ToString("N"));
-            var cachePath = Path.Combine(cacheDir, "menu.cache");
-            var catalogWarnings = new List<string>();
-            try
+            var report = BuildReport(roots, index, results.ToList(), warnings.ToList(), new[]
             {
-                sw.Restart();
-                var catalog = new MenuCatalogLoader(cachePath, catalogWarnings.Add).Load(index);
-                var scanMs = sw.ElapsedMilliseconds;
-                sw.Restart();
-                var cached = MenuCache.Read(cachePath, catalogWarnings.Add);
-                var cacheReadMs = sw.ElapsedMilliseconds;
-                sw.Restart();
-                MenuCache.Write(cachePath + ".copy", cached.Values.ToList());
-                var cacheWriteMs = sw.ElapsedMilliseconds;
-                sw.Restart();
-                var reloaded = new MenuCatalogLoader(cachePath, catalogWarnings.Add).Load(index);
-                var reloadMs = sw.ElapsedMilliseconds;
-
-                Assert.Equal(catalog.Items.Select(i => i.Path), reloaded.Items.Select(i => i.Path));
-
-                var report = BuildReport(roots, index, results.ToList(), warnings.ToList(), new[]
-                {
-                    ("索引の構築", indexMs, $"{index.FileCount:N0} ファイル、{index.NameCount:N0} 名"),
-                    ("全形式の解析 (8 並列、読み込みを含む)", parseMs, $"{files.Count:N0} ファイル"),
-                    (".menu の一覧の作成 (キャッシュ無し、キャッシュの書き込みを含む)", scanMs, $"{catalog.Items.Count:N0} 件が一覧に載る"),
-                    ("キャッシュの読み込み", cacheReadMs, $"{cached.Count:N0} 件、{new FileInfo(cachePath).Length / 1024.0 / 1024.0:F1} MB"),
-                    ("キャッシュの書き込み", cacheWriteMs, $"{cached.Count:N0} 件"),
-                    (".menu の一覧の作成 (キャッシュあり)", reloadMs, "更新日時とサイズの確認を含む"),
-                });
-                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath)));
-                File.WriteAllText(reportPath, report, new UTF8Encoding(false));
-                File.WriteAllLines(Path.ChangeExtension(reportPath, ".failures.tsv"),
-                    results.Where(r => r.Error != null || r.Unhandled != null).OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
-                        .Select(r => $"{r.Path}\t{r.Extension}\t{r.Error ?? r.Unhandled.GetType().Name}"),
-                    new UTF8Encoding(false));
-            }
-            finally
-            {
-                if (Directory.Exists(cacheDir))
-                    Directory.Delete(cacheDir, true);
-            }
+                ("索引の構築", indexMs, $"{index.FileCount:N0} ファイル、{index.NameCount:N0} 名"),
+                ("全形式の解析 (8 並列、読み込みを含む)", parseMs, $"{files.Count:N0} ファイル"),
+            });
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath)));
+            File.WriteAllText(reportPath, report, new UTF8Encoding(false));
+            File.WriteAllLines(Path.ChangeExtension(reportPath, ".failures.tsv"),
+                results.Where(r => r.Error != null || r.Unhandled != null).OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
+                    .Select(r => $"{r.Path}\t{r.Extension}\t{r.Error ?? r.Unhandled.GetType().Name}"),
+                new UTF8Encoding(false));
 
             Assert.Empty(results.Where(r => r.Unhandled != null).Select(r => $"{r.Path}: {r.Unhandled}"));
         }
