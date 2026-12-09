@@ -46,25 +46,4 @@ namespace COM3D2.MotionTimelineEditor
     {
         public static void Update() { }
     }
-
-    /// <summary>SceneEditor の履歴 (Undo/Redo) への連携口</summary>
-    public static class HistoryClient
-    {
-        public static bool isAvailable => false;
-        public static bool canBeforeEdit => false;
-        public static bool canUndo => false;
-        public static bool canRedo => false;
-
-        public static void Register(
-            string description, Action undo, Action redo, Func<bool> canApply = null) { }
-
-        public static void BeforeEdit(
-            string description, string targetKey,
-            Func<string> capture, Action<string> apply, Func<bool> canApply = null) { }
-
-        public static void Undo() { }
-        public static void Redo() { }
-        public static void Subscribe(Action onChanged) { }
-        public static void Unsubscribe(Action onChanged) { }
-    }
 }

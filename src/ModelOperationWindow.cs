@@ -12,8 +12,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582880;
 
-        /// <summary>ウィンドウの最小サイズ。Transform 行が折り返さない幅を下限にする</summary>
-        public readonly static int MIN_WINDOW_WIDTH = 380;
+        /// <summary>ウィンドウの最小サイズ。タブの行のボタンが重ならない幅を下限にする</summary>
+        public readonly static int MIN_WINDOW_WIDTH = 480;
         public readonly static int MIN_WINDOW_HEIGHT = 340;
 
         public readonly static int ROW_HEIGHT = 20;
@@ -164,6 +164,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
             // （他の編集モードでもギズモ自体は操作できるため）
             placer.Update();
 
+            if (isShowWnd && !windowManager.isTyping)
+            {
+                if (config.GetKeyDown(KeyBindType.Undo))
+                {
+                    placer.history.Undo();
+                }
+                else if (config.GetKeyDown(KeyBindType.Redo))
+                {
+                    placer.history.Redo();
+                }
+            }
+
             var isModelMode = windowManager.modItemWindow != null
                 && windowManager.modItemWindow.isModelMode;
 
@@ -247,8 +259,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// タブ1つ分の幅。リセットボタンはウィンドウ右端に固定で置くため、
-        /// TAB_WIDTH * タブ数 + RESET_BUTTON_WIDTH が MIN_WINDOW_WIDTH に収まる範囲でタブを増やすこと
+        /// タブ1つ分の幅。元に戻す・やり直す・リセットのボタンはウィンドウ右端に固定で置くため、
+        /// TAB_WIDTH * タブ数 + RELOAD_BUTTON_WIDTH + UNDO_BUTTON_WIDTH * 2 + RESET_BUTTON_WIDTH が
+        /// MIN_WINDOW_WIDTH に収まる範囲でタブを増やすこと
         /// </summary>
         private readonly static int TAB_WIDTH = 80;
 
@@ -257,6 +270,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>操作タブの再読込ボタンの幅</summary>
         public readonly static int RELOAD_BUTTON_WIDTH = 100;
+
+        /// <summary>元に戻す・やり直すボタンの幅</summary>
+        private readonly static int UNDO_BUTTON_WIDTH = 60;
 
         /// <summary>
         /// タブ行。右端にはタブと関係なく効くリセット（全削除）ボタンを寄せて置く。
@@ -274,7 +290,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     placer.ReloadModel(selectedModel);
                 }
 
-                view.currentPos.x = view.viewRect.width - view.padding.x * 2 - RESET_BUTTON_WIDTH;
+                view.currentPos.x = view.viewRect.width - view.padding.x * 2
+                    - RESET_BUTTON_WIDTH - (UNDO_BUTTON_WIDTH + view.margin) * 2;
+
+                if (view.DrawButton("元に戻す", UNDO_BUTTON_WIDTH, ROW_HEIGHT, placer.history.undoStack.canUndo))
+                {
+                    placer.history.Undo();
+                }
+
+                if (view.DrawButton("やり直す", UNDO_BUTTON_WIDTH, ROW_HEIGHT, placer.history.undoStack.canRedo))
+                {
+                    placer.history.Redo();
+                }
 
                 DrawResetButton(view);
             }

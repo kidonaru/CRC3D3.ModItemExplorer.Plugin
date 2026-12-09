@@ -14,6 +14,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         GizmoMove,
         GizmoRotate,
         GizmoScale,
+        Undo,
+        Redo,
     }
 
     /// <summary>
@@ -79,7 +81,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public float tagBGAlpha = 0.9f;
         public int modelOperationWindowPosX = -1;
         public int modelOperationWindowPosY = -1;
-        public int modelOperationWindowWidth = 380;
+        public int modelOperationWindowWidth = 480;
         public int modelOperationWindowHeight = 420;
 
         // 色設定
@@ -112,6 +114,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             { KeyBindType.GizmoMove, new KeyBind("Z") },
             { KeyBindType.GizmoRotate, new KeyBind("X") },
             { KeyBindType.GizmoScale, new KeyBind("C") },
+            { KeyBindType.Undo, new KeyBind("Ctrl+Z") },
+            { KeyBindType.Redo, new KeyBind("Ctrl+Y") },
         };
 
         public struct KeyBindPair

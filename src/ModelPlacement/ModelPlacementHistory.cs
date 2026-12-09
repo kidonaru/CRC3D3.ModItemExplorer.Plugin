@@ -6,20 +6,24 @@ using UnityEngine;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// 自前配置モデルの操作を SceneEditor の操作履歴へ積む。
-    /// 状態のスナップショットと復元はプリセットと同じ経路（ModelPlacementPresetItem）を使う。
-    /// SceneEditor が無い環境では HistoryClient 側で無視される
+    /// 自前配置モデルの操作を Undo/Redo の積み場 (undoStack) へ積む。
+    /// 状態のスナップショットと復元はプリセットと同じ経路（ModelPlacementPresetItem）を使う
     /// </summary>
     public class ModelPlacementHistory
     {
         /// <summary>Transform の変化とみなす最小差。GUI の数値入力の丸め誤差を拾わない程度に取る</summary>
         private const float TransformEpsilon = 1e-4f;
 
+        /// <summary>積める項目の数の上限</summary>
+        private const int UndoCapacity = 100;
+
         private readonly SelfModelPlacer _placer;
+
+        public readonly ModelPlacementUndoStack undoStack = new ModelPlacementUndoStack(UndoCapacity);
 
         /// <summary>
         /// 一括復元や undo/redo の適用中に個別操作を再登録しないための抑止フラグ。
-        /// ホストは undo/redo 中の Register を受け付けないため、ここで止めておく
+        /// undo/redo の適用中に積むと、積み場の Redo の分が消えてしまうため、ここで止めておく
         /// </summary>
         private bool _suppressed;
 
@@ -62,16 +66,36 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>
         /// 履歴に積む価値のある操作なら現在状態を控えて返す。
-        /// 抑止中・履歴機能なし・破棄済みモデルなら null（呼び出し側は登録を諦める）
+        /// 抑止中・破棄済みモデルなら null（呼び出し側は登録を諦める）
         /// </summary>
         public ModelPlacementPresetItem TryCaptureState(StudioModelStatWrapper model)
         {
-            if (_suppressed || !HistoryClient.isAvailable)
+            if (_suppressed)
             {
                 return null;
             }
 
             return _placer.BuildPresetItem(model);
+        }
+
+        /// <summary>操作を 1 件元に戻す</summary>
+        public void Undo()
+        {
+            var description = undoStack.Undo();
+            if (description != null)
+            {
+                MTEUtils.Log("元に戻しました。{0}", description);
+            }
+        }
+
+        /// <summary>元に戻した操作を 1 件やり直す</summary>
+        public void Redo()
+        {
+            var description = undoStack.Redo();
+            if (description != null)
+            {
+                MTEUtils.Log("やり直しました。{0}", description);
+            }
         }
 
         /// <summary>モデルの現在状態を基準として控え直す（以後の差分検出の起点になる）</summary>
@@ -131,10 +155,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 RebaseAll(models);
                 return;
             }
-
-            // ここで HistoryClient.isAvailable は見ない。
-            // 未接続時は毎回アセンブリを走査するため、毎フレーム呼ぶと逆に高くつく
-            // （登録自体は HistoryClient.Register 側で無視される）
 
             // ドラッグ中は確定していないため、差分を溜めたまま次フレームへ持ち越す
             var settled = !Input.GetMouseButton(0) && !ModelGizmoManager.instance.isDragging;
@@ -277,7 +297,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             };
 
             var created = model != null;
-            HistoryClient.Register(
+            undoStack.Register(
                 description,
                 created ? delete : create,
                 created ? create : delete,
@@ -299,7 +319,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var description = (visible ? "モデル表示: " : "モデル非表示: ")
                 + ResolveDisplayName(state, model?.displayName);
-            HistoryClient.Register(
+            undoStack.Register(
                 description,
                 () => RunSuppressed(() => _placer.SetVisible(model, !visible)),
                 () => RunSuppressed(() => _placer.SetVisible(model, visible)),
@@ -326,7 +346,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var description = "モデルレイヤー変更: "
                 + ResolveDisplayName(state, model?.displayName);
-            HistoryClient.Register(
+            undoStack.Register(
                 description,
                 () => RunSuppressed(() => _placer.SetLayer(model, beforeLayer)),
                 () => RunSuppressed(() => _placer.SetLayer(model, afterLayer)),
@@ -355,7 +375,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var description = "モデルアタッチ: "
                 + (ModItemManager.instance.GetModelDisplayName(model) ?? ResolveDisplayName(after, null))
                 + " → " + GetAttachLabel(after);
-            HistoryClient.Register(
+            undoStack.Register(
                 description,
                 () => ApplyAttachState(model, before),
                 () => ApplyAttachState(model, after),
@@ -383,7 +403,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             string changeLabel)
         {
             var description = "モデル" + changeLabel + ": " + ResolveDisplayName(after, model?.displayName);
-            HistoryClient.Register(
+            undoStack.Register(
                 description,
                 () => ApplyTransformState(model, before),
                 () => ApplyTransformState(model, after),

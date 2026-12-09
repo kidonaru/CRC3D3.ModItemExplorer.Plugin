@@ -149,7 +149,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private ModelPlacementHistory _history = null;
 
-        /// <summary>配置操作を SceneEditor の操作履歴へ積む窓口</summary>
+        /// <summary>配置操作を Undo/Redo の履歴へ積む窓口</summary>
         public ModelPlacementHistory history
             => _history ?? (_history = new ModelPlacementHistory(this));
 

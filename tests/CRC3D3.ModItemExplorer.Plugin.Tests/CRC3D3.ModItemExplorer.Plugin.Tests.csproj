@@ -26,5 +26,6 @@
     <Compile Include="../../src/Formats/**/*.cs" Link="Linked/Formats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Files/**/*.cs" Link="Linked/Files/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Rendering/Rules/**/*.cs" Link="Linked/Rendering/Rules/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/ModelPlacement/ModelPlacementUndoStack.cs" Link="Linked/ModelPlacement/ModelPlacementUndoStack.cs" />
   </ItemGroup>
 </Project>
