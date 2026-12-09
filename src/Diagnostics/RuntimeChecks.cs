@@ -235,7 +235,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return $"cleared={count}";
         }
 
-        /// <summary>名前が MIE: で始まる生きたオブジェクトの数と、描けないシェーダーのレンダラーの数</summary>
+        /// <summary>名前が MIE: で始まる生きたオブジェクトの数、一覧のアイコンの数、描けないシェーダーのレンダラーの数</summary>
         public static string Census()
         {
             var library = Plugin.Library;
@@ -249,6 +249,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             return $"mesh={CountOurs<Mesh>()} material={CountOurs<Material>()} texture2D={CountOurs<Texture2D>()} gameObject={CountOurs<GameObject>()}"
                 + $" texOwned={library?.Textures.LiveOwnedCount} texBorrowed={library?.Textures.LiveBorrowedCount}"
+                + $" icons={CountIcons()} iconLive={Plugin.Instance?.Windows?.MainWindow.LiveIconCount}"
                 + $" errorShaderRenderers={errorRenderers} frame={Time.frameCount}";
         }
 
