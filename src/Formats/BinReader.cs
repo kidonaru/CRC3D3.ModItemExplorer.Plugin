@@ -42,7 +42,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var actual = ReadString();
             if (actual != header)
-                throw new ParseException($"ヘッダーが {header} ではありません: {actual}");
+                throw new ParseException($"ヘッダーが {header} ではありません: {(IsPrintableHeader(actual) ? actual : "別の形式のファイル")}");
+        }
+
+        private static bool IsPrintableHeader(string s)
+        {
+            if (s.Length > 32)
+                return false;
+            foreach (var c in s)
+            {
+                if (c < 0x20 || c >= 0x7F)
+                    return false;
+            }
+            return true;
         }
 
         public byte ReadByte()

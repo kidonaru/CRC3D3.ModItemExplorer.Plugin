@@ -171,8 +171,12 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         [Fact]
         public void WrongHeader_Fails()
         {
-            Assert.False(MateParser.Parse(Bytes.Build(w => w.Write("CM3D2_MATERIAL2"))).Ok);
+            var result = MateParser.Parse(Bytes.Build(w => w.Write("CM3D2_MATERIAL2")));
+
+            Assert.False(result.Ok);
+            Assert.Contains("CM3D2_MATERIAL2", result.Error);
         }
+
 
         [Fact]
         public void LeftoverOfLongerOldContent_IsStaleOverwrite()

@@ -301,5 +301,17 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         {
             Assert.False(ModelParser.Parse(Bytes.Build(w => { w.Write("CM3D2_MESH2"); w.Write(1000); })).Ok);
         }
+
+        [Fact]
+        public void OtherFileFormat_FailsWithoutItsBytesInTheMessage()
+        {
+            var zipHeader = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00 };
+
+            var result = ModelParser.Parse(Bytes.Concat(new byte[] { 9 }, zipHeader));
+
+            Assert.False(result.Ok);
+            Assert.DoesNotContain("PK", result.Error);
+            Assert.DoesNotContain(result.Error, c => c < 0x20);
+        }
     }
 }
