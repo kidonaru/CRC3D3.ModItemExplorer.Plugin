@@ -69,11 +69,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return Load(modelPath, changes, index, textures);
         }
 
-        public static LoadResult LoadFromModel(string modelPath, ModFileIndex index, TextureStore textures)
-        {
-            return Load(modelPath, null, index, textures);
-        }
-
         private sealed class MenuChanges
         {
             public string Directory;
@@ -129,7 +124,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var renderer = byName[model.RootBoneName].gameObject.AddComponent<SkinnedMeshRenderer>();
-            instance.Renderer = renderer;
             renderer.updateWhenOffscreen = true;
             renderer.skinnedMotionVectors = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
@@ -165,17 +159,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 var mate = model.Materials[i];
                 var mateDirectory = modelDirectory;
-                Dictionary<string, string> textureOverrides = null;
-                if (changes != null)
-                {
-                    if (changes.Materials.TryGetValue(i, out var replaced))
-                        (mate, mateDirectory) = replaced;
-                    changes.Textures.TryGetValue(i, out textureOverrides);
-                }
-                MaterialFactory.Create(mate, mateDirectory, textureOverrides, changes?.Directory, index, instance);
+                if (changes.Materials.TryGetValue(i, out var replaced))
+                    (mate, mateDirectory) = replaced;
+                changes.Textures.TryGetValue(i, out var textureOverrides);
+                MaterialFactory.Create(mate, mateDirectory, textureOverrides, changes.Directory, index, instance);
             }
-            if (changes != null)
-                WarnOutOfRange(model, changes);
+            WarnOutOfRange(model, changes);
             var materials = new Material[instance.Materials.Count];
             for (var i = 0; i < materials.Length; i++)
                 materials[i] = instance.Materials[i];

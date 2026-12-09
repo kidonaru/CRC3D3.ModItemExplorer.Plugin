@@ -12,7 +12,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>名前は "MIE:モデル名"。ボーンと SkinnedMeshRenderer はこの子孫にある</summary>
         public GameObject Root { get; }
-        public SkinnedMeshRenderer Renderer { get; internal set; }
         /// <summary>名前は "MIE:モデル名"</summary>
         public Mesh Mesh { get; internal set; }
         /// <summary>名前は "MIE:マテリアル名"。Renderer.sharedMaterials と同じ順</summary>

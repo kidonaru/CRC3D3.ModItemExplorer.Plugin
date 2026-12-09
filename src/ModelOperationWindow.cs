@@ -106,8 +106,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private int _windowWidth = MIN_WINDOW_WIDTH;
         private int _windowHeight = MIN_WINDOW_HEIGHT;
 
-        public GUIStyle gsWin => GUIView.gsWin;
-
         public ModelOperationWindow()
         {
             this.windowIndex = 0;

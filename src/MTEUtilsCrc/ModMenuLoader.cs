@@ -34,32 +34,6 @@ namespace COM3D2.MotionTimelineEditor
         public bool isHidden;
         public bool isMan;
 
-        private MPN _mpn = MPN.null_mpn;
-        public MPN mpn
-        {
-            get
-            {
-                if (_mpn == MPN.null_mpn)
-                {
-                    _mpn = maidPartType.ToMPN();
-                }
-                return _mpn;
-            }
-        }
-
-        private MPN _colorSetMPN = MPN.null_mpn;
-        public MPN colorSetMPN
-        {
-            get
-            {
-                if (_colorSetMPN == MPN.null_mpn)
-                {
-                    _colorSetMPN = colorSetMaidPartType.ToMPN();
-                }
-                return _colorSetMPN;
-            }
-        }
-
         public static MenuInfo Deserialize(BinaryReader binaryReader)
         {
             return new MenuInfo

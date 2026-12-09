@@ -169,21 +169,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return keyBinds[keyBindType].GetKeyDown();
         }
 
-        public bool GetKeyDownRepeat(KeyBindType keyBindType)
-        {
-            return keyBinds[keyBindType].GetKeyDownRepeat(keyRepeatTimeFirst, keyRepeatTime);
-        }
-
-        public bool GetKeyUp(KeyBindType keyBindType)
-        {
-            return keyBinds[keyBindType].GetKeyUp();
-        }
-
-        public string GetKeyName(KeyBindType keyBindType)
-        {
-            return keyBinds[keyBindType].ToString();
-        }
-
         public bool IsFavoriteItemPath(string itemPath)
         {
             if (string.IsNullOrEmpty(itemPath))
@@ -207,12 +192,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 favoriteItemPathSet.Remove(itemPath);
             }
-            dirty = true;
-        }
-
-        public void ResetFavoriteItemPath()
-        {
-            favoriteItemPathSet.Clear();
             dirty = true;
         }
     }

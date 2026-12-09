@@ -82,7 +82,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public bool CanReloadModel(StudioModelStatWrapper model)
         {
             GameObject content;
-            return !isBatching && Owns(model) && model.obj is GameObject && (GameObject)model.obj != null
+            return Owns(model) && model.obj is GameObject && (GameObject)model.obj != null
                 && model.infoWrapper != null
                 && string.Equals(Path.GetExtension(model.infoWrapper.fileName), MenuExtension, StringComparison.OrdinalIgnoreCase)
                 && _modelContents.TryGetValue(model, out content) && content != null;
@@ -526,9 +526,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-#if COM3D25
-#endif
-
         /// <summary>
         /// 生成済みのモデルをラッパーで包んでシーンへ据え、配置中モデルとして登録する。
         /// 途中で失敗した場合はラッパーだけ片付けて呼び出し側へ投げ返す (instance の後始末は生成した側の責務)
@@ -560,7 +557,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 var wrapper = new StudioModelStatWrapper
                 {
-                    original = null,
                     group = resolvedGroup,
                     name = modelName,
                     displayName = modelName,
@@ -571,7 +567,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         fileName = fileName,
                         filePath = filePath,
-                        label = fileName,
                     },
                 };
 
@@ -579,14 +574,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _disposables[wrapper] = instance;
                 _modelContents[wrapper] = modelGo;
 
-                // 一括操作中は選択の切り替えも履歴の登録も行わない（Undo 履歴を汚さないため）
-                if (!isBatching)
-                {
-                    // 配置直後は操作対象にする（3D 上のハイライトと一覧の選択表示を一致させる）
-                    selectedModel = wrapper;
+                // 配置直後は操作対象にする（3D 上のハイライトと一覧の選択表示を一致させる）
+                selectedModel = wrapper;
 
-                    history.RegisterCreate(wrapper, history.TryCaptureState(wrapper));
-                }
+                history.RegisterCreate(wrapper, history.TryCaptureState(wrapper));
 
                 return wrapper;
             }
@@ -811,10 +802,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 ReparentAndReset(model, go, parent);
             }
 
-            if (!isBatching)
-            {
-                history.RegisterAttach(model, historyState);
-            }
+            history.RegisterAttach(model, historyState);
         }
 
         public StudioModelStatWrapper FindModelByName(string name)
@@ -886,10 +874,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _attachStates[model] = new AttachState { parentModelName = parent.name, boneName = "" };
             ReparentKeepingWorld(model, go, ((GameObject)parent.obj).transform);
 
-            if (!isBatching)
-            {
-                history.RegisterAttach(model, historyState);
-            }
+            history.RegisterAttach(model, historyState);
             return true;
         }
 
@@ -938,23 +923,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// ボーン名を直接指定してアタッチする。
-        /// SceneEditor のタイムラインは AttachPoints に無いボーンも指定してくるため、
-        /// 一覧に無い場合は臨時のアタッチポイントを作って委譲する
-        /// （boneName が空なら解除）
-        /// </summary>
-        public void AttachByBoneName(StudioModelStatWrapper model, Maid maid, string boneName)
-        {
-            if (maid == null || string.IsNullOrEmpty(boneName))
-            {
-                Attach(model, null, null);
-                return;
-            }
-
-            Attach(model, maid, FindOrCreateAttachPoint(boneName));
-        }
-
-        /// <summary>
         /// ボーン名に対応するアタッチポイントを返す。
         /// 定番一覧に無いボーンは表示名をボーン名で代用した臨時のポイントにする
         /// </summary>
@@ -962,23 +930,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             return AttachPoints.Find(p => p.boneName == boneName)
                 ?? new AttachPoint { displayName = boneName, boneName = boneName };
-        }
-
-        /// <summary>
-        /// タイムライン読込のような一括操作の最中か。
-        /// 真の間は配置履歴の登録と、生成時の選択切り替えを行わない
-        /// （読込のたびに Undo 履歴が大量に積まれるのを防ぐ）
-        /// </summary>
-        public bool isBatching { get; private set; }
-
-        public void BeginBatch()
-        {
-            isBatching = true;
-        }
-
-        public void EndBatch()
-        {
-            isBatching = false;
         }
 
         /// <summary>
@@ -1093,12 +1044,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // 破棄すると状態を読めなくなるため、履歴用の控えは削除前に取る。
-            // 一括操作中は履歴に積まないので控えも取らない
-            var historyState = isBatching ? null : history.TryCaptureState(model);
+            // 破棄すると状態を読めなくなるため、履歴用の控えは削除前に取る
+            var historyState = history.TryCaptureState(model);
             var historyName = model.displayName;
 
-            // 破棄済みモデルを選択したままにはできないため、これは一括操作中でも解除する
+            // 破棄済みモデルを選択したままにはできないため解除する
             if (selectedModel == model)
             {
                 selectedModel = null;
@@ -1133,10 +1083,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _rotationCaches.Remove(model);
             history.Forget(model);
 
-            if (!isBatching)
-            {
-                history.RegisterDelete(model, historyState, historyName);
-            }
+            history.RegisterDelete(model, historyState, historyName);
         }
 
         /// <summary>
@@ -1666,14 +1613,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var historyState = isBatching ? null : history.TryCaptureState(model);
+            var historyState = history.TryCaptureState(model);
 
             SetModelLayer(model, go, ToLayer(layerType));
 
-            if (!isBatching)
-            {
-                history.RegisterLayer(model, historyState, layerType);
-            }
+            history.RegisterLayer(model, historyState, layerType);
         }
 
         /// <summary>

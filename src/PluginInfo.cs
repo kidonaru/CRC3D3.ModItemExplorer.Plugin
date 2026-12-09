@@ -6,7 +6,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
     internal static class PluginInfo
     {
         public const string PluginName = "ModItemExplorer";
-        public const string PluginFullName = "CRC3D3." + PluginName + ".Plugin";
         public const string PluginVersion = MyPluginInfo.PLUGIN_VERSION;
         public const string WindowName = PluginName + " " + PluginVersion;
 
@@ -53,33 +52,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     _openIconTexture.LoadImage(OpenIcon);
                 }
                 return _openIconTexture;
-            }
-        }
-
-        public readonly static byte[] UpdateIcon = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAB" +
-            "9UlEQVRYhe2XPUucQRDHf3ea+IIBcxzcqWAhhEACIRcUv4CF6axiYaGN38BSxD6pktYmRe4jhBCw" +
-            "CdgYwcNCELGx0CakCkYU/Vvsyi2L++JziCT4h+HmmZtnZm7nba8kiftE+V69PwTwPwRQsRTCc2As" +
-            "ZqC7oOMGMA4MAQKOgJ/Ajqe3CHyJWpJ0G1qQ1FIYm5JmrO6aldVjNnMd90tajzj2sWM/LyVVYrZL" +
-            "GYPoMbAPjDqyU+AbsGufXwJvra6Lc2AY+NVJCja8X/dB0mBA98DTPZdU7SQF7zyD8wG9AUnNQDpq" +
-            "MR+pLnjv8J+AzwG9N/aom8ClI78ATmIOYjXwGti2/CnQF4+1GGKDaMrhv9+Fc4gPoqcO3ypguwz0" +
-            "WP4COLtRK1IgA5KGLPVldItPy5JOLK0WKcI/lopiknbdBAsxZxAVxV+g1/INAmlMteETTPt1ObIy" +
-            "MAKsAD8C7310nB+GnAPJQVQLDJemrZGb3pn3dGdjPlIBVGXGqYuDgO6gzJh2sZEq1lQNVDG7/pEn" +
-            "PwO+0l5GL4Bp59ivj/4ZofbLTEFFZqVK7RWbg3WZFZ5s15RC3Rpcs88zMpeOEFoyl5bseZFKQQOY" +
-            "A5Y8+StgArOASsAxsEV7d2QjFcAYJv97ge+vL6S/b+s4N4A7xz//v+AhgI5xBdHP+RxXlRauAAAA" +
-            "AElFTkSuQmCC");
-        
-        private static Texture2D _updateIconTexture = null;
-        public static Texture2D UpdateIconTexture
-        {
-            get
-            {
-                if (_updateIconTexture == null)
-                {
-                    _updateIconTexture = new Texture2D(1, 1);
-                    _updateIconTexture.LoadImage(UpdateIcon);
-                }
-                return _updateIconTexture;
             }
         }
 

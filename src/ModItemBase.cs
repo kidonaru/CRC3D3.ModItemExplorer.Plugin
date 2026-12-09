@@ -197,57 +197,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
     }
 
-    public class RefMenuItem : MenuItem
-    {
-        public MenuItem sourceItem { get; set; }
-
-        public override string name
-        {
-            get => sourceItem?.name;
-            set => sourceItem.name = value;
-        }
-
-        public override float nameHeight
-        {
-            get => sourceItem?.nameHeight ?? -1f;
-            set => sourceItem.nameHeight = value;
-        }
-
-        public override string fullPath
-        {
-            get => sourceItem?.fullPath;
-        }
-
-        public override Texture2D thum
-        {
-            get => sourceItem?.thum;
-            set => sourceItem.thum = value;
-        }
-
-        public override List<MenuInfo> menuList
-        {
-            get => sourceItem?.menuList;
-            set => sourceItem.menuList = value;
-        }
-
-        public override int variationNumber
-        {
-            get => sourceItem?.variationNumber ?? 0;
-            set => sourceItem.variationNumber = value;
-        }
-
-        public override bool canFavorite
-        {
-            get => sourceItem?.canFavorite ?? false;
-        }
-
-        public override bool isFavorite
-        {
-            get => sourceItem?.isFavorite ?? false;
-            set => sourceItem.isFavorite = value;
-        }
-    }
-
     /// <summary>
     /// 「配置中」に並ぶアイテム。menu 由来 (ModelMenuItem) と
     /// 背景オブジェクト由来 (ModelBgObjectItem) で継承元が違うため、参照はこれで揃える

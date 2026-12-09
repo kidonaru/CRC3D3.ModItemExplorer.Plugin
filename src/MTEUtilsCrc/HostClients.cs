@@ -7,12 +7,6 @@ namespace COM3D2.MotionTimelineEditor
     public static class DockingClient
     {
         public static bool isAvailable => false;
-        public static bool isConnectAvailable => false;
-        public static bool isTabBarAvailable => false;
-        public static bool isActivateTabAvailable => false;
-        public static bool isActivateTabIndexAvailable => false;
-
-        internal static Type FindHostType(string typeName) => null;
 
         /// <summary>登録できないので常に null を返す。以降のメソッドは null ハンドルを受けて何もしない</summary>
         public static object Register(
@@ -28,9 +22,7 @@ namespace COM3D2.MotionTimelineEditor
         public static void EnableConnect(object handle) { }
         public static void NotifyDragMouseDown(object handle) { }
         public static bool IsSnapDragging(object handle) => false;
-        public static bool HasAdjacent(object handle) => false;
         public static bool IsConnected(object handle) => false;
-        public static void ToggleConnect(object handle) { }
         public static Rect SnapResize(object handle, Rect rect, int edges) => rect;
         public static void EnableTabBar(object handle, Action<string[], int> onTabBarChanged) { }
         public static void EnableGuiScale(object handle, Func<float> getScale) { }

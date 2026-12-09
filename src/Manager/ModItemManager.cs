@@ -1187,48 +1187,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return item;
         }
 
-        private RefMenuItem GetOrCreateRefMenuItem(
-            string itemPath,
-            MenuItem sourceItem,
-            ModItemType itemType)
-        {
-            if (sourceItem == null)
-            {
-                return null;
-            }
-
-            var item = GetItemByPath<RefMenuItem>(itemPath);
-            if (item != null)
-            {
-                item.sourceItem = sourceItem;
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-
-            item = new RefMenuItem
-            {
-                sourceItem = sourceItem,
-                itemType = itemType,
-                itemName = itemName,
-                itemPath = itemPath,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
         /// <summary>
         /// 既存アイテムの表示名を差し替える。名前が変わると折り返し行数も変わるため、
         /// 描画側が持つ高さのキャッシュ (nameHeight) も作り直させる

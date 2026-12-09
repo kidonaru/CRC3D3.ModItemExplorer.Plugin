@@ -6,8 +6,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public class ManagerBase : IManager
     {
         protected static ModItemExplorer plugin => ModItemExplorer.instance;
-        protected static ConfigManager configManager => ConfigManager.instance;
-        protected static WindowManager windowManager => WindowManager.instance;
         protected static ModelPlacerManager modelPlacerManager => ModelPlacerManager.instance;
         protected static ItemHistoryManager itemHistoryManager => ItemHistoryManager.instance;
 

@@ -88,24 +88,5 @@ namespace COM3D2.MotionTimelineEditor
             }
             return null;
         }
-
-        public static T GetOrDefault<T>(this T[] array, int index)
-            where T : class
-        {
-            if (index >= 0 && index < array.Length)
-            {
-                return array[index];
-            }
-            return null;
-        }
-
-        public static T GetOrDefault<T>(this T[] array, int index, T defaultValue)
-        {
-            if (index >= 0 && index < array.Length)
-            {
-                return array[index];
-            }
-            return defaultValue;
-        }
     }
 }
