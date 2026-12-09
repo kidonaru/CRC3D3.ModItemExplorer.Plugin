@@ -64,10 +64,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>path + ".tmp" に書いてから置き換える。途中で失敗しても前のキャッシュは壊さない</summary>
         public static void Write(string path, IReadOnlyCollection<MenuCacheEntry> entries)
         {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-            var tmp = path + ".tmp";
-            using (var w = new BinaryWriter(File.Create(tmp), Encoding.UTF8))
+            AtomicFile.Write(path, stream =>
             {
+                var w = new BinaryWriter(stream, Encoding.UTF8);
                 w.Write(Magic);
                 w.Write(FormatVersion);
                 w.Write(entries.Count);
@@ -85,11 +84,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     WriteNullable(w, entry.Item.IconFile);
                     WriteNullable(w, entry.Item.ModelFile);
                 }
-            }
-            if (File.Exists(path))
-                File.Replace(tmp, path, null);
-            else
-                File.Move(tmp, path);
+                w.Flush();
+            });
         }
 
         private static string ReadNullable(BinaryReader r) => r.ReadBoolean() ? r.ReadString() : null;

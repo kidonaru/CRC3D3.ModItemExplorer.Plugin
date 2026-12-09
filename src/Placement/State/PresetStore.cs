@@ -48,21 +48,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (nameError != null)
                 return nameError;
             var path = PathOf(name);
-            var tmp = path + ".tmp";
             try
             {
-                System.IO.Directory.CreateDirectory(Directory);
-                using (var stream = File.Create(tmp))
-                    Serializer.Serialize(stream, new PresetFile { Placements = states.ToArray() });
-                if (File.Exists(path))
-                    File.Replace(tmp, path, null);
-                else
-                    File.Move(tmp, path);
+                AtomicFile.Write(path, stream => Serializer.Serialize(stream, new PresetFile { Placements = states.ToArray() }));
                 return null;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {
-                TryDelete(tmp);
                 return $"プリセットを保存できませんでした: {path} ({e.Message})";
             }
         }
@@ -134,17 +126,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 return $"プリセットの名前に使えない文字があります: \"{name}\"";
             return null;
-        }
-
-        private static void TryDelete(string path)
-        {
-            try
-            {
-                File.Delete(path);
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-            }
         }
 
         /// <summary>Quaternion.eulerAngles は読み書きできるプロパティなので、x・y・z・w だけを書くよう外す</summary>

@@ -39,28 +39,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path));
-                var temp = _path + ".tmp";
-                using (var stream = File.Create(temp))
-                {
-                    Serializer.Serialize(stream, Config);
-                }
-                if (File.Exists(_path))
-                {
-                    File.Delete(_path);
-                }
-                File.Move(temp, _path);
+                AtomicFile.Write(_path, stream => Serializer.Serialize(stream, Config));
             }
             catch (Exception e)
             {
                 _warn("設定ファイルの保存に失敗しました: " + _path + " " + e.Message);
-                try
-                {
-                    File.Delete(_path + ".tmp");
-                }
-                catch (Exception)
-                {
-                }
             }
         }
 
