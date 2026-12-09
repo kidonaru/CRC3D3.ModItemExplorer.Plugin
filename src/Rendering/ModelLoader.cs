@@ -196,17 +196,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 mesh.uv4 = model.Uv4;
             mesh.bindposes = model.BindPoses;
             mesh.boneWeights = model.BoneWeights;
-            mesh.subMeshCount = model.SubMeshTriangles.Length;
-            for (var i = 0; i < model.SubMeshTriangles.Length; i++)
-                mesh.SetTriangles(model.SubMeshTriangles[i], i);
-
             if (model.Tangents != null)
             {
                 mesh.tangents = model.Tangents;
             }
             else
             {
-                // ImportCM.LoadSkinMesh_R と同じく、Unity の計算した接線を COM3D2 の向きへ反転する
+                // ImportCM.LoadSkinMesh_R と同じく、三角形を入れる前に計算して反転する
                 mesh.RecalculateTangents();
                 var tangents = new List<Vector4>();
                 mesh.GetTangents(tangents);
@@ -218,6 +214,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 mesh.SetTangents(tangents);
             }
+
+            mesh.subMeshCount = model.SubMeshTriangles.Length;
+            for (var i = 0; i < model.SubMeshTriangles.Length; i++)
+                mesh.SetTriangles(model.SubMeshTriangles[i], i);
         }
 
         private static void WarnOutOfRange(ModelData model, MenuChanges changes)
