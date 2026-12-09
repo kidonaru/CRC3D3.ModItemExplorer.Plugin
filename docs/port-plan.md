@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin 移植計画
 
-状態: 実施中。6 節の順に進める。
+状態: 実施中。6 節の 0、a、b まで済み。次は c。
 
 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` (コミット `481f99a`、v2.6.0.0) を、CRC 3D 3 の BepInEx プラグイン `CRC3D3.ModItemExplorer.Plugin` として移す。進め方はユーザーの指定どおり次の 3 段にする。
 
@@ -110,7 +110,7 @@
 - 着せ替え: `ColorSetInfo` と `_colorSetMap` と `GetOrCreateColorSetInfo`、`GetOrNullColorSetInfo`、`equippedRootItem`、`presetRootItem`、`tempPresetRootItem`、`animationLayer`、`animationLayerInfos`、`_localAnimationLayerInfos`、`animationStates`、`maidManagerWrapper`、`ApplyItem` (中の `AddItemHistory` は残す)、`isReloadingEquipment` から `WaitForEquipmentReload` まで、`ApplyMenuItem`、`CapturePropsForHistory`、`RegisterPropsHistory`、`RestoreProps`、`FindMissingFileName` (2 つ)、`ApplyColorSet`、`ApplyColorSetInternal`、`ApplyPresetItem`、`ApplyTempPreset`、`CapturePresetForHistory`、`RegisterPresetHistory`、`ApplyAnmItem`、`DelItem` の着用中・公式・Mod の分岐、`SetCurrentMaid`、`IsEquippedItem`、`GetEquippedItem`、`_warnedNotFoundEquippedItems`、`UpdatePresetItems`、`GetPresetMaidName`、`GetPresetItemPath`、`UpdateTempPresetItems`、`UpdateModPresetItems`、`UpdateModAnmItems`、`CollectColorSetMenu`、`GetEquippedItemName`、`UpdateEquippedItems`、`UpdateEquippedItemsAfterProcProp`、`UpdateEquippedItem`、`GetOrCreatePresetItem` (2 つ)、`GetOrCreateAnmItem`、`LoadOfficialAnmItems` (公式のモーションも `AnmItem` を作るので着せ替えと一緒に外す)、`ApplyHandItem` (メイドに持たせる処理)、`ThumShot`、`ThumShotInternal`、`UpdateAnimationLayerInfos`、`IsSameAnm`。
 - `currentMaid` は残す。`ModelMaidAttachRowDrawer` の親メイドの既定と `SelfModelPlacer.FindAttachTargetMaid` が読むので、外すと配置の動きが変わる。メイドのモードが無くなると誰も設定しないので常に null になり、親メイドの行は一覧の先頭を選ぶ。手順 3 でこの 2 か所と一緒に CRC の探し方に替える。
 - 対象外: `_bgObjectInfoMap`、`_officialBgObjectInfoMap`、`_myRoomObjectInfoMap`、`OfficialBgObjectDirName`、`OfficialMyRoomObjectDirName`、`OfficialHandItemDirName`、`CreateBgObjectModel`、`LoadOfficialBgObjectItems`、`LoadOfficialMyRoomObjectItems`、`RegisterOfficialBgObjectItems`、`LoadOfficialHandItems`、`GetOrCreateHandMenuItem`、`ApplyHandItem`、`LoadModBgObjectItems`、`RemoveStaleBgObjectItems`、`GetBgObjectInfo`、`IsBgObjectModelFileName`、`GetOrCreateModelBgObjectItem`、`GetOrCreateBgObjectItem`。
-- 公式 (7 節の 1 で外すと決めた場合): `officialRootItem`、`officialMenuLoadedIndex`、`officialMenuTotalCount`、`_officialMenuFileNameList`、`LoadOfficialMenuFileNameList`、`_officialNameMap`、`LoadOfficialNameCsv`、`LoadOfficialMenuItems`、`GetOrLoadOfficialMenu`、`GetOfficialItemPath` (2 つ)、`IsVisibleMenu` と `CollectVariationMenu` の `isOfficial` の分岐。
+- 公式 (7 節の 1 で外すと決めた場合): `officialRootItem`、`officialMenuLoadedIndex`、`officialMenuTotalCount`、`_officialMenuFileNameList`、`LoadOfficialMenuFileNameList`、`_officialNameMap`、`LoadOfficialNameCsv`、`LoadOfficialMenuItems`、`GetOrLoadOfficialMenu`、`GetOfficialItemPath` (2 つ)、`IsVisibleMenu` と `CollectVariationMenu` の `isOfficial` の分岐。`_officialNameMap` は `GetOrCreateDirItem` がフォルダーの表示名に使っていたが、中身は同梱の `ModItemExplorer_OfficialName.csv` (公式のフォルダー名の一覧) なので、フォルダー名をそのまま表示名にする。
 - 他プラグイン連携: `CreateMenuModel` の `StudioMode` の分岐。
 - `LoadState` は `None`、`LoadModItems`、`CollectVariationMenu` を残す。
 

@@ -163,10 +163,9 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
-        /// <summary>配置できるアイテムが選択されているか。menu アイテムと背景オブジェクトが対象</summary>
+        /// <summary>配置できるアイテムが選択されているか。menu アイテムが対象</summary>
         private bool canCreateSelectedModel
-            => (selectedItem is MenuItem && !(selectedItem is HandMenuItem handItem && handItem.isRemoveItem))
-                || selectedItem is BgObjectItem;
+            => selectedItem is MenuItem;
 
         /// <summary>モデル操作ウィンドウの表示条件。編集モードがモデルのときのみ</summary>
         public bool isModelMode => _contentMode == ContentMode.モデル;
@@ -1092,19 +1091,11 @@ namespace COM3D2.ModItemExplorer.Plugin
             view.SetEnabled(!ComboBoxPopupWindow.instance.IsOpenFor(this));
 
             var loadState = modItemManager.loadState;
-            var officialMenuLoadedIndex = modItemManager.officialMenuLoadedIndex;
-            var officialMenuTotalCount = modItemManager.officialMenuTotalCount;
             var modMenuLoadedIndex = modItemManager.modMenuLoadedIndex;
             var modMenuTotalCount = modItemManager.modMenuTotalCount;
 
             switch (loadState)
             {
-                case ModItemManager.LoadState.LoadOfficialNameCsv:
-                    view.DrawLabel("Loading Official Name CSV...", -1, 20);
-                    break;
-                case ModItemManager.LoadState.LoadOfficialMenuItems:
-                    view.DrawLabel("Loading Official Menu Items... " + officialMenuLoadedIndex + "/" + officialMenuTotalCount, -1, 20);
-                    break;
                 case ModItemManager.LoadState.LoadModItems:
                     view.DrawLabel("Loading Mod Items... " + modMenuLoadedIndex + "/" + modMenuTotalCount, -1, 20);
                     break;
@@ -1249,13 +1240,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             view.BeginScrollView();
             {
                 _uiScaleRow.Draw(view, "UI 倍率 %", 200, GUIScale.ClampScale(config.uiScale), true);
-
-                view.DrawToggle("公式アイテムをMPN毎に表示する", config.groupOfficialItemsByMPN, 200, 20, newValue =>
-                {
-                    config.groupOfficialItemsByMPN = newValue;
-                    config.dirty = true;
-                    modItemManager.Load(rebuild: true);
-                });
 
                 view.DrawToggle("ModアイテムをMPN毎に表示する", config.groupModItemsByMPN, 200, 20, newValue =>
                 {
@@ -1699,11 +1683,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 if (_mouseOverItem is MenuItem menuItem)
                 {
                     var text = $"{menuItem.name} {menuItem.setumei}".Replace("\n", " ");
-                    view.DrawLabel(text, -1, 20);
-                }
-                else if (_mouseOverItem is BgObjectItem bgObjectItem)
-                {
-                    var text = $"{bgObjectItem.name} [{bgObjectItem.tag}]";
                     view.DrawLabel(text, -1, 20);
                 }
                 else if (_mouseOverItem.itemType == ModItemType.Dir)

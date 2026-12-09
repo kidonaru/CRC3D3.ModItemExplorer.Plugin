@@ -16,11 +16,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             get => MTEUtils.CombinePaths(UserDataPath, PluginInfo.PluginName + ".xml");
         }
 
-        public static string OfficialNameCsvPath
-        {
-            get => MTEUtils.CombinePaths(UserDataPath, PluginInfo.PluginName + "_OfficialName.csv");
-        }
-
         public static string MenuCachePath
         {
             get => MTEUtils.CombinePaths(UserDataPath, PluginInfo.PluginName + "_MenuCache.dat");

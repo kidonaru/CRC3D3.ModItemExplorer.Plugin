@@ -33,31 +33,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 背景オブジェクト (.asset_bg) を配置する。
-        /// MTE / StudioMode の配置経路は .menu 名を渡す前提でアセットバンドルを扱えないため、
-        /// 配置先は常に自前配置になる
-        /// </summary>
-        public void CreateBgObject(string assetBundleName, int group, bool visible)
-        {
-            selfPlacer.CreateBgObject(assetBundleName, group, visible);
-        }
-
-        /// <summary>
-        /// 公式背景オブジェクト (prefab / アセットバンドル) を配置する。
-        /// MTE 側の配置経路は .menu 名前提なので、背景オブジェクトと同じく常に自前配置にする
-        /// </summary>
-        public void CreateOfficialBgObject(string assetName, int group, bool visible)
-        {
-            selfPlacer.CreateGameModel(assetName, group, visible);
-        }
-
-        /// <summary>マイルームの配置物を置く。失敗したら null</summary>
-        public StudioModelStatWrapper CreateMyRoomObject(int myRoomId, int group, bool visible)
-        {
-            return selfPlacer.CreateMyRoomObject(myRoomId, group, visible);
-        }
-
         public void DeleteModel(StudioModelStatWrapper model)
         {
             if (model == null)

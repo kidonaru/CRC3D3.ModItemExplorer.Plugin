@@ -51,7 +51,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         public float keyRepeatTimeFirst = 0.15f;
         public float keyRepeatTime = 1f / 30f;
         public bool useHSVColor = false;
-        public bool groupOfficialItemsByMPN = true;
         public bool groupModItemsByMPN = false;
         public int flatViewItemCount = 32;
         public int maxItemHistoryCount = 100;

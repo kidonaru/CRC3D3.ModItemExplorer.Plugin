@@ -15,7 +15,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 {
     public class ModItemManager : ManagerBase
     {
-        public static readonly string OfficialDirName = "Official";
         public static readonly string ModDirName = "Mod";
         public static readonly string ModelDirName = "Model";
         public static readonly string SearchDirName = "Search";
@@ -40,15 +39,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             name = "Root",
             itemName = "",
             itemPath = "",
-            canFavorite = false,
-            children = new List<ITileViewContent>(16),
-        };
-
-        public DirItem officialRootItem { get; private set; } = new DirItem
-        {
-            name = "公式",
-            itemName = OfficialDirName,
-            itemPath = OfficialDirName,
             canFavorite = false,
             children = new List<ITileViewContent>(16),
         };
@@ -100,8 +90,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         };
 
         public bool isLoading { get; private set; }
-        public int officialMenuLoadedIndex { get; private set; }
-        public int officialMenuTotalCount { get; private set; }
         public int modMenuLoadedIndex { get; private set; }
         public int modMenuTotalCount { get; private set; }
         public Maid currentMaid { get; private set; }
@@ -109,13 +97,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         public enum LoadState
         {
             None,
-            LoadOfficialNameCsv,
-            LoadOfficialMenuItems,
-            LoadOfficialBgObjectItems,
-            LoadOfficialMyRoomObjectItems,
-            LoadOfficialHandItems,
             LoadModItems,
-            LoadModBgObjectItems,
             CollectVariationMenu,
         }
 
@@ -138,27 +120,8 @@ namespace COM3D2.ModItemExplorer.Plugin
         private Dictionary<string, MenuInfo> _menuMap = new Dictionary<string, MenuInfo>(menuCapacity, StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, ModItemBase> _itemPathMap = new Dictionary<string, ModItemBase>(menuCapacity, StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, ModItemBase> _itemNameMap = new Dictionary<string, ModItemBase>(menuCapacity, StringComparer.OrdinalIgnoreCase);
-        private List<string> _officialMenuFileNameList = new List<string>(menuCapacity);
         private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity); // rid -> path
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
-
-        /// <summary>アセットバンドル名 -> 背景オブジェクト情報。配置中アイテムの表示名解決に使う</summary>
-        private Dictionary<string, BgObjectInfo> _bgObjectInfoMap = new Dictionary<string, BgObjectInfo>(64, StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>公式背景オブジェクトの配置名 (officialAssetName) -> 情報。配置中アイテムの表示名解決に使う</summary>
-        private Dictionary<string, BgObjectInfo> _officialBgObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>マイルームオブジェクトの配置名 (MYR_&lt;id&gt;) -> 情報。配置中アイテムの表示名解決に使う</summary>
-        private Dictionary<string, BgObjectInfo> _myRoomObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>公式背景オブジェクトを置く Official 直下のフォルダ名</summary>
-        public static readonly string OfficialBgObjectDirName = "背景オブジェクト";
-
-        /// <summary>マイルームカスタムの配置物を置く Official 直下のフォルダ名</summary>
-        public static readonly string OfficialMyRoomObjectDirName = "マイルームオブジェクト";
-
-        /// <summary>ハンドアイテムを置く Official 直下のフォルダ名</summary>
-        public static readonly string OfficialHandItemDirName = "ハンドアイテム";
 
         public static Config config => ConfigManager.instance.config;
 
@@ -168,7 +131,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         public override void Init()
         {
-            rootItem.AddChild(officialRootItem);
             rootItem.AddChild(modRootItem);
             rootItem.AddChild(modelRootItem);
             rootItem.AddChild(searchRootItem);
@@ -211,32 +173,15 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             isLoading = true;
             loadState = LoadState.None;
-            officialMenuLoadedIndex = 0;
-            officialMenuTotalCount = 0;
             modMenuLoadedIndex = 0;
             modMenuTotalCount = 0;
 
-            _officialMenuFileNameList.Clear();
             _variationMenuPathMap.Clear();
             _variationMenuMap.Clear();
 
             // MenuDataBaseは非同期構築のため、完了前に列挙すると公式アイテムを途中までしか登録できない
             MTEUtils.ExecuteAfterMenuDataBaseReady(() =>
             {
-                try
-                {
-                    LoadOfficialMenuFileNameList();
-                    OfficialBgObjectLoader.PrepareOnMainThread();
-                    MyRoomObjectLoader.PrepareOnMainThread();
-                }
-                catch (Exception e)
-                {
-                    // ここで失敗するとisLoadingがtrueのまま固着し、以後の読み込みが一切できなくなる
-                    MTEUtils.LogException(e);
-                    isLoading = false;
-                    return;
-                }
-
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     try
@@ -251,23 +196,13 @@ namespace COM3D2.ModItemExplorer.Plugin
                             InitItemCache();
                         }
 
-                        LoadOfficialNameCsv();
-
                         if (_menuMap.Count == 0)
                         {
                             LoadMenuCache();
                         }
 
-                        LoadOfficialMenuItems();
-                        LoadOfficialBgObjectItems();
-                        LoadOfficialMyRoomObjectItems();
-                        LoadOfficialHandItems();
-                        ValidateItemChildren(officialRootItem);
-                        SortItemChildren(officialRootItem);
-
                         LoadModItems("*.menu");
                         LoadModItems("mod_*.mod");
-                        LoadModBgObjectItems();
                         ValidateItemChildren(modRootItem);
                         SortItemChildren(modRootItem);
 
@@ -279,7 +214,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                         UpdateHistoryItems();
                         ResetFlatView();
 
-                        _officialMenuFileNameList.Clear();
                         _variationMenuPathMap.Clear();
                         _variationMenuMap.Clear();
 
@@ -334,11 +268,7 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
 
             var created = false;
-            if (item is BgObjectItem bgObjectItem)
-            {
-                created = CreateBgObjectModel(bgObjectItem, pluginName);
-            }
-            else if (item is MenuItem menuItem)
+            if (item is MenuItem menuItem)
             {
                 created = CreateMenuModel(menuItem, pluginName);
             }
@@ -346,56 +276,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             if (created)
             {
                 AddItemHistory(item);
-            }
-        }
-
-        /// <summary>
-        /// 背景オブジェクトを配置する。配置まで到達した場合のみ true を返す。
-        /// MTE / StudioMode の配置経路は .menu 名を渡す前提でアセットバンドルを扱えないため、
-        /// 配置プラグインの選択に関わらず自前配置を使う
-        /// </summary>
-        private bool CreateBgObjectModel(BgObjectItem item, string pluginName)
-        {
-            if (item.info == null)
-            {
-                MTEUtils.LogWarning("背景オブジェクトの情報がありません。" + item.itemPath);
-                return false;
-            }
-
-            try
-            {
-                if (pluginName != SelfModelPlacer.PluginName)
-                {
-                    MTEUtils.Log(
-                        "背景オブジェクトは{0}に固定して配置します。(指定されたプラグイン: {1})",
-                        SelfModelPlacer.PluginName, pluginName);
-                }
-
-                // マイルームも isOfficial だが、officialAssetName は prefab 名ではなく MYR_<id> なので先に分ける
-                if (item.info.myRoomId != 0)
-                {
-                    // 失敗理由は CreateMyRoomObject 側でログ済み。履歴に積まないよう false を返す
-                    if (modelPlacerManager.CreateMyRoomObject(item.info.myRoomId, 0, true) == null)
-                    {
-                        return false;
-                    }
-                }
-                else if (item.info.isOfficial)
-                {
-                    modelPlacerManager.CreateOfficialBgObject(item.info.officialAssetName, 0, true);
-                }
-                else
-                {
-                    modelPlacerManager.CreateBgObject(item.info.assetBundleName, 0, true);
-                }
-
-                UpdateModelItems();
-                return true;
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-                return false;
             }
         }
 
@@ -580,165 +460,11 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        private void LoadOfficialMenuFileNameList()
-        {
-            if (_officialMenuFileNameList.Count > 0)
-            {
-                return;
-            }
-
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialMenuFileNameList");
-
-            var menuDataBase = GameMain.Instance.MenuDataBase;
-            var menuCount = menuDataBase.GetDataSize();
-
-            _officialMenuFileNameList.Capacity = menuCount;
-            for (int i = 0; i < menuCount; i++)
-            {
-                menuDataBase.SetIndex(i);
-                _officialMenuFileNameList.Add(menuDataBase.GetMenuFileName());
-            }
-        }
-
-        private Dictionary<string, string> _officialNameMap = new Dictionary<string, string>(128, StringComparer.OrdinalIgnoreCase);
-
-        private void LoadOfficialNameCsv()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialNameCsv");
-            loadState = LoadState.LoadOfficialNameCsv;
-
-            if (_officialNameMap.Count > 0)
-            {
-                return;
-            }
-
-            var path = PluginUtils.OfficialNameCsvPath;
-            if (!File.Exists(path))
-            {
-                MTEUtils.LogWarning("CSVファイルが見つかりません path={0}", path);
-                return;
-            }
-
-            try
-            {
-                _officialNameMap.Clear();
-
-                using (FileStream fileStream = new FileStream(path, FileMode.Open, FileAccess.Read))
-                using (StreamReader reader = new StreamReader(fileStream))
-                {
-                    bool isFirstLine = true;
-
-                    while (!reader.EndOfStream)
-                    {
-                        string line = reader.ReadLine();
-                        if (isFirstLine)
-                        {
-                            isFirstLine = false;
-                            continue; // ヘッダー行をスキップ
-                        }
-
-                        if (string.IsNullOrEmpty(line))
-                        {
-                            continue; // 空行をスキップ
-                        }
-
-                        string[] values = line.Split(',');
-                        if (values.Length < 2)
-                        {
-                            MTEUtils.LogWarning("CSVファイルの形式が不正です line={0}", line);
-                            continue;
-                        }
-
-                        var key = values[0];
-                        var name = values[1];
-
-                        if (name == "")
-                        {
-                            continue; // 空行をスキップ
-                        }
-
-                        if (_officialNameMap.ContainsKey(key))
-                        {
-                            MTEUtils.LogWarning("keyが重複していたのでスキップ key={0}", key);
-                            continue;
-                        }
-
-                        _officialNameMap[key] = name;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-            }
-        }
-
-        private void LoadOfficialMenuItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialMenuItems");
-            loadState = LoadState.LoadOfficialMenuItems;
-
-            officialMenuTotalCount = _officialMenuFileNameList.Count;
-
-            for (officialMenuLoadedIndex = 0; officialMenuLoadedIndex < officialMenuTotalCount; officialMenuLoadedIndex++)
-            {
-                try
-                {
-                    var menuFileName = _officialMenuFileNameList[officialMenuLoadedIndex];
-
-                    var menu = GetOrLoadOfficialMenu(menuFileName);
-                    if (menu == null)
-                    {
-                        MTEUtils.LogWarning("Menuのロードに失敗しました。" + menuFileName);
-                        continue;
-                    }
-
-                    if (!IsVisibleMenu(menu))
-                    {
-                        continue;
-                    }
-
-                    if (!string.IsNullOrEmpty(menu.variationBaseFileName))
-                    {
-                        _variationMenuPathMap[menu.rid] = menuFileName;
-                        _variationMenuMap.GetOrCreate(
-                            menu.variationBaseFileName,
-                            () => new List<MenuInfo>(8)).Add(menu);
-                        continue;
-                    }
-
-                    var item = GetItemByName<MenuItem>(menuFileName);
-                    if (item == null)
-                    {
-                        var itemPath = GetOfficialItemPath(menu);
-                        item = GetOrCreateMenuItem(itemPath, menu, ModItemType.Official);
-                    }
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-        }
-
         private bool IsVisibleMenu(MenuInfo menu)
         {
             if (menu.isHidden || menu.isMan)
             {
                 return false;
-            }
-
-            if (menu.isOfficial)
-            {
-                if (string.IsNullOrEmpty(menu.iconName))
-                {
-                    return false;
-                }
-
-                if (!characterMgr.status.IsHavePartsItem(menu.fileName))
-                {
-                    return false;
-                }
             }
 
             if (menu.fileName.EndsWith("_del.menu", StringComparison.Ordinal) ||
@@ -748,37 +474,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
 
             return true;
-        }
-
-        private string GetOfficialItemPath(MenuInfo menu)
-        {
-            if (config.groupOfficialItemsByMPN)
-            {
-                var partName = menu.maidPartType.ToName();
-                return MTEUtils.CombinePaths(OfficialDirName, partName, menu.fileName);
-            }
-            return MTEUtils.CombinePaths(OfficialDirName, menu.path);
-        }
-
-        private string GetOfficialItemPath(PhotoMotionData motionData)
-        {
-            if (motionData.is_mod || motionData.is_mypose)
-            {
-                var fileName = Path.GetFileName(motionData.direct_file);
-                return MTEUtils.CombinePaths(
-                        OfficialDirName,
-                        "motion",
-                        "mypose",
-                        fileName);
-            }
-            else
-            {
-                return MTEUtils.CombinePaths(
-                        OfficialDirName,
-                        "motion",
-                        motionData.category,
-                        motionData.direct_file);
-            }
         }
 
         private void LoadModItems(string searchPattern)
@@ -824,210 +519,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 {
                     MTEUtils.LogException(e);
                 }
-            }
-        }
-
-        private void LoadOfficialBgObjectItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialBgObjectItems");
-            loadState = LoadState.LoadOfficialBgObjectItems;
-
-            _officialBgObjectInfoMap = RegisterOfficialBgObjectItems(
-                OfficialBgObjectDirName, OfficialBgObjectLoader.LoadAll());
-        }
-
-        private void LoadOfficialMyRoomObjectItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialMyRoomObjectItems");
-            loadState = LoadState.LoadOfficialMyRoomObjectItems;
-
-            _myRoomObjectInfoMap = RegisterOfficialBgObjectItems(
-                OfficialMyRoomObjectDirName, MyRoomObjectLoader.LoadAll());
-        }
-
-        /// <summary>
-        /// 公式の背景オブジェクト類を Official/&lt;dirName&gt;/&lt;カテゴリ&gt;/ に登録し、
-        /// 配置名 (officialAssetName) -> 情報 の辞書を返す。
-        /// 配置中一覧の描画 (メインスレッド) が GetBgObjectInfo で毎フレーム引くため、
-        /// 呼び出し側は返った辞書を参照ごと差し替えること
-        /// </summary>
-        private Dictionary<string, BgObjectInfo> RegisterOfficialBgObjectItems(
-            string dirName, List<BgObjectInfo> infoList)
-        {
-            var infoMap = new Dictionary<string, BgObjectInfo>(infoList.Count, StringComparer.OrdinalIgnoreCase);
-
-            // 同一カテゴリ内で表示名が重複したときの逃がし先を決めるため、今回使った itemPath を覚えておく
-            var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var info in infoList)
-            {
-                try
-                {
-                    infoMap[info.officialAssetName] = info;
-
-                    var itemPath = MTEUtils.CombinePaths(OfficialDirName, dirName, info.category, info.name);
-                    if (!usedPaths.Add(itemPath))
-                    {
-                        itemPath = MTEUtils.CombinePaths(
-                            OfficialDirName, dirName, info.category,
-                            info.name + "_" + info.officialAssetName);
-                        usedPaths.Add(itemPath);
-                    }
-
-                    GetOrCreateBgObjectItem(itemPath, info);
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-
-            return infoMap;
-        }
-
-        private void LoadOfficialHandItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialHandItems");
-            loadState = LoadState.LoadOfficialHandItems;
-
-            foreach (var info in HandItemNeiLoader.LoadAll())
-            {
-                try
-                {
-                    // 公式 menu 一覧 (MenuDataBase) には載らないため個別に読む。
-                    // 未所持パックなどで本体が無い行はここで落ちる (正常系なので警告しない)
-                    var menu = GetOrLoadOfficialMenu(info.menuFileName);
-                    if (menu == null)
-                    {
-                        MTEUtils.LogDebug("[ModMenuItemManager] ハンドアイテムのmenuがありません: " + info.menuFileName);
-                        continue;
-                    }
-
-                    var itemPath = MTEUtils.CombinePaths(
-                        OfficialDirName, OfficialHandItemDirName, info.category, info.menuFileName);
-                    GetOrCreateHandMenuItem(itemPath, menu, info);
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-        }
-
-        private HandMenuItem GetOrCreateHandMenuItem(string itemPath, MenuInfo menu, HandItemInfo info)
-        {
-            var item = GetItemByPath<HandMenuItem>(itemPath);
-            if (item != null)
-            {
-                item.menu = menu;
-                item.handItemInfo = info;
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-
-            item = new HandMenuItem
-            {
-                itemType = ModItemType.Official,
-                itemName = itemName,
-                itemPath = itemPath,
-                menu = menu,
-                handItemInfo = info,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            // _itemNameMap には載せない。名前引きは着用中の通常装備 (strFileName) の解決に使われ、
-            // 一時装備で持たせるハンドアイテムが引っかかると着用判定の意味が食い違う
-
-            return item;
-        }
-
-        private void LoadModBgObjectItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadModBgObjectItems");
-            loadState = LoadState.LoadModBgObjectItems;
-
-            // 今回のロードで生き残った itemPath。取りこぼしを後で掃除するために覚えておく
-            var alivePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var infoList = BgObjectNeiLoader.LoadAll();
-            _bgObjectInfoMap.Clear();
-
-            foreach (var info in infoList)
-            {
-                try
-                {
-                    _bgObjectInfoMap[info.assetBundleName] = info;
-
-                    // nei と同じフォルダに展開する。既存の Mod ツリー(実フォルダ構造)と揃える
-                    var relativeDir = Path.GetDirectoryName(
-                        GetRelativePath(MTEUtils.ModDirPath, info.neiFilePath));
-                    var itemPath = MTEUtils.CombinePaths(ModDirName, relativeDir, info.name);
-
-                    // 同一フォルダで表示名が衝突すると後勝ちで消えてしまうため、
-                    // 一意なアセットバンドル名を足して逃がす。
-                    // 前回ロード分の BgObjectItem は自分自身なので衝突扱いにしないが、
-                    // 今回のロードで既に使った itemPath なら別のバンドルとの衝突なので逃がす
-                    var existing = GetItemByPath<ModItemBase>(itemPath);
-                    if (existing != null &&
-                        (!(existing is BgObjectItem) || alivePaths.Contains(itemPath)))
-                    {
-                        MTEUtils.LogWarning(
-                            "背景オブジェクトの名前が重複しています。{0} ({1})",
-                            info.name, info.assetBundleName);
-                        itemPath = MTEUtils.CombinePaths(
-                            ModDirName, relativeDir, info.name + "_" + info.assetBundleName);
-                    }
-
-                    if (GetOrCreateBgObjectItem(itemPath, info) != null)
-                    {
-                        alivePaths.Add(itemPath);
-                    }
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-
-            RemoveStaleBgObjectItems(alivePaths);
-        }
-
-        /// <summary>
-        /// 今回の nei に現れなかった背景オブジェクトのアイテムをツリーから消す。
-        ///
-        /// BgObjectItem の fullPath は nei ファイル自体を指すため、MOD 側が nei の行だけを
-        /// 削除・リネームしても ValidateItemFile の File.Exists は通ってしまい、
-        /// 旧アイテムがゴーストとしてツリーに残る。ここで明示的に掃除する
-        /// </summary>
-        private void RemoveStaleBgObjectItems(HashSet<string> alivePaths)
-        {
-            var staleItems = new List<ModItemBase>();
-            foreach (var pair in _itemPathMap)
-            {
-                // 配置中の ModelBgObjectItem も BgObjectItem だが nei 由来ではないので対象外。
-                // 公式は Mod の nei と無関係にロードされるため、ここで消してはいけない
-                if (pair.Value.itemType == ModItemType.BgObject
-                    && !(pair.Value is BgObjectItem bgItem && bgItem.info != null && bgItem.info.isOfficial)
-                    && !alivePaths.Contains(pair.Key))
-                {
-                    staleItems.Add(pair.Value);
-                }
-            }
-
-            foreach (var item in staleItems)
-            {
-                MTEUtils.LogDebug("[ModMenuItemManager] 背景オブジェクトを削除: " + item.itemPath);
-                RemoveItem(item);
             }
         }
 
@@ -1114,38 +605,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 配置データのファイル名から背景オブジェクトの情報を引く。
-        /// Mod は .asset_bg のファイル名、公式は拡張子なしの prefab / アセットバンドル名、
-        /// マイルームは MYR_&lt;id&gt; で引く。
-        /// 該当しない、または一覧から消えている場合は null
-        /// </summary>
-        public BgObjectInfo GetBgObjectInfo(string fileName)
-        {
-            if (SelfModelPlacer.IsBgObjectFileName(fileName))
-            {
-                return _bgObjectInfoMap.GetOrDefault(Path.GetFileNameWithoutExtension(fileName));
-            }
-
-            var placementType = SelfModelPlacer.ResolvePlacementType(fileName);
-            if (placementType == ModelPlacementType.MyRoom)
-            {
-                return _myRoomObjectInfoMap.GetOrDefault(fileName);
-            }
-            if (placementType == ModelPlacementType.Prefab)
-            {
-                return _officialBgObjectInfoMap.GetOrDefault(fileName);
-            }
-
-            return null;
-        }
-
-        /// <summary>背景オブジェクト (Mod / 公式) として配置中一覧に出すファイル名か</summary>
-        private bool IsBgObjectModelFileName(string fileName)
-        {
-            return SelfModelPlacer.IsBgObjectFileName(fileName) || GetBgObjectInfo(fileName) != null;
-        }
-
-        /// <summary>
         /// 配置中モデルの表示名。menu 由来なら menu 名、背景オブジェクトなら nei の名前。
         /// StudioModelStatWrapper.displayName は GameObject 名 (menu/アセットバンドルのファイル名) の
         /// 使い回しで人間向けではないため、解決規則をここに集約して呼び出し側で共有する。
@@ -1159,12 +618,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             if (!string.IsNullOrEmpty(menuName))
             {
                 return menuName;
-            }
-
-            var bgObjectName = GetBgObjectInfo(fileName)?.name;
-            if (!string.IsNullOrEmpty(bgObjectName))
-            {
-                return bgObjectName;
             }
 
             return null;
@@ -1208,38 +661,7 @@ namespace COM3D2.ModItemExplorer.Plugin
                 }
             }
 
-            if (IsBgObjectModelFileName(fileName))
-            {
-                var thumbnailFileName = GetBgObjectInfo(fileName)?.thumbnailFileName;
-                if (!string.IsNullOrEmpty(thumbnailFileName))
-                {
-                    var thumbnail = TextureManager.instance.GetTexture(thumbnailFileName);
-                    if (thumbnail != null)
-                    {
-                        return thumbnail;
-                    }
-                }
-                return PluginInfo.BgObjectIconTexture;
-            }
-
             return null;
-        }
-
-        private MenuInfo GetOrLoadOfficialMenu(string menuFileName)
-        {
-            var menu = GetMenu(menuFileName);
-            if (menu != null)
-            {
-                return menu;
-            }
-
-            menu = ModMenuLoader.LoadDirect(menuFileName, isOfficial: true);
-
-            if (menu != null)
-            {
-                _menuMap[menuFileName] = menu;
-            }
-            return menu;
         }
 
         private MenuInfo GetOrLoadModMenu(string menuFilePath, long lastWriteAt)
@@ -1344,12 +766,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                     if (baseItem == null)
                     {
                         var baseMenu = variationMenuList[0];
-                        if (baseMenu.isOfficial)
-                        {
-                            MTEUtils.LogWarning("バリエーション元が見つかりません。" + baseFileName);
-                            continue;
-                        }
-
                         if (_variationMenuPathMap.TryGetValue(baseMenu.rid, out var menuFilePath))
                         {
                             MTEUtils.LogDebug("バリエーション元として表示: {0} {1}", baseMenu.name, baseMenu.fileName);
@@ -1617,13 +1033,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 var itemPath = MTEUtils.CombinePaths(ModelDirName, itemName);
                 var fileName = model.infoWrapper?.fileName;
 
-                // 背景オブジェクト (Mod / 公式) は menu を持たないため、ファイル名で見分けて別経路で作る
-                if (IsBgObjectModelFileName(fileName))
-                {
-                    GetOrCreateModelBgObjectItem(itemPath, fileName, model);
-                    return;
-                }
-
                 var menu = GetMenu(fileName);
                 if (menu == null)
                 {
@@ -1678,17 +1087,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 if (item == null)
                 {
                     var name = itemName;
-                    var searchName = name.Replace("menu_", "")
-                                            .Replace("parts_", "")
-                                            .Replace("_2", "");
-                    if (!_officialNameMap.TryGetValue(searchName, out name))
-                    {
-                        searchName = searchName.Replace("dlc", "");
-                        if (!_officialNameMap.TryGetValue(searchName, out name))
-                        {
-                            name = itemName;
-                        }
-                    }
 
                     var fullPath = Path.Combine(UTY.gameProjectPath, itemPath);
                     if (!Directory.Exists(fullPath))
@@ -1857,99 +1255,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 itemType = itemType,
                 itemName = itemName,
                 itemPath = itemPath,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
-        /// <summary>
-        /// 配置中の背景オブジェクトのアイテムを取得、なければ作る。
-        /// 表示名は GetModelDisplayName に任せるため、nei から情報が消えても
-        /// アセットバンドル名ベースの名前で残る
-        /// </summary>
-        private ModelBgObjectItem GetOrCreateModelBgObjectItem(
-            string itemPath,
-            string fileName,
-            StudioModelStatWrapper model)
-        {
-            var info = GetBgObjectInfo(fileName);
-            var name = GetModelDisplayName(model);
-
-            var item = GetItemByPath<ModelBgObjectItem>(itemPath);
-            if (item != null)
-            {
-                // nei の再読み込みで情報が付いたり消えたりするため、表示名も追従させる
-                item.info = info;
-                item.model = model;
-                SetItemName(item, name);
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-
-            item = new ModelBgObjectItem
-            {
-                name = name,
-                itemName = itemName,
-                itemPath = itemPath,
-                itemType = ModItemType.Model,
-                info = info,
-                model = model,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
-        private BgObjectItem GetOrCreateBgObjectItem(string itemPath, BgObjectInfo info)
-        {
-            if (string.IsNullOrEmpty(itemPath) || info == null)
-            {
-                return null;
-            }
-
-            var item = GetItemByPath<BgObjectItem>(itemPath);
-            if (item != null)
-            {
-                item.info = info;
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-
-            item = new BgObjectItem
-            {
-                name = info.name,
-                itemName = itemName,
-                itemPath = itemPath,
-                itemType = ModItemType.BgObject,
-                // ValidateItemFile が File.Exists で生存確認するため、
-                // フォルダではなく nei ファイル自体のパスを入れる
-                fullPath = info.neiFilePath,
-                info = info,
             };
 
             parentItem.AddChild(item);

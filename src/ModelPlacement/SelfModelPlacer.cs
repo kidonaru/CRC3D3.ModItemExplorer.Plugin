@@ -538,200 +538,8 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// nei 由来の背景オブジェクト (.asset_bg) をシーンに配置し、生成したモデルを返す（失敗時は null）。
-        /// ラッパー生成以降は CreateModel と同じ扱いにする
-        /// </summary>
-        public StudioModelStatWrapper CreateBgObject(string assetBundleName, int group, bool visible)
-        {
-            GameObject modelGo = null;
-
-            try
-            {
-                var prefab = BgObjectAssetLoader.LoadPrefab(assetBundleName);
-                if (prefab == null)
-                {
-                    return null;
-                }
-
-                modelGo = UnityEngine.Object.Instantiate(prefab);
-                SetLayerRecursively(modelGo, GetModelLayer());
-
-                var fileName = assetBundleName + BgObjectAssetLoader.AssetBgExtension;
-
-                // Mesh/Material はアセットバンドル所有のため破棄対象に積まない。
-                // 破棄すると同じバンドルから作った他インスタンスまで壊れる
-                return RegisterCreatedModel(
-                    modelGo, fileName, group, visible, new List<UnityEngine.Object>(),
-                    keepPrefabTransform: true);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("背景オブジェクトの配置に失敗しました。{0}", assetBundleName);
-                MTEUtils.LogException(e);
-
-                if (modelGo != null)
-                {
-                    UnityEngine.Object.Destroy(modelGo);
-                }
-
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// 公式 BG プレハブ（アセットバンドル / Resources）を配置する。
-        /// 見つからなければ .menu 経路へフォールバックする
-        /// </summary>
-        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
-        {
-            GameObject modelGo = null;
-            try
-            {
-                // 公式の prefab 行と同名のアセットバンドルが実在する (シンプルテーブル等) ため、
-                // prefab 行ではゲームの PhotoBGObjectData.Instantiate と同じく prefab を先に探す
-                var isOfficialPrefab = IsOfficialPhotoPrefabName(assetName);
-                GameObject sourceObj = null;
-                if (!isOfficialPrefab)
-                {
-                    sourceObj = GameMain.Instance.BgMgr.CreateAssetBundle(assetName);
-                }
 #if COM3D25
-                // 2.5 は新ボディ向けの差し替え prefab を持つものがあり、ゲームの
-                // PhotoBGObjectData.Instantiate もこちらを先に探す
-                if (!sourceObj)
-                {
-                    sourceObj = Resources.Load<GameObject>("Prefab/" + assetName + "_for25");
-                }
 #endif
-                if (!sourceObj)
-                {
-                    sourceObj = Resources.Load<GameObject>("Prefab/" + assetName);
-                }
-                if (!sourceObj)
-                {
-                    sourceObj = Resources.Load<GameObject>("BG/" + assetName);
-                }
-                if (!sourceObj)
-                {
-                    return CreateModel(assetName, group, visible);
-                }
-
-                modelGo = UnityEngine.Object.Instantiate(sourceObj);
-                modelGo.name = assetName;
-                SetLayerRecursively(modelGo, GetModelLayer());
-                PrepareGamePrefabInstance(modelGo);
-
-                // Mesh/Material はアセットバンドル / Resources 所有のため破棄対象に積まない
-                return RegisterCreatedModel(
-                    modelGo, assetName, group, visible, new List<UnityEngine.Object>(),
-                    keepPrefabTransform: true);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("公式BGモデルの配置に失敗しました。{0}", assetName);
-                MTEUtils.LogException(e);
-                if (modelGo != null)
-                {
-                    UnityEngine.Object.Destroy(modelGo);
-                }
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// 公式 prefab を複製した直後に、影・当たり判定・パーティクルの既定をスタジオ配置向けに整える
-        /// </summary>
-        private static void PrepareGamePrefabInstance(GameObject modelGo)
-        {
-            foreach (var renderer in modelGo.GetComponentsInChildren<Renderer>())
-            {
-                if (renderer != null && renderer.gameObject.name.Contains("castshadow"))
-                {
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                }
-            }
-            foreach (var collider in modelGo.GetComponentsInChildren<Collider>())
-            {
-                if (collider != null)
-                {
-                    collider.enabled = false;
-                }
-            }
-            foreach (var particle in modelGo.GetComponentsInChildren<ParticleSystem>())
-            {
-                if (particle != null)
-                {
-                    var main = particle.main;
-                    main.loop = true;
-                }
-            }
-        }
-
-        /// <summary>フォトモードの背景オブジェクト一覧で prefab として宣言されている名前か</summary>
-        private static bool IsOfficialPhotoPrefabName(string assetName)
-        {
-            var dataList = PhotoBGObjectData.data;
-            if (dataList == null)
-            {
-                return false;
-            }
-
-            foreach (var data in dataList)
-            {
-                if (data != null && string.Equals(
-                    data.create_prefab_name, assetName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// マイルームカスタムの配置オブジェクトを配置する。
-        /// fileName は "MYR_&lt;id&gt;" 形式で、SceneEditor 側の名前解決もこの形を前提にしている
-        /// </summary>
-        public StudioModelStatWrapper CreateMyRoomObject(int myRoomId, int group, bool visible)
-        {
-            GameObject modelGo = null;
-            try
-            {
-                // ゲームの PlacementData.GetData はキャッシュを汚すうえ未知の ID で Assert に落ちるため、
-                // 自前のローダーから引く (他環境のプリセットや未所持パックでは null)
-                var data = MyRoomObjectLoader.GetData(myRoomId);
-                if (data == null)
-                {
-                    MTEUtils.LogWarning("マイルームオブジェクトが見つかりません。id={0}", myRoomId);
-                    return null;
-                }
-
-                var prefab = data.GetPrefab();
-                if (prefab == null)
-                {
-                    MTEUtils.LogWarning("マイルームオブジェクトのプレハブが見つかりません。id={0}", myRoomId);
-                    return null;
-                }
-
-                modelGo = UnityEngine.Object.Instantiate(prefab);
-                SetLayerRecursively(modelGo, GetModelLayer());
-                PrepareGamePrefabInstance(modelGo);
-
-                return RegisterCreatedModel(
-                    modelGo, GetMyRoomFileName(myRoomId), group, visible, new List<UnityEngine.Object>(),
-                    keepPrefabTransform: true);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("マイルームオブジェクトの配置に失敗しました。id={0}", myRoomId);
-                MTEUtils.LogException(e);
-                if (modelGo != null)
-                {
-                    UnityEngine.Object.Destroy(modelGo);
-                }
-                return null;
-            }
-        }
 
         /// <summary>
         /// 生成済みの modelGo をラッパーで包んでシーンへ据え、配置中モデルとして登録する。
@@ -1579,8 +1387,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return new ModelPlacementPresetItem
             {
                 fileName = fileName,
-                type = ResolvePlacementType(fileName),
-                myRoomId = ExtractMyRoomId(fileName),
                 group = model.group,
                 visible = model.visible,
                 // UI・アタッチと揃えるためローカル系で保存する
@@ -1646,73 +1452,8 @@ namespace COM3D2.ModItemExplorer.Plugin
             return restored;
         }
 
-        /// <summary>マイルームオブジェクトのファイル名接頭辞（"MYR_&lt;id&gt;" 形式）</summary>
-        private const string MyRoomFileNamePrefix = "MYR_";
-
         /// <summary>MOD アイテムの menu 拡張子</summary>
         private const string MenuExtension = ".menu";
-
-        /// <summary>
-        /// ファイル名から生成種別を判定する。
-        /// 保存・復元の双方がこの判定を通るので、種別の見分け方はここ 1 か所に閉じる
-        /// </summary>
-        internal static string ResolvePlacementType(string fileName)
-        {
-            if (string.IsNullOrEmpty(fileName))
-            {
-                return ModelPlacementType.Mod;
-            }
-            if (IsBgObjectFileName(fileName))
-            {
-                return ModelPlacementType.Asset;
-            }
-            if (fileName.StartsWith(MyRoomFileNamePrefix, StringComparison.Ordinal))
-            {
-                return ModelPlacementType.MyRoom;
-            }
-            if (fileName.EndsWith(MenuExtension, StringComparison.OrdinalIgnoreCase))
-            {
-                return ModelPlacementType.Mod;
-            }
-            // 拡張子を持たないものは公式 BG プレハブ名として扱う
-            return string.IsNullOrEmpty(Path.GetExtension(fileName))
-                ? ModelPlacementType.Prefab
-                : ModelPlacementType.Mod;
-        }
-
-        /// <summary>マイルームオブジェクトの配置ファイル名 ("MYR_&lt;id&gt;")</summary>
-        internal static string GetMyRoomFileName(int myRoomId)
-        {
-            return MyRoomFileNamePrefix + myRoomId;
-        }
-
-        /// <summary>"MYR_&lt;id&gt;" 形式のファイル名から配置データ ID を取り出す。該当しなければ 0</summary>
-        internal static int ExtractMyRoomId(string fileName)
-        {
-            if (string.IsNullOrEmpty(fileName)
-                || !fileName.StartsWith(MyRoomFileNamePrefix, StringComparison.Ordinal))
-            {
-                return 0;
-            }
-            int myRoomId;
-            return int.TryParse(fileName.Substring(MyRoomFileNamePrefix.Length), out myRoomId)
-                ? myRoomId
-                : 0;
-        }
-
-        /// <summary>配置データのファイル名が背景オブジェクト (.asset_bg) を指すか</summary>
-        internal static bool IsBgObjectFileName(string fileName)
-        {
-            return !string.IsNullOrEmpty(fileName)
-                && fileName.EndsWith(
-                    BgObjectAssetLoader.AssetBgExtension, StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>"xxx.asset_bg" からアセットバンドル名 "xxx" を取り出す</summary>
-        internal static string GetAssetBundleName(string fileName)
-        {
-            return Path.GetFileNameWithoutExtension(fileName);
-        }
 
         /// <summary>
         /// 保存データからモデル1体を復元する。失敗時は null。
@@ -1721,30 +1462,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
         {
             // 保存時と同じ生成経路を再実行してから Transform を適用する。
-            // type を持たない旧 XML は既定値 (Mod) で読まれるため、
-            // 背景オブジェクトだけは従来どおり拡張子でも見分ける
-            var type = item.type;
-            if (type == ModelPlacementType.Mod && IsBgObjectFileName(item.fileName))
-            {
-                type = ModelPlacementType.Asset;
-            }
-
-            StudioModelStatWrapper wrapper;
-            switch (type)
-            {
-                case ModelPlacementType.Asset:
-                    wrapper = CreateBgObject(GetAssetBundleName(item.fileName), item.group, item.visible);
-                    break;
-                case ModelPlacementType.Prefab:
-                    wrapper = CreateGameModel(item.fileName, item.group, item.visible);
-                    break;
-                case ModelPlacementType.MyRoom:
-                    wrapper = CreateMyRoomObject(item.myRoomId, item.group, item.visible);
-                    break;
-                default:
-                    wrapper = CreateModel(item.fileName, item.group, item.visible);
-                    break;
-            }
+            var wrapper = CreateModel(item.fileName, item.group, item.visible);
             if (wrapper?.obj as GameObject == null)
             {
                 return null;
