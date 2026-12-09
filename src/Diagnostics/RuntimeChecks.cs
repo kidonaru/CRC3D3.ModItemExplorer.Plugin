@@ -205,13 +205,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>PlacementManager.Add で、見た目の底面の中心を (x, y, z) に置く。履歴に積む</summary>
-        /// <param name="menuFile">索引で引く .menu のファイル名</param>
-        public static string Place(string menuFile, float x, float y, float z, float rotY)
+        /// <param name="menuFileOrPath">.menu のフルパスか、索引で引くファイル名</param>
+        public static string Place(string menuFileOrPath, float x, float y, float z, float rotY)
         {
             var manager = Plugin.Placements;
             if (manager == null)
                 return "プラグインの初期化が終わっていません";
-            var placed = manager.Add(menuFile, null, new Vector3(x, y, z), Quaternion.Euler(0, rotY, 0), out var error);
+            var placed = manager.Add(MenuPathOf(menuFileOrPath), null, new Vector3(x, y, z), Quaternion.Euler(0, rotY, 0), out var error);
             if (placed == null)
                 return error;
             var instance = placed.Content;
@@ -219,6 +219,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             foreach (var material in instance.Materials)
                 text.Append($"\n  {material.name} {material.shader.name} rq={material.renderQueue} keywords={string.Join(",", material.shaderKeywords)}");
             return text.ToString();
+        }
+
+        private static string MenuPathOf(string menuFileOrPath)
+        {
+            return Path.IsPathRooted(menuFileOrPath) ? menuFileOrPath : Plugin.Library.Index.Resolve(menuFileOrPath, null) ?? menuFileOrPath;
         }
 
         /// <summary>PlacementManager の配置をすべて消す。履歴に積む</summary>

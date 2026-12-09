@@ -162,7 +162,7 @@ public static class ModelLoader
 public sealed class PlacedModel
 {
     public int Id { get; }                  // プラグインが振る。Undo やプリセットで作り直しても同じ値
-    public string MenuFile { get; }         // ファイル名 (索引のキー)
+    public string MenuPath { get; }         // 選んだ .menu のフルパス
     public string DisplayName { get; }
     public bool Visible { get; }
     public Vector3 Position { get; }        // アタッチ中はボーン基準、それ以外はワールド
@@ -180,7 +180,7 @@ public sealed class AttachTarget { public string CharacterGuid { get; } public s
 
 public sealed class PlacementState   // 配置の正の値。プリセットと履歴に使う。XmlSerializer で書ける
 {
-    public int Id; public string MenuFile; public string DisplayName; public bool Visible;
+    public int Id; public string MenuPath; public string DisplayName; public bool Visible;
     public Vector3 Position; public Quaternion Rotation; public Vector3 Scale;  // アタッチ中はボーン基準、それ以外はワールド
     public string AttachCharacterGuid; public string AttachBoneName;          // どちらも null ならワールド
     public Vector3 BonePosition; public Quaternion BoneRotation;              // アタッチ先のボーンの最後のワールド姿勢
@@ -280,9 +280,9 @@ public sealed class PresetStore   // Plugin.Presets
 ```
 
 - `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Presets\<名前>.xml` に `XmlSerializer` で書く。根は `PlacementPreset` で、版 (`Version`、今は 1) と `PlacementState` の配列を持つ。`.tmp` に書いてから置き換える。`Quaternion.eulerAngles` は読み書きできるプロパティなので `XmlAttributeOverrides` で外し、x、y、z、w だけを書く。
-- `.menu` はファイル名 (索引のキー) で書き、絶対パスは書かない。
+- `.menu` は選んだファイルのフルパスで書く。読むときは `ModFileIndex.Resolve(ファイル名, そのフォルダー)` で引くので、同じ場所にあればそのファイル、動かしたり別の PC で読んだりして無ければ同名で最も近いフォルダーのものになる。ファイル名だけで持つと、同名の `.menu` が複数あるときに一覧で選んだものと違うものが置かれるため、フルパスにした。
 - 名前はファイル名に使える文字だけで、前後の空白と末尾の `.` は使えない。
-- 読込では、版、Id が正で重複しないこと、`MenuFile` があること、位置と拡縮が有限であること、回転の長さが 1 に近いこと (二乗が 1 から 1e-3 以内) を確かめ、どれかが違えばファイル全体を読まずに理由を返す。アタッチ先のキャラとボーンの片方だけがあれば、ワールドに置いたものとして読む。
+- 読込では、版、Id が正で重複しないこと、`MenuPath` があること、位置と拡縮が有限であること、回転の長さが 1 に近いこと (二乗が 1 から 1e-3 以内) を確かめ、どれかが違えばファイル全体を読まずに理由を返す。アタッチ先のキャラとボーンの片方だけがあれば、ワールドに置いたものとして読む。
 - 読込は `ReplaceAll` で今の配置をすべて置き換え、1 件の履歴にする。同じ Id で同じ `.menu` の配置は読み直さずに値だけを更新する。
 
 ## Gizmo

@@ -11,7 +11,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         internal float nextBoneLookup;
 
         public int Id => state.Id;
-        public string MenuFile => state.MenuFile;
+        public string MenuPath => state.MenuPath;
         public string DisplayName => state.DisplayName;
         public bool Visible => state.Visible;
         /// <summary>アタッチ中はボーン基準、それ以外はワールド</summary>

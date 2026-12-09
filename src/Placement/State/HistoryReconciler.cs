@@ -49,7 +49,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     plan.Creates.Add(goal);
                 }
-                else if (!string.Equals(now.MenuFile, goal.MenuFile, StringComparison.OrdinalIgnoreCase))
+                else if (!string.Equals(now.MenuPath, goal.MenuPath, StringComparison.OrdinalIgnoreCase))
                 {
                     plan.Deletes.Add(goal.Id);
                     plan.Creates.Add(goal);

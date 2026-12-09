@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
@@ -46,12 +47,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public PlacementState[] CaptureStates() => _placements.Select(p => p.CaptureState()).ToArray();
 
         /// <summary>
-        /// menuFile (索引のファイル名) を読み込み、見た目 (レンダラーの bounds) の底面の中心が point に来るようにワールドに置く。
+        /// menuPath の .menu を読み込み、見た目 (レンダラーの bounds) の底面の中心が point に来るようにワールドに置く。
         /// 読み込めなければ何も足さずに null を返す
         /// </summary>
-        public PlacedModel Add(string menuFile, string displayName, Vector3 point, Quaternion rotation, out string error)
+        public PlacedModel Add(string menuPath, string displayName, Vector3 point, Quaternion rotation, out string error)
         {
-            var content = LoadContent(menuFile, out error);
+            var content = LoadContent(menuPath, out error);
             if (content == null)
                 return null;
             var bounds = content.Renderer.bounds;
@@ -60,7 +61,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var state = new PlacementState
             {
                 Id = _nextId,
-                MenuFile = menuFile,
+                MenuPath = menuPath,
                 DisplayName = displayName,
                 Position = point - rotation * bottom,
                 Rotation = rotation,
@@ -169,7 +170,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return false;
             }
             placed.Content?.Dispose();
-            SetContent(placed, LoadContent(placed.MenuFile, out error), error);
+            SetContent(placed, LoadContent(placed.MenuPath, out error), error);
             Changed?.Invoke();
             return placed.Content != null;
         }
@@ -314,7 +315,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 Remove(Find(id));
             foreach (var state in plan.Creates)
             {
-                var content = LoadContent(state.MenuFile, out var error);
+                var content = LoadContent(state.MenuPath, out var error);
                 if (content == null)
                     MTEUtils.LogWarning("{0}", error);
                 Create(state, content, error);
@@ -351,15 +352,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 Object.Destroy(placed.Wrapper);
         }
 
-        private ModelInstance LoadContent(string menuFile, out string error)
+        private ModelInstance LoadContent(string menuPath, out string error)
         {
             var index = _library.Index;
-            var path = index.Resolve(menuFile, null);
+            var path = index.Resolve(Path.GetFileName(menuPath), Path.GetDirectoryName(menuPath));
             if (path == null)
             {
                 error = _library.State == LibraryState.Ready
-                    ? $".menu が Mod フォルダーにありません: {menuFile}"
-                    : $"Mod の一覧を読み込み中です: {menuFile}";
+                    ? $".menu が Mod フォルダーにありません: {menuPath}"
+                    : $"Mod の一覧を読み込み中です: {menuPath}";
                 return null;
             }
             var result = ModelLoader.LoadFromMenu(path, index, _library.Textures);
@@ -379,7 +380,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var failed = _placements.Where(p => p.Content == null).ToList();
             foreach (var placed in failed)
-                SetContent(placed, LoadContent(placed.MenuFile, out var error), error);
+                SetContent(placed, LoadContent(placed.MenuPath, out var error), error);
             if (failed.Count > 0)
                 Changed?.Invoke();
         }

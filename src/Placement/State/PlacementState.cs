@@ -10,8 +10,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public sealed class PlacementState
     {
         public int Id;
-        /// <summary>.menu のファイル名 (索引のキー)</summary>
-        public string MenuFile;
+        /// <summary>選んだ .menu のフルパス。そこに無ければ、同名で最も近いフォルダーのものを使う</summary>
+        public string MenuPath;
         public string DisplayName;
         public bool Visible = true;
         public Vector3 Position;
@@ -32,7 +32,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public bool SameAs(PlacementState other)
         {
             return Id == other.Id
-                && string.Equals(MenuFile, other.MenuFile, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(MenuPath, other.MenuPath, StringComparison.OrdinalIgnoreCase)
                 && DisplayName == other.DisplayName
                 && Visible == other.Visible
                 && Position.Equals(other.Position)
@@ -47,8 +47,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (Id <= 0)
                 return $"Id が正の数ではありません: {Id}";
-            if (string.IsNullOrEmpty(MenuFile))
-                return $"Id {Id} の MenuFile がありません";
+            if (string.IsNullOrEmpty(MenuPath))
+                return $"Id {Id} の MenuPath がありません";
             if (string.IsNullOrEmpty(AttachCharacterGuid) || string.IsNullOrEmpty(AttachBoneName))
             {
                 AttachCharacterGuid = null;

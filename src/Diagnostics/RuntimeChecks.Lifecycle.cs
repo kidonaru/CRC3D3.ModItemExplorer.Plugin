@@ -89,7 +89,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var first = 0;
             foreach (var menu in LifecycleMenus)
             {
-                var placed = manager.Add(menu, null, spawn + new Vector3(manager.Placements.Count * 0.5f, 0f, 0f), Quaternion.identity, out var error);
+                var placed = manager.Add(MenuPathOf(menu), null, spawn + new Vector3(manager.Placements.Count * 0.5f, 0f, 0f), Quaternion.identity, out var error);
                 if (placed == null)
                     return error;
                 if (first == 0)
@@ -180,7 +180,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var ids = new List<int>();
             foreach (var menu in LifecycleMenus)
             {
-                var placed = manager.Add(menu, null, spawn + new Vector3(ids.Count * 0.5f, 0f, 0f), Quaternion.identity, out var error);
+                var placed = manager.Add(MenuPathOf(menu), null, spawn + new Vector3(ids.Count * 0.5f, 0f, 0f), Quaternion.identity, out var error);
                 run.Expect(placed?.Content != null, $"{menu} を置けない: {error}");
                 if (placed == null)
                     yield break;
@@ -317,7 +317,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ExpectStates(run, manager, saved, what);
             foreach (var placed in manager.Placements)
             {
-                run.Expect(placed.Content != null, $"{what}: {placed.MenuFile} を読み込めない: {placed.LoadError}");
+                run.Expect(placed.Content != null, $"{what}: {placed.MenuPath} を読み込めない: {placed.LoadError}");
                 if (placed.state.IsAttached)
                 {
                     RecordFollow(run, placed);

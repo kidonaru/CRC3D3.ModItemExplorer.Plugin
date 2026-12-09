@@ -10,7 +10,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         internal static PlacementState State(int id, string menu = "chair.menu", float x = 0f) => new PlacementState
         {
             Id = id,
-            MenuFile = menu,
+            MenuPath = menu,
             DisplayName = "表示名" + id,
             Position = new Vector3(x, 1f, 2f),
         };

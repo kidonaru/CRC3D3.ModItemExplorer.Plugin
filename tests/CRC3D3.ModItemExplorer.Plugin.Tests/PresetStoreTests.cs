@@ -15,7 +15,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             return new PlacementState
             {
                 Id = 7,
-                MenuFile = "choker_i_.menu",
+                MenuPath = "choker_i_.menu",
                 DisplayName = "チョーカー <&>",
                 Visible = false,
                 Position = new Vector3(1f / 3f, -0f, 1.401298E-45f),
@@ -69,7 +69,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             var xml = File.ReadAllText(t.Combine(@"Presets\a.xml"));
 
             Assert.Contains("<Version>1</Version>", xml);
-            Assert.Contains("<MenuFile>choker_i_.menu</MenuFile>", xml);
+            Assert.Contains("<MenuPath>choker_i_.menu</MenuPath>", xml);
             Assert.Contains("<w>", xml);
             Assert.DoesNotContain("eulerAngles", xml);
         }
@@ -143,11 +143,11 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         [Theory]
         [InlineData("<PlacementPreset><Version>2</Version></PlacementPreset>", "版")]
         [InlineData("<PlacementPreset><Version>1</Ver", "読めません")]
-        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuFile>a.menu</MenuFile></PlacementState><PlacementState><Id>1</Id><MenuFile>b.menu</MenuFile></PlacementState></Placements></PlacementPreset>", "重複")]
-        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id></PlacementState></Placements></PlacementPreset>", "MenuFile")]
-        [InlineData("<PlacementPreset><Placements><PlacementState><Id>0</Id><MenuFile>a.menu</MenuFile></PlacementState></Placements></PlacementPreset>", "Id")]
-        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuFile>a.menu</MenuFile><Rotation><x>0</x><y>0</y><z>0</z><w>0</w></Rotation></PlacementState></Placements></PlacementPreset>", "回転")]
-        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuFile>a.menu</MenuFile><Position><x>NaN</x></Position></PlacementState></Placements></PlacementPreset>", "数ではありません")]
+        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuPath>a.menu</MenuPath></PlacementState><PlacementState><Id>1</Id><MenuPath>b.menu</MenuPath></PlacementState></Placements></PlacementPreset>", "重複")]
+        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id></PlacementState></Placements></PlacementPreset>", "MenuPath")]
+        [InlineData("<PlacementPreset><Placements><PlacementState><Id>0</Id><MenuPath>a.menu</MenuPath></PlacementState></Placements></PlacementPreset>", "Id")]
+        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuPath>a.menu</MenuPath><Rotation><x>0</x><y>0</y><z>0</z><w>0</w></Rotation></PlacementState></Placements></PlacementPreset>", "回転")]
+        [InlineData("<PlacementPreset><Placements><PlacementState><Id>1</Id><MenuPath>a.menu</MenuPath><Position><x>NaN</x></Position></PlacementState></Placements></PlacementPreset>", "数ではありません")]
         public void BrokenFiles_AreRejected_WithReason(string xml, string reason)
         {
             using var t = new TempDir();
@@ -163,7 +163,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         {
             using var t = new TempDir();
             t.File(@"Presets\min.xml", System.Text.Encoding.UTF8.GetBytes(
-                "<PlacementPreset><Placements><PlacementState><Id>3</Id><MenuFile>a.menu</MenuFile>"
+                "<PlacementPreset><Placements><PlacementState><Id>3</Id><MenuPath>a.menu</MenuPath>"
                 + "<AttachBoneName>Bip01</AttachBoneName></PlacementState></Placements></PlacementPreset>"));
 
             var state = new PresetStore(t.Combine("Presets")).Load("min", out var error).Single();
