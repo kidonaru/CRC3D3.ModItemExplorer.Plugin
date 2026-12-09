@@ -22,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static bool _disabledAfterFailure;
 
         /// <summary>
-        /// パッチを当てる。getToggleKey と isTyping は毎回呼ぶ (設定と入力欄の状態に追従するため)。
+        /// パッチを当てる。getToggleKey と isTyping は毎回呼ぶ。
         /// 2 回目以降は何もしない。パッチに失敗したら当てた分も外してエラーを出し、遮断なしで動く
         /// </summary>
         public static void Install(Func<KeyBind> getToggleKey, Func<bool> isTyping)
@@ -58,7 +58,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _isTyping = null;
         }
 
-        /// <summary>入力欄の遮断を通ったゲームの呼び出しの数。InputUtility の呼び出し元に埋め込まれずにパッチが効いているかを実機で確かめる</summary>
+        /// <summary>入力欄の遮断を通ったゲームの呼び出しの数</summary>
         internal static long TypingChecks { get; private set; }
 
         private static void Patch(Harmony harmony, Type type, Type keyType, string prefixName)

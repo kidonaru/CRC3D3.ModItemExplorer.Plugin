@@ -113,7 +113,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             DrawItemList(_itemPanel);
         }
 
-        /// <summary>見えている行だけを描く。3 万件を超える一覧でも描画とアイコンの読み込みは見えている数で済む</summary>
         private void DrawItemList(GUIView panel)
         {
             var width = panel.viewRect.width;

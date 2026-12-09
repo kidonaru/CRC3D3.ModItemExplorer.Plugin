@@ -15,7 +15,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public MenuItem Item;
     }
 
-    /// <summary>.menu の解析結果のキャッシュ。サイズか更新日時が違うファイルだけを解析し直すのに使う</summary>
     public static class MenuCache
     {
         private const string Magic = "CRC3D3.ModItemExplorer.MenuCache";

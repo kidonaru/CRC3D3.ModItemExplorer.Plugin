@@ -22,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
 
     /// <summary>
     /// 実際の Mod フォルダーの全ファイルを Formats で解析し、報告を Markdown で書く。
-    /// 失敗の一覧は同じ名前の .failures.tsv にも書き、docs/experiments/proto/compare_failures.py で参照用スキャナーと突き合わせる
+    /// 失敗の一覧は同じ名前の .failures.tsv にも書く
     /// </summary>
     public class CorpusTests
     {
@@ -146,7 +146,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
                 result.Detail = detail(parsed.Value);
         }
 
-        /// <summary>どの形式もヘッダーの文字列の次が版。解析の成否と無関係に分布を取るため自前で読む</summary>
+        /// <summary>どの形式もヘッダーの文字列の次が版</summary>
         private static string ReadVersion(byte[] data)
         {
             try

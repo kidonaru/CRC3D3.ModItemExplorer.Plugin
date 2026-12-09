@@ -109,10 +109,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             MainWindow.Dispose();
         }
 
-        /// <summary>
-        /// ウィンドウの中を押したら、ウィンドウがキーボードのフォーカスを持ったとみなす。外を押したら、ウィンドウの入力欄からフォーカスを外す。
-        /// 外さないと、ゲームの操作 (WASD など) で打ったキーが入力欄にも入る。Enter でも入力欄から抜ける
-        /// </summary>
         private void UpdateTextFocus()
         {
             if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
@@ -147,7 +143,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// フィールドの移動中はゲームがカーソルをロックして隠すので、ウィンドウの表示中だけ外して操作できるようにする。
         /// 外し方と掛け直し方は、ゲームの F1 キー（カーソルのロックの切り替え）と同じ
         /// </summary>
         private void UpdateFieldCursor(bool isWindowShown)
@@ -191,10 +186,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 && controller.playerInput.currentMode == PlayerInput.Mode.Move;
         }
 
-        /// <summary>
-        /// ウィンドウ上にカーソルがある間と、ギズモを掴んでいる間は、ゲーム側のマウス入力を止める。
-        /// 止めないと右クリックや左ドラッグでカメラが動き、ウィンドウの裏に隠れたゲーム UI のボタンまで押される
-        /// </summary>
         private void UpdateInputBlock()
         {
             UpdateCameraDragFromOutside(IsMouseOverWindow);
@@ -204,10 +195,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateUIInput(block);
         }
 
-        /// <summary>
-        /// ウィンドウ外で押し始めたドラッグは、途中でカーソルがウィンドウ内へ入ってもカメラ操作を続けさせる。
-        /// 判定は押下フレームのカーソル位置だけで行い、以降はボタンをすべて離すまで維持する
-        /// </summary>
         private void UpdateCameraDragFromOutside(bool isMouseOverWindow)
         {
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1) && !Input.GetMouseButton(2))
@@ -254,9 +241,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _inputDisabledCamera = null;
         }
 
-        /// <summary>
-        /// ゲーム UI（uGUI）のイベント処理を止める。EventSystem はゲーム本体も入力の遮断に使いうるので、自分が止めたものだけを戻す
-        /// </summary>
         private void UpdateUIInput(bool shouldBlock)
         {
             if (!shouldBlock)

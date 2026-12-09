@@ -83,7 +83,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>フォルダー名の単位で一致する先頭の長さ。"Mod\dress1" と "Mod\dress10" は "Mod\" までしか一致しない</summary>
         private static int CommonPrefixLength(string a, string b)
         {
             var n = Math.Min(a.Length, b.Length);

@@ -32,7 +32,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (recipe.IsFallback && WarnedShaders.Add(mate.ShaderName ?? ""))
                 MTEUtils.LogWarning("{0}", $"シェーダー {mate.ShaderName} は CRC に無いため {recipe.ShaderName} で描きます (マテリアル {mate.Name})");
 
-            var material = new Material(shader) { name = TextureStore.NamePrefix + mate.Name };
+            var material = new Material(shader) { name = ObjectNames.Model + mate.Name };
             owner.AddMaterial(material);
             foreach (var keyword in mate.Keywords)
                 SetKeyword(material, keyword.Key, keyword.Value, false);

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>読み込んだモデル 1 体と、そのために作った Unity のオブジェクトと借りたテクスチャ</summary>
     public sealed class ModelInstance : IDisposable
     {
         private readonly TextureStore _textures;
@@ -23,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         internal ModelInstance(string name, TextureStore textures)
         {
             _textures = textures;
-            Root = new GameObject(TextureStore.NamePrefix + name);
+            Root = new GameObject(ObjectNames.Model + name);
         }
 
         /// <summary>借りたテクスチャは Dispose で返す。見つからなければ null</summary>

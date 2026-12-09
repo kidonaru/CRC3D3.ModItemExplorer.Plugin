@@ -17,7 +17,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public string bone;
         }
 
-        /// <summary>アタッチ先に選べるボーン。CRC のメイドで名前から引けることを実機で確かめた</summary>
         private static readonly List<AttachPoint> AttachPoints = new List<AttachPoint>
         {
             new AttachPoint { label = "原点", bone = "Bip01" },
@@ -307,7 +306,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.EndLayout();
         }
 
-        /// <summary>アタッチ先の候補。シーンに出ていてボーンのあるキャラ</summary>
         private void SyncCharacters()
         {
             var current = _characterCombo.currentItem;

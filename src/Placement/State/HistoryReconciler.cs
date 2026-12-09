@@ -33,6 +33,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
     public static class HistoryReconciler
     {
+        /// <summary>current のうち entry で変わった配置だけを、操作前 (Before) へ戻す手順</summary>
+        public static ReconcilePlan PlanUndo(HistoryEntry entry, IEnumerable<PlacementState> current) => PlanFor(entry, current, entry.Before);
+
+        /// <summary>current のうち entry で変わった配置だけを、操作後 (After) へ進める手順</summary>
+        public static ReconcilePlan PlanRedo(HistoryEntry entry, IEnumerable<PlacementState> current) => PlanFor(entry, current, entry.After);
+
+        private static ReconcilePlan PlanFor(HistoryEntry entry, IEnumerable<PlacementState> current, IEnumerable<PlacementState> target)
+        {
+            var ids = entry.Ids;
+            return Plan(current.Where(s => ids.Contains(s.Id)), target);
+        }
+
         /// <summary>
         /// target に無い Id は消し、current に無い Id は作る。.menu が変わった Id は消してから作り直し、
         /// ほかの値が変わった Id は更新する。Id は current と target のそれぞれで重複しないこと

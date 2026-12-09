@@ -13,8 +13,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// </summary>
     internal sealed class IconCache : IDisposable
     {
-        /// <summary>配置のリークの数え上げ (MIE:) と分けて数えるための名前の接頭辞</summary>
-        public const string NamePrefix = "MIE-icon:";
         private const long BudgetTicks = 4 * TimeSpan.TicksPerMillisecond;
 
         private readonly Dictionary<string, Texture2D> _icons = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
@@ -111,7 +109,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
             var tex = TexParser.Parse(data);
-            return tex.Ok ? TextureDecoder.Decode(tex.Value, NamePrefix + name, out _) : null;
+            return tex.Ok ? TextureDecoder.Decode(tex.Value, ObjectNames.Icon + name, out _) : null;
         }
     }
 }

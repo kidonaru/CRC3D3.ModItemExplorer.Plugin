@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>どの配置にギズモを出すか</summary>
     public enum GizmoVisibility
     {
         Hidden,

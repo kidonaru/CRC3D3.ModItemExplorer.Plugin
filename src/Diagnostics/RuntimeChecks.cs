@@ -68,8 +68,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// ValidateModels と同じ確認を、1 フレームに msPerFrame ミリ秒ずつ進める。
-        /// 1 回の eval が長くなるのと、Destroy されないオブジェクトが 1 フレームに溜まるのを避ける
+        /// ValidateModels と同じ確認を、1 フレームに msPerFrame ミリ秒ずつ進める
         /// </summary>
         public static string StartValidateModels(int start, int count, int msPerFrame)
         {
@@ -257,7 +256,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             for (var t = transform; t != null; t = t.parent)
             {
-                if (t.name.StartsWith(TextureStore.NamePrefix, StringComparison.Ordinal))
+                if (t.name.StartsWith(ObjectNames.Model, StringComparison.Ordinal))
                     return true;
             }
             return false;
@@ -265,7 +264,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static int CountOurs<T>() where T : UnityEngine.Object
         {
-            return Resources.FindObjectsOfTypeAll<T>().Count(o => o.name.StartsWith(TextureStore.NamePrefix, StringComparison.Ordinal));
+            return Resources.FindObjectsOfTypeAll<T>().Count(o => o.name.StartsWith(ObjectNames.Model, StringComparison.Ordinal));
         }
     }
 }

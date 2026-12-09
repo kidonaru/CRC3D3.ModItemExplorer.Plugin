@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>アイテム・配置・プリセット・設定の 4 つのタブを持つウィンドウ</summary>
     internal sealed partial class ExplorerWindow : DockableWindowBase, IDisposable
     {
         public const string Title = "ModItemExplorer";
@@ -45,9 +44,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private bool _pendingAddPainted;
 
         internal Tab CurrentTab { get; private set; }
-        /// <summary>「追加」の読み込み中の表示を最後に描いたフレーム</summary>
         internal int LastAddIndicatorFrame { get; private set; } = -1;
-        /// <summary>最後の「追加」で読み込みを始めたフレームと、かかった時間</summary>
         internal int LastAddStartFrame { get; private set; } = -1;
         internal long LastAddMilliseconds { get; private set; }
         internal bool IsAddPending => _pendingAdd != null;
@@ -108,7 +105,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             CommitEdit();
             _pendingAdd = null;
-            _confirmDelete = null;
+            _presetAwaitingDelete = null;
             _icons.ReleaseAll();
             base.Close();
         }
@@ -119,8 +116,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 一覧の行を押したときに呼ぶ。読み込みはメインスレッドを止めるので、読み込み中の表示を 1 度描いてから
-        /// 次のフレームで SpawnPoint.Default() に置き、置いたものを選ぶ
+        /// 読み込み中の表示を 1 度描いてから、次のフレームで SpawnPoint.Default() に置き、置いたものを選ぶ
         /// </summary>
         internal void RequestAdd(MenuItem item)
         {
@@ -183,7 +179,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             CommitEdit();
             CurrentTab = tab;
-            _confirmDelete = null;
+            _presetAwaitingDelete = null;
             if (tab == Tab.Presets)
                 RefreshPresetNames();
         }
@@ -243,7 +239,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return string.IsNullOrEmpty(item.Name) ? Path.GetFileNameWithoutExtension(item.FileName) : item.Name;
         }
 
-        /// <summary>ビューの今の位置から、残りの高さを height だけ取って進める</summary>
         private static Rect TakeRect(GUIView view, float height)
         {
             var rect = view.GetDrawRect(-1, height);

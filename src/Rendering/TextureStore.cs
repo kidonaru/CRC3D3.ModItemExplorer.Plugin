@@ -35,7 +35,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private const string CrcKeyPrefix = "crc:";
-        public const string NamePrefix = "MIE:";
 
         /// <summary>COM3D2 の名前と、CRC のカタログでの名前が違うもの</summary>
         private static readonly Dictionary<string, string> CrcAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -108,7 +107,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 WarnOnce(texName, $"テクスチャを解析できませんでした: {path} ({parsed.Error})");
                 return null;
             }
-            var texture = TextureDecoder.Decode(parsed.Value, NamePrefix + Path.GetFileNameWithoutExtension(path), out var error);
+            var texture = TextureDecoder.Decode(parsed.Value, ObjectNames.Model + Path.GetFileNameWithoutExtension(path), out var error);
             if (texture == null)
             {
                 WarnOnce(texName, $"テクスチャを作れませんでした: {path} ({error})");

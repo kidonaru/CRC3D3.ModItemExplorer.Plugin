@@ -93,7 +93,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return Change(id, "移動", placed => SetPoseCore(placed, position, rotation, scale));
         }
 
-        /// <summary>ギズモ用。ワールドの姿勢を受け取り、アタッチ中ならボーンの最後の姿勢を基準にしたオフセットに直す</summary>
+        /// <summary>ワールドの姿勢を受け取り、アタッチ中ならボーンの最後の姿勢を基準にしたオフセットに直す</summary>
         public bool SetWorldPose(int id, Vector3 position, Quaternion rotation, Vector3 scale)
         {
             return Change(id, "移動", placed =>
@@ -211,8 +211,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (!CanUndo)
                 return false;
-            var entry = _history.TakeUndo();
-            Reconcile(entry.Ids, entry.Before);
+            Reconcile(HistoryReconciler.PlanUndo(_history.TakeUndo(), _placements.Select(p => p.state)));
             return true;
         }
 
@@ -220,8 +219,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (!CanRedo)
                 return false;
-            var entry = _history.TakeRedo();
-            Reconcile(entry.Ids, entry.After);
+            Reconcile(HistoryReconciler.PlanRedo(_history.TakeRedo(), _placements.Select(p => p.state)));
             return true;
         }
 
@@ -303,9 +301,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private void Reconcile(ISet<int> ids, IEnumerable<PlacementState> target)
+        private void Reconcile(ReconcilePlan plan)
         {
-            Execute(HistoryReconciler.Plan(_placements.Where(p => ids.Contains(p.Id)).Select(p => p.state), target));
+            Execute(plan);
             Changed?.Invoke();
         }
 
@@ -326,7 +324,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private PlacedModel Create(PlacementState state, ModelInstance content, string loadError)
         {
-            var wrapper = new GameObject($"{TextureStore.NamePrefix}Placement#{state.Id}");
+            var wrapper = new GameObject($"{ObjectNames.Model}Placement#{state.Id}");
             wrapper.transform.SetParent(Root, false);
             var placed = new PlacedModel(wrapper, state.Clone());
             SetContent(placed, content, loadError);
@@ -385,7 +383,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 Changed?.Invoke();
         }
 
-        /// <summary>状態をまるごと差し替える。アタッチ先は探し直す</summary>
         private static void Apply(PlacedModel placed, PlacementState state)
         {
             placed.state = state.Clone();
@@ -426,7 +423,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return flipped;
         }
 
-        /// <summary>アタッチ中はボーンの位置と回転だけを受け継ぎ、拡縮は受け継がない</summary>
         private static void UpdateTransform(PlacedModel placed)
         {
             var state = placed.state;
@@ -450,7 +446,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return placed.bone;
         }
 
-        /// <summary>GameMain.CharacterManager.allCharaList から status.guid でキャラを探し、body0.m_trBones の子孫から名前でボーンを探す</summary>
         private static Transform FindBone(string characterGuid, string boneName, out Maid character)
         {
             character = null;

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>「追加」で置く既定の位置</summary>
     public static class SpawnPoint
     {
         private const float FrontDistance = 1.5f;

@@ -28,7 +28,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public PlacementState Clone() => (PlacementState)MemberwiseClone();
 
-        /// <summary>利用者が決める値がすべて同じか。ボーンの姿勢はボーンから毎フレーム取り直すので比べない</summary>
+        /// <summary>利用者が決める値がすべて同じか。ボーンの姿勢は比べない</summary>
         public bool SameAs(PlacementState other)
         {
             return Id == other.Id

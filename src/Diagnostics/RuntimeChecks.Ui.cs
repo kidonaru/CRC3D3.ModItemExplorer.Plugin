@@ -82,7 +82,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>
         /// 選んでいる配置のギズモで、画面上でいちばん長く見える軸の 0.7 の位置から 2 ピクセル横の点 (左下が原点のピクセル)。
-        /// マウスを動かせない実機の確認で、ギズモを掴む位置に使う。軸の線の真上を避けるのは、視線を含む面ハンドルが線に潰れ、
+        /// 軸の線の真上を避けるのは、視線を含む面ハンドルが線に潰れ、
         /// その延長の点を TransformGizmo が面の内側とみなして掴めなくなるため
         /// </summary>
         public static string GizmoHandlePoint()
@@ -118,8 +118,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 一度だけ作られるもの (IMGUI のスタイルのテクスチャ、初めて描いた状態の組み込みのスキンのテクスチャ、ギズモのマテリアル、
-        /// プラグインのルート) を先に作るため、見える配置と隠した配置を置いて 4 つのタブを 1 度ずつ描いてから片付ける。そのあとウィンドウを閉じた状態でシーン全体の数を控え、ウィンドウを開いて StartLifecycle を lifecycleRounds 周回したあと、
+        /// 1 度だけ作られるオブジェクトを先に作り、ウィンドウを閉じた状態でシーン全体の数を控え、ウィンドウを開いて StartLifecycle を lifecycleRounds 周回したあと、
         /// UI の手順 (一覧から追加、ギズモのドラッグ、数値の入力、Undo と Redo、プリセットの保存と読込、全削除) を rounds 周回し、
         /// ウィンドウを閉じた次のフレームで Census とシーン全体の数を見る。結果は UiCycleReport で読む
         /// </summary>
@@ -140,26 +139,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static IEnumerator UiCycle(UiRun run, PlacementManager manager, WindowManager windows)
         {
             var window = windows.MainWindow;
-            manager.Clear();
             run.phase = "warmup";
-            Plugin.Instance.IsWindowShown = true;
-            var shown = manager.Add(MenuPathOf(LifecycleMenus[0]), null, SpawnPoint.Default(), Quaternion.identity, out _);
-            var hidden = manager.Add(MenuPathOf(LifecycleMenus[1]), null, SpawnPoint.Default(), Quaternion.identity, out _);
-            if (shown != null && hidden != null)
-            {
-                manager.SetVisible(hidden.Id, false);
-                manager.Select(shown.Id);
-            }
-            foreach (ExplorerWindow.Tab tab in Enum.GetValues(typeof(ExplorerWindow.Tab)))
-            {
-                window.SwitchTab(tab);
-                yield return null;
-                yield return null;
-            }
-            manager.Clear();
-            Plugin.Instance.IsWindowShown = false;
-            yield return null;
-            yield return null;
+            var warmUp = CreateOneTimeObjects(manager, window);
+            while (warmUp.MoveNext())
+                yield return warmUp.Current;
             run.Expect(IsUiCensusZero(), "開始時の Census が 0 でない: " + Census());
             run.totalsBefore = SceneTotals();
 
@@ -193,9 +176,36 @@ namespace CRC3D3.ModItemExplorer.Plugin
             run.censusAfter = Census();
             run.Expect(IsUiCensusZero(), "ウィンドウを閉じた次のフレームで Census が 0 でない: " + Census());
             run.totalsAfter = SceneTotals();
-            run.Expect(SameTotals(run.totalsBefore, run.totalsAfter), "シーン全体の Material か Texture2D の数が戻らない");
+            run.Expect(SameMaterialAndTextureTotals(run.totalsBefore, run.totalsAfter), "シーン全体の Material か Texture2D の数が戻らない");
             run.phase = "end";
             run.done = true;
+        }
+
+        /// <summary>
+        /// 初めて描いたときに 1 度だけ作られるもの (IMGUI のスタイルと組み込みのスキンのテクスチャ、ギズモのマテリアル、プラグインのルート) を、
+        /// 見える配置と隠した配置を置いて 4 つのタブを 1 度ずつ描いて作り、配置を片付けてウィンドウを閉じる
+        /// </summary>
+        private static IEnumerator CreateOneTimeObjects(PlacementManager manager, ExplorerWindow window)
+        {
+            manager.Clear();
+            Plugin.Instance.IsWindowShown = true;
+            var shown = manager.Add(MenuPathOf(LifecycleMenus[0]), null, SpawnPoint.Default(), Quaternion.identity, out _);
+            var hidden = manager.Add(MenuPathOf(LifecycleMenus[1]), null, SpawnPoint.Default(), Quaternion.identity, out _);
+            if (shown != null && hidden != null)
+            {
+                manager.SetVisible(hidden.Id, false);
+                manager.Select(shown.Id);
+            }
+            foreach (ExplorerWindow.Tab tab in Enum.GetValues(typeof(ExplorerWindow.Tab)))
+            {
+                window.SwitchTab(tab);
+                yield return null;
+                yield return null;
+            }
+            manager.Clear();
+            Plugin.Instance.IsWindowShown = false;
+            yield return null;
+            yield return null;
         }
 
         private static IEnumerator UiRound(UiRun run, PlacementManager manager, WindowManager windows)
@@ -372,11 +382,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static int CountIcons()
         {
-            return Resources.FindObjectsOfTypeAll<Texture2D>().Count(t => t.name.StartsWith(IconCache.NamePrefix, StringComparison.Ordinal));
+            return Resources.FindObjectsOfTypeAll<Texture2D>().Count(t => t.name.StartsWith(ObjectNames.Icon, StringComparison.Ordinal));
         }
 
-        /// <summary>SceneTotals の Material と Texture2D の数が同じか</summary>
-        private static bool SameTotals(string a, string b)
+        private static bool SameMaterialAndTextureTotals(string a, string b)
         {
             string Pick(string totals) => string.Join(" ", totals.Split(' ').Where(p => p.StartsWith("material=") || p.StartsWith("texture2D=")));
             return a != null && b != null && Pick(a) == Pick(b);

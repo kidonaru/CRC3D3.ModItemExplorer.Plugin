@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
@@ -26,12 +26,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>
         /// gameKey が、bindKey と bindModifiers のキー設定に取られているかを返す。pressed は今押されている修飾キー。
-        /// TKey は UnityEngine.KeyCode を想定する。
         /// </summary>
-        public static bool IsReserved<TKey>(TKey bindKey, Modifiers bindModifiers, TKey gameKey, Modifiers pressed)
-            where TKey : struct
+        public static bool IsReserved(KeyCode bindKey, Modifiers bindModifiers, KeyCode gameKey, Modifiers pressed)
         {
-            return EqualityComparer<TKey>.Default.Equals(bindKey, gameKey) && bindModifiers == pressed;
+            return bindKey == gameKey && bindModifiers == pressed;
         }
     }
 }

@@ -6,10 +6,6 @@ using UnityEngine.Rendering;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 配置のギズモを描き、掴んで動かす。ウィンドウを開いている間だけ働く。
-    /// 動かした結果は Wrapper から読んで PlacementManager.SetWorldPose へ渡し、1 回のドラッグを履歴 1 件にする
-    /// </summary>
     internal sealed class GizmoDriver : IDisposable
     {
         private const float SizeScale = 0.5f;

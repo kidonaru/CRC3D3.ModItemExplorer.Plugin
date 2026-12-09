@@ -116,7 +116,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return entry;
         }
 
-        /// <summary>ルートの設定で変わる値は、キャッシュに入れずに毎回決める</summary>
         private static void PlaceItem(MenuItem item, string path, IReadOnlyList<string> roots)
         {
             item.Path = path;

@@ -12,7 +12,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         Alpha,
     }
 
-    /// <summary>.mate のシェーダー名から決まる、CRC で描くためのマテリアルの作り方</summary>
     public sealed class MaterialRecipe
     {
         public string ShaderName { get; internal set; }

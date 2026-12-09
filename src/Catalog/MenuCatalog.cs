@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>フォルダーのツリーの 1 節。ルートごとに 1 本の木になる</summary>
     public sealed class MenuFolder
     {
         internal readonly List<MenuFolder> children = new List<MenuFolder>();
@@ -31,7 +30,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             new ModFileIndex(new string[0], new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)),
             new MenuItem[0]);
 
-        /// <summary>この一覧を作った索引。モデルやテクスチャの解決にも使う</summary>
+        /// <summary>この一覧を作った索引</summary>
         public ModFileIndex Index { get; }
         /// <summary>ルート、フォルダー、ファイル名の順に並ぶ</summary>
         public IReadOnlyList<MenuItem> Items { get; }

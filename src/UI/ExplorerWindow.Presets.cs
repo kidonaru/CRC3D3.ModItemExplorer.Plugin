@@ -11,8 +11,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private IReadOnlyList<string> _presetNames = new string[0];
         private string _presetName = "";
-        /// <summary>削除をもう 1 度押すのを待っているプリセット</summary>
-        private string _confirmDelete;
+        private string _presetAwaitingDelete;
 
         internal void RefreshPresetNames() => _presetNames = _presets.Names();
 
@@ -73,13 +72,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     onClickAction: () => _presetName = name);
                 if (view.DrawButton("読込", PresetButtonWidth, RowHeight, enabled))
                     LoadPreset(name);
-                var confirming = _confirmDelete == name;
+                var confirming = _presetAwaitingDelete == name;
                 if (view.DrawButton(confirming ? "本当に?" : "削除", PresetButtonWidth, RowHeight, enabled, confirming ? ErrorColor : (Color?)null))
                 {
                     if (confirming)
                         DeletePreset(name);
                     else
-                        _confirmDelete = name;
+                        _presetAwaitingDelete = name;
                 }
                 view.EndLayout();
             }
@@ -88,7 +87,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void DeletePreset(string name)
         {
-            _confirmDelete = null;
+            _presetAwaitingDelete = null;
             var error = _presets.Delete(name);
             RefreshPresetNames();
             if (error != null)

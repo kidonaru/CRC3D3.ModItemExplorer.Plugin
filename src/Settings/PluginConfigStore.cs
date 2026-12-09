@@ -5,8 +5,8 @@ using System.Xml.Serialization;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// 設定ファイルの読み書き。コンストラクタで読み、ファイルが無いか壊れていれば
-    /// 既定値で書き出す (利用者がキーなどを書き換えられるよう、ファイルは常に置いておく)
+    /// 設定ファイルの読み書き。コンストラクタで読み、ファイルが無いか壊れていれば既定値で書き出す。
+    /// 壊れたファイルを .bak へ退避できなければ、そのファイルを残すため保存しない
     /// </summary>
     public sealed class PluginConfigStore
     {
@@ -30,11 +30,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>失敗しても例外を出さず警告する (保存できないだけでプラグインを止めないため)</summary>
+        /// <summary>失敗しても例外を出さず警告する</summary>
         public void Save()
         {
             if (_keepBrokenFile)
             {
+                _warn("壊れた設定ファイルを退避できなかったため、設定を保存しません: " + _path);
                 return;
             }
             try

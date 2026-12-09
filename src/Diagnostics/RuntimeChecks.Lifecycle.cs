@@ -14,7 +14,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private const string LifecyclePreset = "__lifecycle_check";
         private const string AttachBone = "Bip01 Head";
 
-        /// <summary>runtime-report.md の代表。不透明、アウトライン、半透明、カットアウト、Unlit</summary>
         private static readonly string[] LifecycleMenus =
         {
             "ck_水飲み器.menu",
@@ -79,7 +78,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public static string LifecycleReport() => _lifecycle?.ToString() ?? "実行していません";
 
-        /// <summary>代表の .menu を置いて 1 体目をキャラにアタッチし、Census を返す。シーンの切り替えの確認に使う</summary>
+        /// <summary>代表の .menu を置いて 1 体目をキャラにアタッチし、Census を返す</summary>
         public static string PlaceSamples()
         {
             var manager = Plugin.Placements;
@@ -102,13 +101,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 回転の表し方を決めるための計測。Transform に入れた四元数を読み戻したときのずれ、
+        /// Transform に入れた四元数を読み戻したときのずれ、
         /// オイラー角を経由したときのずれ、XmlConvert で float を文字列にして戻したときのずれを数える
         /// </summary>
         public static string TransformExactness(int samples, int seed)
         {
             var rng = new System.Random(seed);
-            var probe = new GameObject(TextureStore.NamePrefix + "exactness").transform;
+            var probe = new GameObject(ObjectNames.Model + "exactness").transform;
             int setGetChanged = 0, resetChanged = 0, viaEulerChanged = 0, maxUlp = 0, xmlChanged = 0;
             try
             {
@@ -372,7 +371,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>near に頭がいちばん近い、表示中のキャラ</summary>
         private static Maid AttachCandidate(Vector3 near)
         {
             var manager = GameMain.CharacterManager;

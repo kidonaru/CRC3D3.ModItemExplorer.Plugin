@@ -3,7 +3,7 @@ using System.IO;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>読めない設定ファイルを path + ".bak" へ移す。次の保存で上書きして中身を失わないため</summary>
+    /// <summary>読めない設定ファイルを path + ".bak" へ移す</summary>
     internal static class BrokenFileBackup
     {
         /// <summary>移せなければ false (元のファイルは残っている)</summary>

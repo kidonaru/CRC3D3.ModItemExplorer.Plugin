@@ -120,17 +120,15 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             var after = new[] { Moved(State(1), 3f), State(5, "lamp.menu") };
             var entry = HistoryReconciler.Diff("操作", before, after);
 
-            var undone = Apply(after, entry.Ids, entry.Before);
-            var redone = Apply(undone, entry.Ids, entry.After);
+            var undone = Apply(after, HistoryReconciler.PlanUndo(entry, after));
+            var redone = Apply(undone, HistoryReconciler.PlanRedo(entry, undone));
 
             AssertSameStates(before, undone);
             AssertSameStates(after, redone);
         }
 
-        /// <summary>PlacementManager と同じく、Ids の配置だけを Plan に渡して結果を組み立てる</summary>
-        private static PlacementState[] Apply(PlacementState[] current, ISet<int> ids, IReadOnlyList<PlacementState> target)
+        private static PlacementState[] Apply(PlacementState[] current, ReconcilePlan plan)
         {
-            var plan = HistoryReconciler.Plan(current.Where(s => ids.Contains(s.Id)), target);
             var result = current.Where(s => !plan.Deletes.Contains(s.Id)).ToDictionary(s => s.Id);
             foreach (var s in plan.Creates.Concat(plan.Updates))
                 result[s.Id] = s.Clone();

@@ -156,7 +156,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (missing.Count > 0)
                 MTEUtils.LogWarning("{0}", $"モデル {model.Name} の参照ボーンがありません: {string.Join(", ", missing)}");
 
-            instance.Mesh = new Mesh { name = TextureStore.NamePrefix + model.Name };
+            instance.Mesh = new Mesh { name = ObjectNames.Model + model.Name };
             FillMesh(instance.Mesh, model);
             renderer.bones = boneRefs;
             renderer.sharedMesh = instance.Mesh;
