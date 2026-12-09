@@ -13,39 +13,13 @@ namespace COM3D2.ModItemExplorer.Plugin
         public static ModelPlacerManager instance
             => _instance ?? (_instance = new ModelPlacerManager());
 
-        private ModelHackManagerWrapper mteWrapper => ModelHackManagerWrapper.instance;
         private SelfModelPlacer selfPlacer => SelfModelPlacer.instance;
-
-        public List<string> pluginNames
-        {
-            get
-            {
-                var names = new List<string> { SelfModelPlacer.PluginName };
-                if (mteWrapper.IsValid())
-                {
-                    var mteNames = mteWrapper.pluginNames;
-                    if (mteNames != null)
-                    {
-                        names.AddRange(mteNames);
-                    }
-                }
-                return names;
-            }
-        }
 
         public List<StudioModelStatWrapper> modelList
         {
             get
             {
                 var list = new List<StudioModelStatWrapper>(selfPlacer.modelList);
-                if (mteWrapper.IsValid())
-                {
-                    var mteList = mteWrapper.modelList;
-                    if (mteList != null)
-                    {
-                        list.AddRange(mteList);
-                    }
-                }
                 return list;
             }
         }
@@ -57,13 +31,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 selfPlacer.CreateModel(fileName, group, visible);
                 return;
             }
-
-            if (!mteWrapper.IsValid())
-            {
-                MTEUtils.LogWarning("MotionTimelineEditorが無効なため配置できません。{0}", pluginName);
-                return;
-            }
-            mteWrapper.CreateModel(label, fileName, group, pluginName, visible);
         }
 
         /// <summary>
@@ -103,13 +70,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 selfPlacer.DeleteModel(model);
                 return;
             }
-
-            if (!mteWrapper.IsValid())
-            {
-                MTEUtils.LogWarning("MotionTimelineEditorが無効なため削除できません。{0}", model.name);
-                return;
-            }
-            mteWrapper.DeleteModel(model);
         }
 
         /// <summary>

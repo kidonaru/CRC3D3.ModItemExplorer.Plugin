@@ -290,7 +290,7 @@
 | `GameMain.Instance.StartCoroutine` (`MTEUtils.ExecuteNextFrame`) | `ModItemWindow` | `MTEUtilsCrc` でプラグインの `MonoBehaviour` の `StartCoroutine` を使う |
 | `SystemDialog.OnClick` (`MTEUtils.ShowConfirmDialog`) | `ModItemWindow`、`ModelOperationWindow` | `MTEUtilsCrc` で `Action` を受ける版。中身は同じく `DialogPopupWindow` |
 | `HistoryClient` (SceneEditor の履歴) | `ModelPlacementHistory` | 自前の履歴 (4 節) |
-| `GizmoHostClient`、`InspectorHostClient`、`ModelSelectClient`、`ModelProviderClient`、`GizmoToolClient`、`AutoEditModeClient`、`TimelineLayerGateClient`、`EditorStateClient`、`MaidSelectClient`、`UIScaleClient` | 入口、`SelfModelPlacer`、`ModelGizmoManager`、2 つのウィンドウ | プラグインのコードからは削る。リンクする MTEUtils のファイルが呼ぶ分は試作の `MTEUtilsCrc/HostClients.cs` の「相手がいない」版で足りる |
+| `GizmoHostClient`、`InspectorHostClient`、`ModelSelectClient`、`ModelProviderClient`、`GizmoToolClient`、`AutoEditModeClient`、`TimelineLayerGateClient`、`EditorStateClient`、`MaidSelectClient`、`UIScaleClient` | 入口、`SelfModelPlacer`、`ModelGizmoManager`、2 つのウィンドウ | プラグインのコードからは削る。`UIScaleClient.Resolve(config.uiScale)` は相手がいないときの値の `GUIScale.ClampScale(config.uiScale)` にする。リンクする MTEUtils のファイルが呼ぶ分は試作の `MTEUtilsCrc/HostClients.cs` の「相手がいない」版で足りる |
 | 設定の保存先 `UnityInjector\Config` | `PluginUtils` | 変えない。DLL の隣の `Config` なので `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Config\` になる |
 | `MPN`、`MaidPartType` の変換 | `MenuInfo`、タグ、MPN ごとの表示 | そのまま。CRC にも `MPN` があり、`MaidPartUtils` が使う `MPN.null_mpn` もある |
 | 旧 Input API (`KeyBind`、`Input.mousePosition`) | 設定のキー、ギズモ | そのまま動く。CRC に `Unity.InputSystem` は読み込まれていない |
@@ -363,7 +363,7 @@
 
 | ファイル | 代わりにする上流のファイル | 中身 |
 |---|---|---|
-| `MTEUtils.cs` (試作にある) | `MTEUtils.cs` | 試作の版に、移植元が使う `ExecuteNextFrame`、`EnqueueAction` (`MainThreadDispatcher`)、`ShowDialog`、`ShowConfirmDialog` (`Action` 版)、`AssertNull`、`GetNormalizedEulerAngles`、CRC 版の `GetReadyMaidList` を足す。`ModDirPath`、`PresetDirPath`、`IsExistentFile`、`ExecuteAfterMenuDataBaseReady`、`ExecuteAfterProcProp`、`GetPresetTypeName` は足さない |
+| `MTEUtils.cs` (試作にある) | `MTEUtils.cs` | 試作の版に、移植元が使う `ExecuteNextFrame`、`EnqueueAction` (`MainThreadDispatcher`)、`ShowDialog`、`ShowConfirmDialog` (`Action` 版)、CRC 版の `GetReadyMaidList` を足す。`GetNormalizedEulerAngles` はカスタムパーツだけ、`AssertNull` は c で消す `GizmoRenderHack` だけが使っていたので足さない。`ModDirPath`、`PresetDirPath`、`IsExistentFile`、`ExecuteAfterMenuDataBaseReady`、`ExecuteAfterProcProp`、`GetPresetTypeName` は足さない |
 | `HostClients.cs` (試作にある) | `*Client.cs` | そのまま。リンクしたファイルが呼ばなくなった型は消す |
 | `Extensions.cs` (新規) | `Extensions.cs` | 上流から `TBody` と `Maid` の拡張と `ToPartsColorId` を除いた写し。移植元は `GetOrDefault` を 20 か所、`GetOrCreate` を 6 か所で使う |
 | `ModMenuLoader.cs` (新規) | `ModMenuLoader.cs`、`BinaryLoader.cs` | `MenuInfo` と、フルパスから読む `ModMenuLoader`。`partsColorId` を除き、`filePath` (フルパス) を足し、`CacheVersion` を上げる |

@@ -66,9 +66,8 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         public override void Update()
         {
-            // SceneEditor が有効ならその倍率、無ければ自前の設定。
             // 窓の Update が倍率の変化を拾ってビューを組み直すため、それより前に入れる (同フレームの描画に間に合わせる)
-            GUIScale.scale = UIScaleClient.Resolve(ConfigManager.instance.config.uiScale);
+            GUIScale.scale = GUIScale.ClampScale(ConfigManager.instance.config.uiScale);
 
             base.Update();
         }

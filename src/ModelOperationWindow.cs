@@ -40,9 +40,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// <summary>全行共通のラベル幅。列を揃えるためどの行もこの幅を使う</summary>
         public readonly static int LABEL_WIDTH = 70;
 
-        /// <summary>SceneEditor 側 ModelTimelineLayer のクラス名 (TimelineLayerGateHost との文字列契約)</summary>
-        private const string MODEL_LAYER_NAME = "ModelTimelineLayer";
-
         /// <summary>ウィンドウ内のタブ</summary>
         private enum TabType
         {
@@ -57,15 +54,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         /// <summary>前フレームの編集モードがモデルだったか</summary>
         private bool _prevIsModelMode = false;
-
-        /// <summary>
-        /// ギズモ・Transform 行を SceneEditor Inspector 側へ任せるか。
-        /// SceneEditor が開いている間は同じ内容が Inspector に出るため、こちらでは描かず
-        /// モデル一覧をウィンドウいっぱいに広げる。
-        /// 一覧の高さ計算と下部の描画分岐の両方から参照するため、フレーム内で値がぶれないよう
-        /// Update() で 1 回だけ確定する
-        /// </summary>
-        private bool _useInspectorHost = false;
 
         public void ToggleVisible()
         {
@@ -176,12 +164,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             // （他の編集モードでもギズモ自体は操作できるため）
             placer.Update();
 
-            // 登録が済むまでは自前で描く。ホストが居ても登録に失敗することはあり、
-            // そこで下部を隠すと Transform を編集する手段がどこにも無くなる。
-            // SceneEditor が無効の間も Inspector が出ないため自前で描く
-            // (連動設定が ON なら本プラグインも一緒に無効になるので、効くのは連動 OFF のとき)
-            _useInspectorHost = placer.isInspectorRegistered && EditorStateClient.isEditorEnabled;
-
             var isModelMode = windowManager.modItemWindow != null
                 && windowManager.modItemWindow.isModelMode;
 
@@ -235,15 +217,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         {
             _rootView.ResetLayout();
 
-            try
-            {
-                DrawMainContent();
-            }
-            finally
-            {
-                // レイヤーゲートで強制無効にした状態を、早期 return や例外に関わらずここで必ず解く
-                TimelineLayerGateDrawer.End(_contentView);
-            }
+            DrawMainContent();
 
             ComboBoxPopupWindow.instance.ProcessFocus(_rootView, this);
         }
@@ -258,20 +232,13 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             if (_tabType == TabType.操作)
             {
-                // タブ行の後に置き、タブ切替・リセットは無効化しない。
-                // モデル一覧は GetModelListHeight が currentPos から残り高さを取るため、注意文の分だけ自動で縮む
-                TimelineLayerGateDrawer.Begin(view, MODEL_LAYER_NAME, ROW_HEIGHT);
-
                 DrawModelList(view);
 
-                if (!_useInspectorHost)
-                {
-                    view.DrawHorizontalLine();
+                view.DrawHorizontalLine();
 
-                    DrawGizmoRow(view);
-                    DrawGizmoTargetRow(view);
-                    DrawTransform(view);
-                }
+                DrawGizmoRow(view);
+                DrawGizmoTargetRow(view);
+                DrawTransform(view);
             }
             else
             {
@@ -419,11 +386,8 @@ namespace COM3D2.ModItemExplorer.Plugin
         private float GetModelListHeight(GUIView view)
         {
             // 区切り線 + ギズモ行 + 表示対象行 + Transform 各行。いずれも後ろに margin が付く。
-            // Inspector 側へ委譲しているときは下部が丸ごと無いので確保しない
-            var bottomHeight = _useInspectorHost
-                ? 0f
-                : HORIZONTAL_LINE_HEIGHT + view.margin
-                    + (ROW_HEIGHT + view.margin) * BOTTOM_ROW_COUNT;
+            var bottomHeight = HORIZONTAL_LINE_HEIGHT + view.margin
+                + (ROW_HEIGHT + view.margin) * BOTTOM_ROW_COUNT;
 
             // padding.y は上下2回分引く（GetDrawRect の高さ自動計算と同じ規約に合わせる）
             var height = view.viewRect.height - view.currentPos.y

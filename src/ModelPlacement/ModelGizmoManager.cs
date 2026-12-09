@@ -34,12 +34,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private StandaloneDrawHook _drawHook;
 
         /// <summary>
-        /// ホスト経由で駆動中か。登録済みでもホストのビューが稼働していなければ
-        /// 描画も入力も届かないため、その間は standalone へ落とす
-        /// </summary>
-        private bool isHosted => _hostHandle != null && GizmoHostClient.isViewActive;
-
-        /// <summary>
         /// プラグインが有効か。ホスト経由の描画・掴みは Update とは独立に呼ばれるため、
         /// 無効化中にギズモが残らないよう各入口で確認する
         /// </summary>
@@ -60,10 +54,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// 掴んだモデルを選択状態へ合わせるために SelfModelPlacer が購読する
         /// </summary>
         public Action<GameObject> onGrabbed;
-
-        // ドラッグを開始した経路 (hosted / standalone)。途中で経路が切り替わると
-        // 座標の基準カメラが変わって対象が飛ぶため、切替を検知したら打ち切る
-        private bool _dragHosted;
 
         public void AddGizmo(GameObject target)
         {
@@ -155,26 +145,7 @@ namespace COM3D2.ModItemExplorer.Plugin
 
         public void Update()
         {
-            TryRegisterHost();
-
-            var hosted = isHosted;
-
-            // 経路が切り替わると、開始側は更新も解放も呼ばれず isDragging が残り、
-            // 受け側は別カメラの座標で解決してしまうため、ここで打ち切る
-            if (isDragging && hosted != _dragHosted)
-            {
-                EndDrag();
-            }
-
-            if (hosted)
-            {
-                // ホストが両ビューで描画するため standalone のフックは外す
-                DetachDrawHook();
-            }
-            else
-            {
-                UpdateStandaloneInput();
-            }
+            UpdateStandaloneInput();
 
             // 破棄済みターゲットの掃除 (Unity の == は破棄済みも null 扱い)
             _removeBuffer.Clear();
@@ -188,50 +159,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             foreach (var key in _removeBuffer)
             {
                 RemoveGizmo(key);
-            }
-        }
-
-        // ---- GizmoHost 連携 ----
-
-        private object _hostHandle;
-        // 再試行間隔 (フレーム)。ホスト型の解決は毎フレーム行うほど安くはない
-        private const int RETRY_INTERVAL_FRAMES = 60;
-        // int.MinValue だと frame - _lastAttemptFrame がオーバーフローして負になり、
-        // リトライガードが恒久的に成立して一度も解決を試行しなくなる
-        private int _lastAttemptFrame = -RETRY_INTERVAL_FRAMES;
-        private bool _hostResolved;
-
-        private void TryRegisterHost()
-        {
-            if (_hostResolved)
-            {
-                return;
-            }
-
-            var frame = Time.frameCount;
-            if (frame - _lastAttemptFrame < RETRY_INTERVAL_FRAMES)
-            {
-                return;
-            }
-            _lastAttemptFrame = frame;
-
-            if (!GizmoHostClient.isAvailable)
-            {
-                return;
-            }
-
-            _hostResolved = true;
-            _hostHandle = GizmoHostClient.Register(
-                "ModItemExplorer",
-                TryBeginDrag,
-                UpdateDragFromHost,
-                EndDrag,
-                () => isDragging,
-                DrawAll);
-
-            if (_hostHandle != null)
-            {
-                MTEUtils.LogDebug("ModelGizmoManager: GizmoHost へ登録しました");
             }
         }
 
@@ -252,12 +179,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return false;
             }
 
-            // 見えていないギズモは掴ませない (描画側と同じ条件で判断する)
-            if (!GizmoHostClient.IsGizmoVisible(camera))
-            {
-                return false;
-            }
-
             GameObject grabbed = null;
             foreach (var pair in _gizmos)
             {
@@ -269,7 +190,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 if (gizmo.TryBeginDrag(camera, rtPoint))
                 {
                     _dragGizmo = gizmo;
-                    _dragHosted = isHosted;
                     isDragging = true;
                     grabbed = pair.Key;
                     break;
@@ -297,23 +217,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return true;
         }
 
-        /// <summary>
-        /// ホスト経由のドラッグ更新。TransformGizmo は掴んだカメラを内部で保持し続けるため、
-        /// 渡された camera は表示状態の判定にだけ使う。
-        /// 非表示の間は動かさないが、掴み自体は解放しない。ここで自前に EndDrag すると
-        /// ホスト側は同フレーム内でドラッグ終了とみなし、マウスを押したままでも
-        /// カメラ操作の抑止が外れてしまう (SceneViewWindow.UpdatePointerInput)。
-        /// 解放はマウスアップでホストから来る endDrag に任せる
-        /// </summary>
-        private void UpdateDragFromHost(Camera camera, Vector2 rtPoint)
-        {
-            if (!GizmoHostClient.IsGizmoVisible(camera))
-            {
-                return;
-            }
-            UpdateDrag(rtPoint);
-        }
-
         private void UpdateDrag(Vector2 rtPoint)
         {
             if (_dragGizmo == null)
@@ -337,14 +240,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         {
             // ホストや描画フックはプラグインの有効状態を知らないため、ここで止める
             if (!isPluginEnabled)
-            {
-                return;
-            }
-
-            // SceneEditor のビューではホスト側の表示条件 (SceneView はギズモ表示トグル、
-            // GameView はさらに編集モード＋ボーン表示との AND) に従う。
-            // ホスト不在・ホストが駆動していないカメラでは true が返り従来どおり描く
-            if (!GizmoHostClient.IsGizmoVisible(camera))
             {
                 return;
             }
@@ -378,11 +273,8 @@ namespace COM3D2.ModItemExplorer.Plugin
                 {
                     EndDrag();
                 }
-                else if (GizmoHostClient.IsGizmoVisible(camera))
+                else
                 {
-                    // 旧バージョンの SceneEditor 環境では InputRemapper が GameView 内で
-                    // RT 座標へ変換済みのため、Camera.main とのペアで正しく成立する。
-                    // 非表示中は更新を止めるだけにする (ホスト経由の更新と同じ扱い)
                     UpdateDrag((Vector2)Input.mousePosition);
                 }
                 return;

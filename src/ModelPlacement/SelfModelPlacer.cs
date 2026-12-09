@@ -70,7 +70,7 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return;
             }
 
-            SetSelectedModel(model, focus: false);
+            SetSelectedModel(model);
         }
 
         private readonly List<StudioModelStatWrapper> _models = new List<StudioModelStatWrapper>();
@@ -327,13 +327,13 @@ namespace COM3D2.ModItemExplorer.Plugin
                 }
                 return _selectedModel;
             }
-            set => SetSelectedModel(value, focus: true);
+            set => SetSelectedModel(value);
         }
 
         /// <summary>
-        /// 選択中モデルを切り替える。focus = true なら SceneEditor の SceneView カメラを対象へ寄せる
+        /// 選択中モデルを切り替える
         /// </summary>
-        private void SetSelectedModel(StudioModelStatWrapper value, bool focus)
+        private void SetSelectedModel(StudioModelStatWrapper value)
         {
             // 他プラグイン配置分は対象外。ハイライトでマテリアルを書き換えてしまうため弾く
             if (value != null && !Owns(value))
@@ -348,14 +348,9 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return;
             }
 
-            var previousGo = _selectedModel?.obj as GameObject;
-
-            // 同期が SceneEditor の onSelectionChanged 経由で OnHostSelectionChanged として
-            // 戻ってきたときに同値判定で止まるよう、同期より先に代入しておく
             _selectedModel = value;
             RefreshHighlight();
             ApplyGizmoTarget();
-            SyncSelectionToHost(previousGo, focus);
         }
 
         private bool _isModelEditMode = false;
@@ -467,230 +462,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 var color = Color.Lerp(target.originalColor, HighlightColor, t);
                 color.a = target.originalColor.a;
                 target.material.SetColor("_Color", color);
-            }
-        }
-
-        // ---- SceneEditor の選択連携 ----
-
-        // 登録の再試行間隔 (フレーム)。ホスト型の解決は毎フレーム行うほど安くはない
-        private const int SelectionRetryIntervalFrames = 60;
-        // int.MinValue だと frame - _lastSelectionAttemptFrame がオーバーフローして負になり、
-        // リトライガードが恒久的に成立して一度も登録を試行しなくなる
-        private int _lastSelectionAttemptFrame = -SelectionRetryIntervalFrames;
-
-        // ModelSelectClient へ購読済みか。接続の再試行と初期同期はクライアント側が持つため、
-        // ここでの購読は 1 回きりでよい。
-        // このクラスはプラグイン常駐のシングルトンで破棄されないため Unsubscribe は行わない
-        // (Inspector / ModelProvider の登録も同様に解除しない)
-        private bool _modelSelectSubscribed;
-
-        /// <summary>
-        /// SceneEditor への接続（選択中モデルの購読と Inspector 描画・モデル提供の登録）を行う。
-        /// Inspector / ModelProvider のホストは後からロードされる可能性があるため、
-        /// そろうまで一定間隔で再試行する（ModelGizmoManager のホスト登録と同じパターン）
-        /// </summary>
-        private void TryRegisterHostConnections()
-        {
-            if (_modelSelectSubscribed && _inspectorHandle != null && _modelProviderHandle != null)
-            {
-                return;
-            }
-
-            var frame = Time.frameCount;
-            if (frame - _lastSelectionAttemptFrame < SelectionRetryIntervalFrames)
-            {
-                return;
-            }
-            _lastSelectionAttemptFrame = frame;
-
-            TryRegisterInspector();
-            TryRegisterModelProvider();
-
-            // 購読はホスト不在でも保持され、接続できた時点で現在の選択が 1 回プッシュされる。
-            // ホスト側は選択オブジェクトを「提供中モデルの一覧」から逆引きしてモデルへ写像するため、
-            // モデル提供の登録が済むまで購読しない (済む前に購読すると初期同期で
-            // 自分のモデルが解決されず null が流れる)
-            if (!_modelSelectSubscribed && _modelProviderHandle != null)
-            {
-                ModelSelectClient.Subscribe(OnHostSelectionChanged);
-                _modelSelectSubscribed = true;
-            }
-        }
-
-        // SceneEditor の InspectorHost へ登録済みか。SceneEditor は後からロードされる可能性があるため
-        // 成功するまで再試行する (選択購読の再試行間隔に相乗りする)
-        private object _inspectorHandle;
-
-        // SceneEditor の ModelProviderHost へ登録済みか。SceneEditor は後からロードされる
-        // 可能性があるため成功するまで再試行する (選択購読の再試行間隔に相乗りする)
-        private object _modelProviderHandle;
-        private ModelInspectorDrawer _inspectorDrawer;
-
-        /// <summary>
-        /// Inspector への委譲描画が実際に効いているか。
-        /// InspectorHostClient.isAvailable はホスト側 API を解決できたかを表すだけで、
-        /// 登録自体は失敗しうる。委譲を前提に自前の UI を隠す側はこちらを見ること。
-        /// 行の登録 (RegisterRows) でも true になる。その場合 Transform・アタッチはホストの共通表示に出る
-        /// </summary>
-        public bool isInspectorRegistered => _inspectorHandle != null;
-
-        /// <summary>
-        /// SceneEditor Inspector へ管理モデルの委譲描画を登録する。
-        /// SceneEditor 不在時は InspectorHostClient が無効を返すため何もしない
-        /// </summary>
-        private void TryRegisterInspector()
-        {
-            if (_inspectorHandle != null || !InspectorHostClient.isAvailable)
-            {
-                return;
-            }
-
-            if (_inspectorDrawer == null)
-            {
-                _inspectorDrawer = new ModelInspectorDrawer();
-            }
-
-            if (InspectorHostClient.isRowsDrawAvailable)
-            {
-                // 共通のモデル表示 (ヘッダー・管理行・アタッチ・Transform) はホストが描く。
-                // こちらは固有のレイヤー行だけを末尾へ足す
-                _inspectorHandle = InspectorHostClient.RegisterRows(
-                    "ModItemExplorer",
-                    _inspectorDrawer.CanDraw,
-                    _inspectorDrawer.DrawRows);
-
-                // ホストが共通表示を描かない間の代替として全面委譲も併用する (切り分けは canDraw 側)
-                if (_inspectorHandle != null)
-                {
-                    var fallbackHandle = InspectorHostClient.Register(
-                        "ModItemExplorer",
-                        _inspectorDrawer.CanDrawWhenHostDoesNot,
-                        _inspectorDrawer.Draw,
-                        drawsHeader: true);
-                    if (fallbackHandle == null)
-                    {
-                        // 行だけ登録済みだと操作ウィンドウが自前のアタッチ行を隠し、
-                        // ホストが描かない間にアタッチ行がどこにも出ない。両方そろうまで未登録として再試行する
-                        InspectorHostClient.Unregister(_inspectorHandle);
-                        _inspectorHandle = null;
-                    }
-                }
-            }
-            else
-            {
-                // 行の委譲に対応していない旧ホストへは、内容を丸ごと描く従来の登録にする
-                _inspectorHandle = InspectorHostClient.Register(
-                    "ModItemExplorer",
-                    _inspectorDrawer.CanDraw,
-                    _inspectorDrawer.Draw,
-                    // ヘッダー行を自前のスクロールビュー内へ描き、内容と一緒にスクロールさせる。
-                    // 対応していない旧ホストへは Register 側が従来どおりの登録へ倒す
-                    drawsHeader: true);
-            }
-
-            if (_inspectorHandle != null)
-            {
-                MTEUtils.LogDebug("SelfModelPlacer: InspectorHost へ登録しました");
-            }
-        }
-
-        /// <summary>
-        /// SceneEditor のボーン編集等へ配置モデルの一覧を提供する。
-        /// SceneEditor 不在時は ModelProviderClient が無効を返すため何もしない
-        /// </summary>
-        private void TryRegisterModelProvider()
-        {
-            if (_modelProviderHandle != null || !ModelProviderClient.isAvailable)
-            {
-                return;
-            }
-
-            _modelProviderHandle = ModelProviderClient.Register(
-                "ModItemExplorer",
-                GetProvidedModels,
-                GetProvidedModelName);
-
-            if (_modelProviderHandle != null)
-            {
-                MTEUtils.LogDebug("SelfModelPlacer: ModelProviderHost へ登録しました");
-            }
-        }
-
-        /// <summary>配置中モデルのルート GameObject 一覧 (MTE 配置分も含む)</summary>
-        private List<GameObject> GetProvidedModels()
-        {
-            var result = new List<GameObject>();
-            foreach (var model in ModelPlacerManager.instance.modelList)
-            {
-                var go = model.obj as GameObject;
-                if (go != null)
-                {
-                    result.Add(go);
-                }
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// GameObject からモデルの表示名を逆引きする。管理外なら null (ホスト側が GO 名で表示)。
-        /// 名前はモデル操作ウィンドウの一覧と同じ規則で解決する
-        /// </summary>
-        private string GetProvidedModelName(GameObject go)
-        {
-            if (go == null)
-            {
-                return null;
-            }
-
-            foreach (var model in ModelPlacerManager.instance.modelList)
-            {
-                if ((model.obj as GameObject) == go)
-                {
-                    return modItemManager.GetModelDisplayName(model);
-                }
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// 選択状態を SceneEditor へ反映する。Inspector に選択として表示されるが、
-        /// ギズモは常に ModelGizmoManager 側を使うため showGizmo = false で抑止する。
-        /// focus = true なら SceneView のカメラを選択対象へ寄せる。
-        /// SceneEditor 不在・連携設定 OFF のときは反映されないが、こちらの選択はそのまま保持する
-        /// </summary>
-        private void SyncSelectionToHost(GameObject previousGo, bool focus)
-        {
-            var go = _selectedModel?.obj as GameObject;
-            if (go != null)
-            {
-                ModelSelectClient.TrySelectModel(go, showGizmo: false, focus: focus);
-            }
-            else if (previousGo != null && ModelSelectClient.selectedModel == previousGo)
-            {
-                // 自分が選ばせたモデルだけ解除する。
-                // SceneEditor 側でユーザーが選び直した別モデルの選択は奪わない
-                ModelSelectClient.TrySelectModel(null);
-            }
-        }
-
-        /// <summary>
-        /// SceneEditor 側の選択中モデルの変化を追従する。自プラグイン管理のモデルなら選択し、
-        /// それ以外（他プラグインのモデル・モデル以外への切替・選択解除）なら選択を外す。
-        /// 自分の TrySelectModel もエコーされるが、SetSelectedModel の同値判定で止まる
-        /// </summary>
-        private void OnHostSelectionChanged(GameObject go)
-        {
-            // 例外はクライアント側でも握り潰されるが、ログを自前の文脈付きで残すため
-            // ここでも捕捉する
-            try
-            {
-                // ホスト発の選択はホスト側でカメラ制御済みなので、こちらからフォーカスし直さない
-                SetSelectedModel(FindModelByGameObject(go), focus: false);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("SceneEditor の選択変更の反映に失敗しました");
-                MTEUtils.LogException(e);
             }
         }
 
@@ -1054,9 +825,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// </summary>
         public void Update()
         {
-            TryRegisterHostConnections();
             UpdateGizmoKeyInput();
-            UpdateGizmoToolSync();
             ModelGizmoManager.instance.Update();
 
             foreach (var model in _models)
@@ -1187,9 +956,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return GameMain.Instance.CharacterMgr.GetMaid(state.maidGuid);
         }
 
-        /// <summary>SceneEditor 側のモデルのタイムラインレイヤー名 (AutoEditModeClient / TimelineLayerGateClient へ渡す)</summary>
-        internal const string ModelTimelineLayerName = "ModelTimelineLayer";
-
         /// <summary>
         /// UI からの付け替え。SceneEditor の編集モードへ入ってから付け替える
         /// (編集モード外はタイムラインが毎フレーム再生値を書き戻し、付け替えが元に戻るため)。
@@ -1197,7 +963,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// </summary>
         public void AttachFromUI(StudioModelStatWrapper model, Maid maid, AttachPoint point)
         {
-            AutoEditModeClient.Enter(ModelTimelineLayerName);
             Attach(model, maid, point);
         }
 
@@ -1303,7 +1068,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// <summary>UI からモデルへ付け替える。AttachFromUI と同じく先に SceneEditor の編集モードへ入る</summary>
         public void AttachToModelFromUI(StudioModelStatWrapper model, StudioModelStatWrapper parent)
         {
-            AutoEditModeClient.Enter(ModelTimelineLayerName);
             AttachToModel(model, parent, "");
         }
 
@@ -2046,61 +1810,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 現在の自前配置分の配置内容を XML 文字列として取得する（外部プラグイン連携用）。
-        /// フォーマットは名前付きプリセットの xml と同一。失敗時は null
-        /// </summary>
-        public string GetPlacementXml()
-        {
-            try
-            {
-                var serializer = new XmlSerializer(typeof(ModelPlacementPreset));
-                using (var writer = new StringWriter())
-                {
-                    serializer.Serialize(writer, BuildPreset());
-                    return writer.ToString();
-                }
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("配置内容のXML化に失敗しました");
-                MTEUtils.LogException(e);
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// XML 文字列から配置を復元する（外部プラグイン連携用）。既存の自前配置分は置き換える
-        /// </summary>
-        public bool ApplyPlacementXml(string xml)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(xml))
-                {
-                    MTEUtils.LogWarning("配置XMLが空です");
-                    return false;
-                }
-
-                ModelPlacementPreset preset;
-                var serializer = new XmlSerializer(typeof(ModelPlacementPreset));
-                using (var reader = new StringReader(xml))
-                {
-                    preset = (ModelPlacementPreset)serializer.Deserialize(reader);
-                }
-
-                var restored = ApplyPreset(preset);
-                MTEUtils.Log("配置XMLを反映しました。({0}/{1}体)", restored, preset.items.Count);
-                return true;
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("配置XMLの反映に失敗しました");
-                MTEUtils.LogException(e);
-                return false;
-            }
-        }
-
-        /// <summary>
         /// menu のマテリアル変更・テクスチャ変更を適用し、生成したリソースを disposables に積む
         /// </summary>
         private static void ApplyMenuChanges(
@@ -2118,8 +1827,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             {
                 // sharedMaterials を使う。materials は複製を作るので追跡対象とインスタンスがずれる
                 var materials = smr.sharedMaterials;
-                var nprApplied = false;
-                var nprReflectionApplied = false;
 
                 foreach (var change in script.materialChanges)
                 {
@@ -2138,26 +1845,15 @@ namespace COM3D2.ModItemExplorer.Plugin
                         continue;
                     }
 
-                    // NPR 用の mate は ImportCM ではシェーダーを解決できないため NPRShader 側に投げる。
-                    // NPRShader 未導入なら null が返るので通常ロードにフォールバックする
-                    var material = NprShaderLoader.IsNprMaterial(change.fileName)
-                        ? NprShaderLoader.LoadMaterial(change.fileName)
-                        : null;
-                    var nprLoaded = material != null;
+                    var material = ImportCM.LoadMaterial(change.fileName, null);
                     if (material == null)
                     {
-                        material = ImportCM.LoadMaterial(change.fileName, null);
-                        if (material == null)
-                        {
-                            if (strict) throw new InvalidOperationException("材質を読み込めません。" + change.fileName);
-                            continue;
-                        }
+                        if (strict) throw new InvalidOperationException("材質を読み込めません。" + change.fileName);
+                        continue;
                     }
 
                     materials[change.materialNo] = material;
                     disposables.Add(material);
-                    nprApplied |= nprLoaded;
-                    nprReflectionApplied |= nprLoaded && NprShaderLoader.IsReflectionMaterial(change.fileName);
                 }
 
                 foreach (var change in script.textureChanges)
@@ -2189,19 +1885,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 }
 
                 smr.sharedMaterials = materials;
-
-                // NPR シェーダーは接線を前提に法線を作るため、NPRShader 側の配置オブジェクト処理と同じく再計算する
-                if (nprApplied && smr.sharedMesh != null)
-                {
-                    smr.sharedMesh.RecalculateTangents();
-                }
-
-                // ModelMeshLoader は移植元に倣ってリフレクションプローブを切っているが、
-                // _Reflection_ 系の NPR シェーダーはプローブが無いと反射が出ないので有効化する
-                if (nprReflectionApplied)
-                {
-                    smr.reflectionProbeUsage = ReflectionProbeUsage.Simple;
-                }
             }
         }
 
@@ -2420,103 +2103,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             if (config.GetKeyDown(KeyBindType.GizmoScale))
             {
                 dragType = GizmoDragType.Scale;
-            }
-        }
-
-        // 前回同期時点の値。SceneEditor とどちら側が変更したかの判別に使う
-        private GizmoDragType _lastSyncedDragType;
-        private bool _lastSyncedUseLocalSpace;
-        private GizmoTargetType _lastSyncedGizmoTargetType;
-        private bool _gizmoToolSyncStarted;
-
-        // ホスト型が未解決の間の再試行間隔 (フレーム)。
-        // ホスト型の解決は毎フレーム行うほど安くはない (TryRegisterHostConnections と同じパターン)
-        private const int GizmoToolSyncRetryIntervalFrames = 60;
-        private int _lastGizmoToolSyncAttemptFrame = -GizmoToolSyncRetryIntervalFrames;
-
-        /// <summary>
-        /// ギズモ操作設定を SceneEditor (GizmoRenderer) と双方向同期する。
-        /// SceneEditor 側にイベントが無いため毎フレームのポーリングで追従し、
-        /// 前回同期値との差分でどちらが動いたかを判別する (同値なら no-op でループしない)。
-        /// 両側が同フレームに変わった場合は MTE 側を優先する
-        /// </summary>
-        private void UpdateGizmoToolSync()
-        {
-            if (!_gizmoToolSyncStarted)
-            {
-                var frame = Time.frameCount;
-                if (frame - _lastGizmoToolSyncAttemptFrame < GizmoToolSyncRetryIntervalFrames)
-                {
-                    return;
-                }
-                _lastGizmoToolSyncAttemptFrame = frame;
-            }
-
-            if (!GizmoToolClient.isAvailable)
-            {
-                return;
-            }
-
-            // 取得に失敗すると GizmoToolClient は無効へ倒れつつ既定値を返すため、
-            // 読み出した後にもう一度確認する。既定値 (なし / Local) を SceneEditor の現在値と
-            // 取り違えて MTE 側のギズモ設定を書き換えないようにする
-            var hostTool = GizmoToolClient.tool;
-            var hostUseLocalSpace = GizmoToolClient.useLocalSpace;
-            if (!GizmoToolClient.isAvailable)
-            {
-                return;
-            }
-
-            if (!_gizmoToolSyncStarted)
-            {
-                // 初回は SceneEditor 側の現在値へ合わせる (SceneEditor を正とする)
-                _gizmoToolSyncStarted = true;
-                dragType = FromGizmoTool(hostTool);
-                useLocalSpace = hostUseLocalSpace;
-                _lastSyncedDragType = dragType;
-                _lastSyncedUseLocalSpace = useLocalSpace;
-
-                // 表示対象は旧版 SceneEditor に無いため、扱えるときだけ合わせる。
-                // 扱えない間は MIE 自身の Config が正のまま
-                if (GizmoToolClient.isTargetTypeAvailable)
-                {
-                    gizmoTargetType = GizmoToolClient.targetType;
-                }
-                _lastSyncedGizmoTargetType = gizmoTargetType;
-                return;
-            }
-
-            if (dragType != _lastSyncedDragType)
-            {
-                GizmoToolClient.tool = ToGizmoTool(dragType);
-            }
-            else
-            {
-                dragType = FromGizmoTool(hostTool);
-            }
-            _lastSyncedDragType = dragType;
-
-            if (useLocalSpace != _lastSyncedUseLocalSpace)
-            {
-                GizmoToolClient.useLocalSpace = useLocalSpace;
-            }
-            else
-            {
-                useLocalSpace = hostUseLocalSpace;
-            }
-            _lastSyncedUseLocalSpace = useLocalSpace;
-
-            if (GizmoToolClient.isTargetTypeAvailable)
-            {
-                if (gizmoTargetType != _lastSyncedGizmoTargetType)
-                {
-                    GizmoToolClient.targetType = gizmoTargetType;
-                }
-                else
-                {
-                    gizmoTargetType = GizmoToolClient.targetType;
-                }
-                _lastSyncedGizmoTargetType = gizmoTargetType;
             }
         }
 

@@ -560,13 +560,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return current ?? rootItem;
         }
 
-        private GUIComboBox<string> _pluginComboBox = new GUIComboBox<string>
-        {
-            getName = (name, index) => name, 
-            buttonSize = new Vector2(120, 20),
-            contentSize = new Vector2(120, 300),
-        };
-
         private readonly static List<string> _itemSortTypeNames = new List<string>
         {
             "基本昇順",
@@ -620,14 +613,10 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             // 設定タブ以外へ切り替えても保留が残らないよう、タブに関係なく毎回判定する
             float newScale;
-            if (_uiScaleRow.TryCommit(UIScaleClient.Resolve(config.uiScale), out newScale))
+            if (_uiScaleRow.TryCommit(GUIScale.ClampScale(config.uiScale), out newScale))
             {
-                // SceneEditor に従っている間はそちらの設定へ書き、書けなければ自前の設定へ書く
-                if (!UIScaleClient.TrySetHostScale(newScale))
-                {
-                    config.uiScale = newScale;
-                    config.dirty = true;
-                }
+                config.uiScale = newScale;
+                config.dirty = true;
             }
 
             _rootView.ResetLayout();
@@ -716,31 +705,18 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             try
             {
-                view.DrawLabel("配置プラグイン", 100, 20, style: GUIView.gsLabelRight);
-
-                _pluginComboBox.items = modelPlacerManager.pluginNames;
-                _pluginComboBox.DrawButton(view);
-
-                var pluginName = _pluginComboBox.currentItem;
-
-                if (pluginName == null)
-                {
-                    view.DrawLabel("プラグインを選択してください", 200, 20, textColor: Color.yellow);
-                }
                 // 配置対象が決まらないため、アイテム未選択時は押せないようにする
-                else if (view.DrawButton("配置", 50, 20, canCreateSelectedModel))
+                if (view.DrawButton("配置", 50, 20, canCreateSelectedModel))
                 {
                     CreateSelectedModel();
                 }
 
-                // プラグイン未選択でもウィンドウは開閉できるようにする
                 if (view.DrawButton("操作", 50, 20))
                 {
                     windowManager.modelOperationWindow.ToggleVisible();
                 }
 
                 // モデル操作ウィンドウを開かずに読み直せるよう、同じ処理をここにも置く。
-                // 対象は自前配置の選択中モデルなので、配置プラグインの選択とは無関係に判定する
                 var placer = SelfModelPlacer.instance;
                 if (view.DrawButton(
                     "モデル再読込",
@@ -1272,14 +1248,7 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             view.BeginScrollView();
             {
-                // SceneEditor が有効な間はそちらの UI 倍率に従い、変更もそちらへ書く (旧版の SceneEditor では操作できない)。
-                // その間は使われない自前の値ではなく実際の倍率を見せる
-                _uiScaleRow.Draw(view, "UI 倍率 %", 200,
-                    UIScaleClient.Resolve(config.uiScale), UIScaleClient.isScaleEditable);
-                if (UIScaleClient.isFollowingHost)
-                {
-                    view.DrawLabel(UIScaleClient.followingHostMessage, -1, 20, textColor: Color.gray);
-                }
+                _uiScaleRow.Draw(view, "UI 倍率 %", 200, GUIScale.ClampScale(config.uiScale), true);
 
                 view.DrawToggle("公式アイテムをMPN毎に表示する", config.groupOfficialItemsByMPN, 200, 20, newValue =>
                 {
@@ -1657,22 +1626,10 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// <summary>選択中アイテムを、選択中の配置プラグインへ配置する</summary>
         private void CreateSelectedModel()
         {
-            var pluginName = _pluginComboBox.currentItem;
-            if (pluginName == null)
-            {
-                // ダブルクリック経由だと未選択の案内ラベルが目に入らないため、ログで知らせる
-                MTEUtils.LogWarning("配置プラグインが選択されていません");
-                return;
-            }
-
-            modItemManager.CreateModel(selectedItem, pluginName);
+            modItemManager.CreateModel(selectedItem, SelfModelPlacer.PluginName);
 
             // 配置したモデルをすぐ操作できるよう操作ウィンドウを前面へ出す。
-            // 一覧に載るのは自前配置分だけなので、MTE 経由では出さない
-            if (pluginName == SelfModelPlacer.PluginName)
-            {
-                windowManager.modelOperationWindow.Activate();
-            }
+            windowManager.modelOperationWindow.Activate();
         }
 
         private void DrawVariationMenu(MenuInfo menu, MenuInfo selectedMenu)

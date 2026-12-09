@@ -426,10 +426,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 }
 
                 var fileName = menu.fileName;
-                if (pluginName == "StudioMode")
-                {
-                    fileName = Path.GetFileNameWithoutExtension(fileName);
-                }
 
                 modelPlacerManager.CreateModel(
                     fileName,
