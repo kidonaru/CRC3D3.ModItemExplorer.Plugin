@@ -181,6 +181,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 MTEUtils.Log("初期化中...");
                 MTEUtils.LogDebug("Unity Version: " + Application.unityVersion);
 
+                System.IO.Directory.CreateDirectory(PluginUtils.UserDataPath);
                 configManager.Init();
                 MainThreadDispatcher.Initialize();
 
