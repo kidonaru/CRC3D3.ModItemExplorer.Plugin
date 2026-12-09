@@ -224,8 +224,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 
                 SceneManager.sceneLoaded += OnChangedSceneLevel;
 
-                managerRegistry.RegisterManager(TempPresetManager.instance);
-                managerRegistry.RegisterManager(MaidPresetManager.instance);
                 managerRegistry.RegisterManager(ItemHistoryManager.instance);
                 managerRegistry.RegisterManager(ModItemManager.instance);
                 managerRegistry.RegisterManager(TextureManager.instance);

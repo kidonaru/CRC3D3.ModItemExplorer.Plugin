@@ -14,8 +14,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         Official,
         Mod,
         Equipped,
-        Preset,
-        TempPreset,
         Model,
         Anm,
         BgObject,
@@ -52,7 +50,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         protected static ModItemManager modItemManager => ModItemManager.instance;
         protected static ModelPlacerManager modelPlacerManager => ModelPlacerManager.instance;
         protected static TextureManager textureManager => TextureManager.instance;
-        protected static MaidPresetManager maidPresetManager => MaidPresetManager.instance;
         protected static Config config => ConfigManager.instance.config;
 
         public virtual bool IsMatch(Regex pattern)
@@ -491,98 +488,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             {
                 ModItemManager.NotifyTreeChanged();
             }
-        }
-    }
-
-    public class PresetItem : ModItemBase
-    {
-        private static readonly Dictionary<CharacterMgr.PresetType, Color> _presetTypeColor = new Dictionary<CharacterMgr.PresetType, Color>
-        {
-            { CharacterMgr.PresetType.Wear, new Color(0.2f, 0.4f, 0.7f) },
-            { CharacterMgr.PresetType.Body, new Color(0.5f, 0.3f, 0.5f) },
-            { CharacterMgr.PresetType.All, new Color(0.8f, 0.5f, 0.2f) },
-        };
-
-        private static Color GetPresetTypeColor(CharacterMgr.Preset preset)
-        {
-            var color = Color.gray;
-            if (preset != null)
-            {
-                color = _presetTypeColor.GetOrDefault(preset.ePreType, Color.gray);
-            }
-
-            color.a = config.tagBGAlpha;
-            return color;
-        }
-
-        public override string tag
-        {
-            get => preset != null ? MTEUtils.GetPresetTypeName(preset.ePreType) : "";
-        }
-
-        /// <summary>
-        /// 読み込み済みのときだけ種別名を返す。tag と違って読み込み要求もサムネ生成も起こさない。
-        /// 未読み込みなら null
-        /// </summary>
-        public string loadedTag
-        {
-            get
-            {
-                var loadedPreset = _preset ?? maidPresetManager.PeekLoadedPreset(fullPath)?.preset;
-                return loadedPreset != null ? MTEUtils.GetPresetTypeName(loadedPreset.ePreType) : null;
-            }
-        }
-
-        public override Color tagColor
-        {
-            get => GetPresetTypeColor(preset);
-        }
-
-        public override bool canFavorite
-        {
-            get => itemType == ModItemType.Preset;
-        }
-
-        private CharacterMgr.Preset _preset = null;
-        public CharacterMgr.Preset preset
-        {
-            get
-            {
-                if (_preset == null)
-                {
-                    var presetData = maidPresetManager.GetOrLoadPreset(fullPath);
-                    if (presetData != null)
-                    {
-                        _preset = presetData.preset;
-                        lastWriteAt = presetData.lastWriteAt;
-                    }
-                }
-                return _preset;
-            }
-            set => _preset = value;
-        }
-
-        public XmlDocument xmlMemory { get; set; }
-
-        public override Texture2D thum
-        {
-            get
-            {
-                if (_thum != null)
-                {
-                    return _thum;
-                }
-
-                var preset = this.preset;
-                if (preset != null)
-                {
-                    _thum = preset.texThum;
-                    return _thum;
-                }
-
-                return null;
-            }
-            set => _thum = value;
         }
     }
 

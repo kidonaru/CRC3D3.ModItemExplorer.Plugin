@@ -1,11 +1,11 @@
 # dotnet build の C# のエラーを、見つからない名前ごとにまとめたもの。tools/port/build-errors.ps1 が書く
-エラー: 473 件 (名前 160 個)
+エラー: 313 件 (名前 120 個)
 
-## MTEUtils のうちまだリンクしていない型とメンバー (231 件、名前 61 個)
-   34  CS0246  MenuInfo
+## MTEUtils のうちまだリンクしていない型とメンバー (174 件、名前 50 個)
+   32  CS0246  MenuInfo
          Manager/ModItemManager.cs: 21
          ModItemBase.cs: 7
-         ModItemWindow.cs: 6
+         ModItemWindow.cs: 4
    14  CS0246  AnimationLayerInfo
          Manager/ModItemManager.cs: 4
          MTEHack/AnimationLayerInfoField.cs: 7
@@ -13,18 +13,8 @@
    13  CS0103  InspectorHostClient
          ModelPlacement/ModelInspectorDrawer.cs: 7
          ModelPlacement/SelfModelPlacer.cs: 6
-   13  CS0103  MaidPartType
-         CustomPartsWindow.cs: 12
-         ModItemBase.cs: 1
    11  CS0103  GizmoToolClient
          ModelPlacement/SelfModelPlacer.cs: 11
-   10  CS0117  MTEUtils.ModDirPath
-         BgObject/BgObjectNeiLoader.cs: 1
-         Manager/ModItemManager.cs: 9
-    9  CS0246  MaidPartType
-         CustomPartsWindow.cs: 3
-         Manager/ModItemManager.cs: 3
-         ModItemBase.cs: 3
     8  CS0246  CustomFieldBase
          MTEHack/AnimationLayerInfoField.cs: 1
          MTEHack/ExPresetField.cs: 1
@@ -34,17 +24,14 @@
          MTEHack/OfficialObjectInfoField.cs: 1
          MTEHack/StudioModelManagerField.cs: 1
          MTEHack/StudioModelStatField.cs: 1
-    8  CS0117  MTEUtils.ShowDialog
-         CustomPartsWindow.cs: 2
-         HairLengthWindow.cs: 2
-         Manager/ModItemManager.cs: 3
-         ModelPlacement/SelfModelPlacer.cs: 1
+    8  CS0117  MTEUtils.ModDirPath
+         BgObject/BgObjectNeiLoader.cs: 1
+         Manager/ModItemManager.cs: 7
     7  CS0103  GizmoHostClient
          ModelPlacement/ModelGizmoManager.cs: 7
-    6  CS0246  PresetData
-         Manager/MaidPresetManager.cs: 6
-    5  CS0103  TextureUtils
-         ColorPaletteWindow.cs: 5
+    6  CS0246  MaidPartType
+         Manager/ModItemManager.cs: 3
+         ModItemBase.cs: 3
     4  CS0103  ModelSelectClient
          ModelPlacement/SelfModelPlacer.cs: 4
     4  CS0103  ModMenuLoader
@@ -53,10 +40,9 @@
     4  CS0117  MTEUtils.IsExistentFile
          Manager/ModItemManager.cs: 3
          ModelPlacement/SelfModelPlacer.cs: 1
-    4  CS1061  TBody.GetAnist
-         CustomPartsWindow.cs: 1
-         Manager/ModItemManager.cs: 2
-         MotionWindow.cs: 1
+    4  CS0117  MTEUtils.ShowDialog
+         Manager/ModItemManager.cs: 3
+         ModelPlacement/SelfModelPlacer.cs: 1
     3  CS1061  Dictionary<string, BgObjectInfo>.GetOrDefault
          Manager/ModItemManager.cs: 3
     3  CS0103  MaidPartUtils
@@ -71,44 +57,22 @@
          ModelPlacement/GizmoRenderHack.cs: 3
     3  CS0117  MTEUtils.ExecuteNextFrame
          ModItemWindow.cs: 3
-    3  CS0117  MTEUtils.GetPresetTypeName
-         ModItemBase.cs: 2
-         ModItemWindow.cs: 1
-    3  CS0117  MTEUtils.GetReadyMaidList
-         Manager/ModItemManager.cs: 1
-         ModelPlacement/ModelMaidAttachRowDrawer.cs: 1
-         ModItemWindow.cs: 1
-    2  CS1061  Animation.SeekTime
-         MotionWindow.cs: 2
     2  CS1061  Dictionary<string, List<MenuInfo>>.GetOrCreate
          Manager/ModItemManager.cs: 2
     2  CS1061  Dictionary<string, ModItemBase>.GetOrDefault
-         Manager/ModItemManager.cs: 2
-    2  CS1061  List<AnimationLayerInfo>.GetOrDefault
          Manager/ModItemManager.cs: 2
     2  CS1061  List<MenuInfo>.GetOrDefault
          Manager/ModItemManager.cs: 1
          ModItemBase.cs: 1
     2  CS1061  List<string>.GetOrDefault
          ModItemWindow.cs: 2
-    2  CS1061  Maid.IsNewFace
-         Manager/ModItemManager.cs: 2
     2  CS0103  ModelProviderClient
          ModelPlacement/SelfModelPlacer.cs: 2
-    2  CS0117  MTEUtils.GetNormalizedEulerAngles
-         CustomPartsData.cs: 2
-    2  CS0117  MTEUtils.PresetDirPath
-         Manager/ModItemManager.cs: 2
+    2  CS0117  MTEUtils.GetReadyMaidList
+         ModelPlacement/ModelMaidAttachRowDrawer.cs: 1
+         ModItemWindow.cs: 1
     2  CS0117  MTEUtils.ShowConfirmDialog
          ModItemWindow.cs: 2
-    2  CS0103  PresetLoader
-         COM3D2.ModItemExplorer.Plugin.cs: 1
-         Manager/MaidPresetManager.cs: 1
-    2  CS1061  TBody.CrossFadeLayer
-         Manager/ModItemManager.cs: 2
-    2  CS1061  TBody.StopAndDestroy
-         Manager/ModItemManager.cs: 1
-         MotionWindow.cs: 1
     2  CS0103  TextureLoader
          COM3D2.ModItemExplorer.Plugin.cs: 1
          Manager/TextureManager.cs: 1
@@ -116,10 +80,6 @@
          ModItemWindow.cs: 2
     1  CS0103  BinaryLoader
          COM3D2.ModItemExplorer.Plugin.cs: 1
-    1  CS1061  Dictionary<CharacterMgr.PresetType, Color>.GetOrDefault
-         ModItemBase.cs: 1
-    1  CS1061  Dictionary<Maid, List<TempPreset>>.GetOrCreate
-         Manager/TempPresetManager.cs: 1
     1  CS1061  Dictionary<MPN, Dictionary<string, ColorSetInfo>>.GetOrCreate
          Manager/ModItemManager.cs: 1
     1  CS1061  Dictionary<MPN, Dictionary<string, ColorSetInfo>>.GetOrDefault
@@ -136,59 +96,46 @@
          ModelOperationWindow.cs: 1
     1  CS0246  GizmoToolRowOption
          ModelOperationWindow.cs: 1
+    1  CS1061  List<AnimationLayerInfo>.GetOrDefault
+         Manager/ModItemManager.cs: 1
     1  CS1061  List<AnimationState>.GetOrDefault
          Manager/ModItemManager.cs: 1
-    1  CS1061  List<CustomPartsData>.GetOrDefault
-         CustomPartsWindow.cs: 1
     1  CS1061  List<DirItem>.GetOrDefault
          ModItemWindow.cs: 1
     1  CS1061  List<Texture2D>.GetOrDefault
          ModItemWindow.cs: 1
-    1  CS0103  MaidPartCategory
+    1  CS1061  Maid.IsNewFace
          Manager/ModItemManager.cs: 1
+    1  CS0103  MaidPartType
+         ModItemBase.cs: 1
     1  CS0117  MTEUtils.EnqueueAction
          ModItemBase.cs: 1
     1  CS0117  MTEUtils.ExecuteAfterMenuDataBaseReady
          Manager/ModItemManager.cs: 1
     1  CS0117  MTEUtils.ExecuteAfterProcProp
          Manager/ModItemManager.cs: 1
+    1  CS0117  MTEUtils.GetPresetTypeName
+         ModItemWindow.cs: 1
     1  CS0103  ParallelHelper
          Manager/ModItemManager.cs: 1
+    1  CS0103  PresetLoader
+         COM3D2.ModItemExplorer.Plugin.cs: 1
     1  CS1061  string.ToMaidPartType
          Manager/ModItemManager.cs: 1
-
-## それ以外 (242 件、名前 99 個)
-   17  CS0103  ColorPaletteManager
-         ColorPaletteWindow.cs: 17
-   17  CS0103  MaidParts
-         ColorPaletteWindow.cs: 16
+    1  CS1061  TBody.GetAnist
          Manager/ModItemManager.cs: 1
-   14  CS0246  CharacterMgr
-         Manager/MaidPresetManager.cs: 1
-         Manager/ManagerBase.cs: 1
-         Manager/TempPresetManager.cs: 3
-         ModItemBase.cs: 5
-         ModItemWindow.cs: 4
-   11  CS0103  GameUty
+
+## それ以外 (139 件、名前 70 個)
+   10  CS0103  GameUty
          BgObject/BgObjectAssetLoader.cs: 2
          BgObject/BgObjectNeiLoader.cs: 1
          BgObject/MyRoomObjectLoader.cs: 2
          HandItem/HandItemNeiLoader.cs: 2
-         Manager/ModItemManager.cs: 1
          ModelPlacement/ModelMenuScript.cs: 1
          ModelPlacement/ModelMeshLoader.cs: 1
          ModelPlacement/RuntimeAssetReload.cs: 1
-    8  CS1061  GameMain.CharacterMgr
-         CustomPartsWindow.cs: 2
-         HairLengthWindow.cs: 1
-         Manager/ManagerBase.cs: 1
-         ModelPlacement/ModelPlacementHistory.cs: 1
-         ModelPlacement/SelfModelPlacer.cs: 2
-         ModItemWindow.cs: 1
     8  CS0246  MyRoomCustom
          BgObject/MyRoomObjectLoader.cs: 8
-    7  CS0246  ColorPaletteManager
-         ColorPaletteWindow.cs: 7
     7  CS0103  defaultParentType
          MTEHack/AnimationLayerInfoField.cs: 1
          MTEHack/MaidCacheField.cs: 1
@@ -197,20 +144,17 @@
          MTEHack/OfficialObjectInfoField.cs: 1
          MTEHack/StudioModelManagerField.cs: 1
          MTEHack/StudioModelStatField.cs: 1
-    6  CS0103  CharacterMgr
-         Manager/TempPresetManager.cs: 1
-         ModItemBase.cs: 3
-         ModItemWindow.cs: 2
     6  CS0103  CsvCommonIdManager
          BgObject/MyRoomObjectLoader.cs: 2
          HandItem/HandItemNeiLoader.cs: 4
-    6  CS1061  GameMain.OvrMgr
-         CustomPartsWindow.cs: 6
-    5  CS0103  MaidStatus
-         ColorPaletteWindow.cs: 5
-    5  CS0103  UTY
-         Manager/ModItemManager.cs: 3
-         ModelPlacement/ModelMenuScript.cs: 2
+    5  CS0246  CharacterMgr
+         Manager/ManagerBase.cs: 1
+         ModItemWindow.cs: 4
+    5  CS1061  GameMain.CharacterMgr
+         Manager/ManagerBase.cs: 1
+         ModelPlacement/ModelPlacementHistory.cs: 1
+         ModelPlacement/SelfModelPlacer.cs: 2
+         ModItemWindow.cs: 1
     4  CS0246  CsvParser
          BgObject/BgObjectNeiLoader.cs: 1
          BgObject/MyRoomObjectLoader.cs: 1
@@ -219,14 +163,14 @@
          Manager/WindowManager.cs: 4
     4  CS0246  GizmoRender
          ModelPlacement/GizmoRenderHack.cs: 4
-    4  CS1061  Maid.GetAnimation
-         Manager/ModItemManager.cs: 3
-         MotionWindow.cs: 1
     4  CS0103  PhotoBGObjectData
          BgObject/OfficialBgObjectLoader.cs: 3
          ModelPlacement/SelfModelPlacer.cs: 1
     4  CS0103  UICamera
          Manager/WindowManager.cs: 4
+    4  CS0103  UTY
+         Manager/ModItemManager.cs: 2
+         ModelPlacement/ModelMenuScript.cs: 2
     3  CS1061  AnimationLayerInfoField.initialized
          MTEHack/AnimationLayerInfoField.cs: 2
          MTEHack/MaidManagerWrapper.cs: 1
@@ -237,8 +181,6 @@
          MTEHack/ExPresetWrapper.cs: 2
     3  CS1061  Maid.boMabataki
          Manager/ModItemManager.cs: 3
-    3  CS0246  MaidParts
-         ColorPaletteWindow.cs: 3
     3  CS0176  Member 'GameMain.MainCamera' cannot be accessed with an instance reference; qualify it with a type name instead
          Manager/WindowManager.cs: 2
          ModelPlacement/SelfModelPlacer.cs: 1
@@ -249,15 +191,8 @@
     2  CS1061  BaseStatus.fullNameJpStyle
          ModelPlacement/ModelMaidAttachRowDrawer.cs: 1
          ModItemWindow.cs: 1
-    2  CS0266  Cannot implicitly convert type 'ulong' to 'int'. An explicit conversion exists (are you missing a cast?)
-         Manager/MaidPropsSnapshot.cs: 2
     2  CS0246  ExPreset
          MTEHack/ExPresetField.cs: 2
-    2  CS0426  HairLengthCtrl
-         HairLengthData.cs: 2
-    2  CS0019  Operator '==' cannot be applied to operands of type 'PropBase.Type' and 'int'
-         Manager/MaidPropsSnapshot.cs: 1
-         Manager/ModItemManager.cs: 1
     2  CS0246  wf
          BgObject/MyRoomObjectLoader.cs: 1
          HandItem/HandItemNeiLoader.cs: 1
@@ -265,16 +200,12 @@
          MTEHack/AnimationLayerInfoField.cs: 1
     1  CS1503  Argument 1: cannot convert from 'COM3D2.ModItemExplorer.Plugin.ModItemExplorer' to 'UnityEngine.Object'
          COM3D2.ModItemExplorer.Plugin.cs: 1
-    1  CS1503  Argument 1: cannot convert from 'MPN' to 'string'
-         Manager/MaidPropsSnapshot.cs: 1
-    1  CS1503  Argument 3: cannot convert from 'int' to 'ulong'
-         Manager/MaidPropsSnapshot.cs: 1
     1  CS1061  BaseStatus.UpdateBodyParam
          Manager/ModItemManager.cs: 1
     1  CS1061  CameraMain.GetControl
          Manager/WindowManager.cs: 1
-    1  CS0428  Cannot convert method group 'Count' to non-delegate type 'int'. Did you intend to invoke the method?
-         HairLengthWindow.cs: 1
+    1  CS0103  CharacterMgr
+         ModItemWindow.cs: 1
     1  CS0234  COM3D2.MotionTimelineEditor.GearMenu
          COM3D2.ModItemExplorer.Plugin.cs: 1
     1  CS0579  Duplicate 'System.Reflection.AssemblyCompanyAttribute' attribute
@@ -301,8 +232,6 @@
          ModelPlacement/SelfModelPlacer.cs: 1
     1  CS1061  GameMain.MenuDataBase
          Manager/ModItemManager.cs: 1
-    1  CS1061  GameMain.ScriptMgr
-         Manager/ModItemManager.cs: 1
     1  CS1061  GameMain.SoundMgr
          Manager/ModItemManager.cs: 1
     1  CS1061  GameMain.SysDlg
@@ -313,16 +242,8 @@
          ModelPlacement/ModelMeshLoader.cs: 1
     1  CS0117  ImportCM.TryCreateTexture
          ModelPlacement/SelfModelPlacer.cs: 1
-    1  CS1061  Maid.GetLockHeadAndEye
-         CustomPartsWindow.cs: 1
-    1  CS1061  Maid.LockHeadAndEye
-         CustomPartsWindow.cs: 1
-    1  CS1061  Maid.SetAttachPointPos
-         CustomPartsData.cs: 1
-    1  CS1061  Maid.SetAutoTwistAll
+    1  CS1061  Maid.GetAnimation
          Manager/ModItemManager.cs: 1
-    1  CS1061  Maid.SetTBodySkinPos
-         CustomPartsData.cs: 1
     1  CS1061  Maid.ThumShotCamMove
          Manager/ModItemManager.cs: 1
     1  CS1061  MaidCacheField.Init
@@ -331,24 +252,18 @@
          MTEHack/MaidManagerWrapper.cs: 1
     1  CS1061  MaidProp.boDut
          ModelPlacement/RuntimeAssetReload.cs: 1
-    1  CS0246  MaidStatus
-         ColorPaletteWindow.cs: 1
     1  CS0176  Member 'GameMain.ThumCamera' cannot be accessed with an instance reference; qualify it with a type name instead
          Manager/ModItemManager.cs: 1
     1  CS1061  ModelHackManagerField.Init
          MTEHack/ModelHackManagerWrapper.cs: 1
     1  CS0103  MyRoomCustom
          BgObject/MyRoomObjectLoader.cs: 1
-    1  CS1501  No overload for method 'ResetAttachPoint' takes 2 arguments
-         CustomPartsData.cs: 1
     1  CS1061  OfficialObjectInfoField.Init
          MTEHack/ModelHackManagerWrapper.cs: 1
     1  CS0019  Operator '!=' cannot be applied to operands of type 'PropBase.Type' and 'int'
          ModelPlacement/RuntimeAssetReload.cs: 1
-    1  CS0019  Operator '<' cannot be applied to operands of type 'int' and 'method group'
-         HairLengthWindow.cs: 1
-    1  CS0019  Operator '==' cannot be applied to operands of type 'method group' and 'int'
-         HairLengthWindow.cs: 1
+    1  CS0019  Operator '==' cannot be applied to operands of type 'PropBase.Type' and 'int'
+         Manager/ModItemManager.cs: 1
     1  CS0019  Operator '>' cannot be applied to operands of type 'method group' and 'int'
          ModItemWindow.cs: 1
     1  CS0246  PhotoBGObjectData
@@ -375,21 +290,5 @@
          MTEHack/ModelHackManagerWrapper.cs: 1
     1  CS1061  StudioModelStatField.Init
          MTEHack/ModelHackManagerWrapper.cs: 1
-    1  CS1061  TAttachPoint.bw
-         CustomPartsData.cs: 1
-    1  CS1061  TBody.GetAttachPointWorld
-         CustomPartsData.cs: 1
-    1  CS1061  TBody.GetEnableAttachPointEdit
-         CustomPartsData.cs: 1
-    1  CS1061  TBody.GetHairLengthListFromMPN
-         HairLengthWindow.cs: 1
-    1  CS1061  TBody.SetAttachPointWorld
-         CustomPartsData.cs: 1
-    1  CS1061  TBody.SetEnableAttachPointEdit
-         CustomPartsData.cs: 1
-    1  CS1061  TBodySkin.EnablePartsPosEdit
-         CustomPartsData.cs: 1
-    1  CS0246  TMorph
-         CustomPartsData.cs: 1
     1  CS0234  UnityInjector.Attributes
          COM3D2.ModItemExplorer.Plugin.cs: 1

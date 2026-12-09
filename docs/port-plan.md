@@ -399,15 +399,15 @@
 
 ビルドは通らないままなので、各コミットの確かめ方は次の 2 つにする。
 
-- 外した型とメンバーの名前の一覧を作り、`src/` に参照が 0 件であることを `rg -w` で確かめる。
+- 外した型とメンバーの名前の一覧を作り、`src/` に参照が 0 件であることを `rg -w` で確かめる。後のコミットで外すメンバーのコメントに名前が残るのは数えない。
 - `tools/port/build-errors.ps1` でビルドのエラーを見つからない名前ごとにまとめる。前のコミットより増えていないこと、残りが 3 節の COM3D2 の API とまだリンクしていない MTEUtils の型だけであることを確かめる。
 
 csc は宣言 (型、フィールド、引数の型) にエラーがあると、メソッドの中身を調べずに止まる。`dotnet build` のエラーだけを数えると、宣言のエラーを消したコミットで中身のエラーが新しく出て、増えたように見える。そこで `build-errors.ps1` は `dotnet build` から csc の引数だけを取り、Roslyn で同じコンパイルを作って全部のエラーを出す (`tools/port/diagnostics/`)。
 
 | コミット | 中身 |
 |---|---|
-| `refactor: 着せ替えのファイルを外す` | 削除 (着せ替え) の 9 ファイル |
-| `refactor: 残すファイルから着せ替えの分岐を外す` | 1 節の編集のうち着せ替えの分 (`ModItemManager`、`ModItemWindow`、`ModItemBase`、`ItemTagFilter`、`ManagerBase`、`WindowManager`、`Config`、入口) |
+| `refactor: 着せ替えのファイルを外す` | 削除 (着せ替え) の 9 ファイルと、残すファイルのうちそれらの型を使うメンバー (メイドプリセット、一時記録、装備の Undo の控え、従属ウィンドウを呼ぶ適用処理、カラーセットの適用と描画、メイドの情報の行) と、消したメンバーを呼ぶ文。ファイルだけを消すと残すファイルからの参照が見つからない名前として増えるので、参照する側も同じコミットで外す |
+| `refactor: 残すファイルから着せ替えの分岐を外す` | 1 節の編集のうち、上で外していない着せ替えの分 (`ModItemManager`、`ModItemWindow`、`ModItemBase`、`ItemTagFilter`、`ManagerBase`、`WindowManager`、`Config`、入口) |
 | `refactor: ほかのプラグインとの連携を外す` | 削除 (他プラグイン連携) の 16 ファイル。`StudioModelStatWrapper` と `OfficialObjectInfoWrapper` を `ModelPlacement/` に移す。`SelfModelPlacer`、`ModelGizmoManager`、`ModelPlacerManager`、2 つのウィンドウ、入口の `*Client` の利用を外す。`HistoryClient` の呼び出しは残す (c の 6 で自前に替える) |
 | `refactor: 対象外の背景オブジェクト・MyRoom・ハンドアイテム・公式を外す` | 削除 (対象外) の 8 ファイルと、`ModItemManager`、`ModItemBase`、`SelfModelPlacer`、`ModelPlacerManager`、`ModItemWindow`、`PluginInfo`、`PluginUtils` の該当部分。公式は 7 節の 1 の答えに従う |
 

@@ -7,10 +7,6 @@ namespace COM3D2.ModItemExplorer.Plugin
     public class WindowManager : WindowManagerBase
     {
         public ModItemWindow modItemWindow = null;
-        public ColorPaletteWindow colorPaletteWindow = null;
-        public CustomPartsWindow customPartsWindow = null;
-        public HairLengthWindow hairLengthWindow = null;
-        public MotionWindow motionWindow = null;
         public ModelOperationWindow modelOperationWindow = null;
 
         private bool _isCameraControlDisabled = false;
@@ -57,18 +53,6 @@ namespace COM3D2.ModItemExplorer.Plugin
 
             modItemWindow = new ModItemWindow();
             AddWindow(modItemWindow);
-
-            colorPaletteWindow = new ColorPaletteWindow();
-            AddWindow(colorPaletteWindow);
-
-            customPartsWindow = new CustomPartsWindow();
-            AddWindow(customPartsWindow);
-
-            hairLengthWindow = new HairLengthWindow();
-            AddWindow(hairLengthWindow);
-
-            motionWindow = new MotionWindow();
-            AddWindow(motionWindow);
 
             modelOperationWindow = new ModelOperationWindow();
             AddWindow(modelOperationWindow);

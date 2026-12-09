@@ -60,8 +60,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         public static readonly string ModDirName = "Mod";
         public static readonly string EquippedDirName = "Equipped";
         public static readonly string ModelDirName = "Model";
-        public static readonly string PresetDirName = "Preset";
-        public static readonly string TempPresetDirName = "TempPreset";
         public static readonly string SearchDirName = "Search";
         public static readonly string FavoriteDirName = "Favorite";
         public static readonly string HistoryDirName = "History";
@@ -127,25 +125,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             children = new List<ITileViewContent>(16),
         };
 
-        public DirItem presetRootItem { get; private set; } = new DirItem
-        {
-            name = "Preset",
-            itemName = PresetDirName,
-            itemPath = PresetDirName,
-            canFavorite = false,
-            fullPath = Path.Combine(UTY.gameProjectPath, PresetDirName),
-            children = new List<ITileViewContent>(16),
-        };
-
-        public DirItem tempPresetRootItem { get; private set; } = new DirItem
-        {
-            name = "一時記録",
-            itemName = TempPresetDirName,
-            itemPath = TempPresetDirName,
-            canFavorite = false,
-            children = new List<ITileViewContent>(16),
-        };
-
         public TempDirItem searchRootItem { get; private set; } = new TempDirItem
         {
             name = "検索結果",
@@ -192,9 +171,7 @@ namespace COM3D2.ModItemExplorer.Plugin
             LoadOfficialHandItems,
             LoadModItems,
             LoadModBgObjectItems,
-            UpdateModPresetItems,
             UpdateModAnmItems,
-            UpdatePresetItems,
             CollectVariationMenu,
             CollectColorSetMenu,
         }
@@ -267,8 +244,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             rootItem.AddChild(modRootItem);
             rootItem.AddChild(equippedRootItem);
             rootItem.AddChild(modelRootItem);
-            rootItem.AddChild(presetRootItem);
-            rootItem.AddChild(tempPresetRootItem);
             rootItem.AddChild(searchRootItem);
             rootItem.AddChild(favoriteRootItem);
             rootItem.AddChild(historyRootItem);
@@ -368,15 +343,11 @@ namespace COM3D2.ModItemExplorer.Plugin
                         LoadModItems("*.menu");
                         LoadModItems("mod_*.mod");
                         LoadModBgObjectItems();
-                        UpdateModPresetItems();
                         UpdateModAnmItems();
                         ValidateItemChildren(modRootItem);
                         SortItemChildren(modRootItem);
 
                         SaveMenuCache();
-
-                        UpdatePresetItems();
-                        UpdateTempPresetItems();
 
                         CollectVariationMenu();
                         CollectColorSetMenu();
@@ -424,33 +395,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return null;
             }
             return _itemNameMap.GetOrDefault(name) as T;
-        }
-
-        public void ApplyItem(ModItemBase item)
-        {
-            if (item == null)
-            {
-                return;
-            }
-
-            var applied = false;
-            if (item is MenuItem menuItem)
-            {
-                applied = ApplyMenuItem(menuItem);
-            }
-            else if (item is PresetItem presetItem)
-            {
-                applied = ApplyPresetItem(presetItem);
-            }
-            else if (item is AnmItem anmItem)
-            {
-                applied = ApplyAnmItem(anmItem);
-            }
-
-            if (applied)
-            {
-                AddItemHistory(item);
-            }
         }
 
         /// <summary>選択履歴へ 1 件積み、一覧へ反映する</summary>
@@ -569,72 +513,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>アイテムを適用する。適用まで到達した場合のみ true を返す</summary>
-        public bool ApplyMenuItem(MenuItem item)
-        {
-            if (isReloadingEquipment) return false;
-            if (currentMaid == null || item == null)
-            {
-                return false;
-            }
-
-            if (item is HandMenuItem handItem)
-            {
-                return ApplyHandItem(handItem);
-            }
-
-            var menu = item.variationMenu;
-            if (menu == null)
-            {
-                MTEUtils.LogWarning("Menuが見つかりません。" + item.itemPath);
-                return false;
-            }
-
-            // 参照先ファイルが欠けているとゲーム側で例外が出るため、事前に弾く
-            var missingFileName = FindMissingFileName(menu);
-            if (missingFileName != null)
-            {
-                MTEUtils.LogWarning("参照先ファイルが見つかりません。" + missingFileName + " " + item.itemPath);
-                return false;
-            }
-
-            var beforeSnapshot = CapturePropsForHistory();
-
-            currentMaid.SetProp(menu.mpn, menu.fileName, menu.rid, false, false);
-
-            if (menu.mpn == MPN.eye_hi && currentMaid.IsNewFace())
-			{
-				currentMaid.SetProp(MPN.eye_hi_r, menu.fileName, menu.rid, false, false);
-			}
-
-            if (item.colorSet != null)
-            {
-                // 履歴はアイテム適用 1 件にまとめるため、色セット単体では登録しない
-                ApplyColorSetInternal(item.colorSet);
-            }
-
-            currentMaid.AllProcPropSeqStart();
-
-            if (menu.maidPartType.ToCategory() == MaidPartCategory.Set)
-            {
-                // セットは複数部位が書き換わるため、適用完了後に全体を更新する
-                UpdateEquippedItemsAfterProcProp();
-            }
-            else
-            {
-                UpdateEquippedItem(menu.maidPartType);
-            }
-
-            // カスタムパーツの表示
-            windowManager.customPartsWindow.Call(currentMaid, menu.maidPartType);
-
-            // 髪の長さの表示
-            windowManager.hairLengthWindow.Call(currentMaid, menu.mpn);
-
-            RegisterPropsHistory("アイテム適用: " + item.name, beforeSnapshot);
-            return true;
-        }
-
         /// <summary>
         /// ハンドアイテムをフォトモードと同じく一時装備で持たせる。
         /// 一時装備は操作履歴 (MaidPropsSnapshot は通常装備のみ控える) の対象外
@@ -659,44 +537,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             currentMaid.SetProp(info.mpn, info.menuFileName, 0, f_bTemp: true);
             currentMaid.AllProcPropSeqStart();
             return true;
-        }
-
-        /// <summary>
-        /// 履歴用に現在の装備を控える。履歴機能が無い環境では
-        /// 全 MPN 走査のコストを払う意味がないため何もしない
-        /// </summary>
-        private MaidPropsSnapshot CapturePropsForHistory()
-        {
-            return HistoryClient.isAvailable ? MaidPropsSnapshot.Capture(currentMaid) : null;
-        }
-
-        /// <summary>
-        /// 装備の変化を操作履歴へ 1 件登録する。変化が無ければ何もしない
-        /// </summary>
-        private void RegisterPropsHistory(string description, MaidPropsSnapshot before)
-        {
-            if (before == null)
-            {
-                return;
-            }
-
-            var after = MaidPropsSnapshot.Capture(currentMaid);
-            if (after == null || !after.HasDiffFrom(before))
-            {
-                return;
-            }
-
-            HistoryClient.Register(
-                description,
-                () => RestoreProps(before),
-                () => RestoreProps(after),
-                () => before.isAlive);
-        }
-
-        private void RestoreProps(MaidPropsSnapshot snapshot)
-        {
-            snapshot.Restore();
-            UpdateEquippedItemsAfterProcProp();
         }
 
         /// <summary>
@@ -749,242 +589,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
 
             return null;
-        }
-
-        public void ApplyColorSet(ColorSetInfo colorSet)
-        {
-            if (currentMaid == null || colorSet == null || colorSet.selectedMenu == null)
-            {
-                return;
-            }
-
-            var beforeSnapshot = CapturePropsForHistory();
-            var menuName = colorSet.selectedMenu.name;
-
-            ApplyColorSetInternal(colorSet);
-
-            RegisterPropsHistory("色変更: " + menuName, beforeSnapshot);
-        }
-
-        private void ApplyColorSetInternal(ColorSetInfo colorSet)
-        {
-            // ApplyMenuItem からは未検証の item.colorSet が渡るため、ここでも確認する
-            if (currentMaid == null || colorSet == null || colorSet.selectedMenu == null)
-            {
-                return;
-            }
-
-            var menu = colorSet.selectedMenu;
-            MTEUtils.LogDebug("[ModMenuItemManager] ApplyColorSet {0} {1}", colorSet.colorSetMPN, menu.fileName);
-            currentMaid.SetProp(colorSet.colorSetMPN, menu.fileName, menu.rid, false, false);
-            currentMaid.AllProcPropSeqStart();
-
-            // 色パレットの表示
-            {
-                var partsColorId = menu.partsColorId;
-                if (partsColorId != MaidParts.PARTS_COLOR.NONE)
-                {
-                    windowManager.colorPaletteWindow.Call(currentMaid, menu.partsColorId);
-                }
-                else
-                {
-                    windowManager.colorPaletteWindow.Close();
-                }
-            }
-        }
-
-        /// <summary>プリセットを適用する。適用まで到達した場合のみ true を返す</summary>
-        public bool ApplyPresetItem(PresetItem item)
-        {
-            if (currentMaid == null || item == null || item.preset == null)
-            {
-                return false;
-            }
-
-            var maid = currentMaid;
-            var beforeSnapshot = CapturePresetForHistory(maid);
-
-            Action apply;
-            if (item.itemPath.StartsWith(PresetDirName))
-            {
-                apply = () => maidPresetManager.ApplyPreset(maid, item.preset);
-            }
-            else
-            {
-                apply = () => maidPresetManager.ApplyPreset(maid, item.preset, item.fullPath, item.xmlMemory);
-            }
-            apply();
-
-            // プリセットは全部位が書き換わるため、適用完了後に全体を更新する
-            UpdateEquippedItemsAfterProcProp();
-
-            RegisterPresetHistory("プリセット適用: " + item.name, maid, beforeSnapshot, apply);
-            return true;
-        }
-
-        public void ApplyTempPreset(TempPreset tempPreset)
-        {
-            if (currentMaid == null || tempPreset == null || tempPreset.preset == null)
-            {
-                return;
-            }
-
-            var maid = currentMaid;
-            var beforeSnapshot = CapturePresetForHistory(maid);
-
-            Action apply = () => maidPresetManager.ApplyPreset(
-                maid, tempPreset.preset, xmlMemory: tempPreset.xmlMemory);
-            apply();
-
-            // プリセットは全部位が書き換わるため、適用完了後に全体を更新する
-            UpdateEquippedItemsAfterProcProp();
-
-            RegisterPresetHistory(
-                "一時記録の復元: " + tempPreset.preset.strFileName, maid, beforeSnapshot, apply);
-        }
-
-        /// <summary>
-        /// 履歴用にメイドの全状態を控える。プリセットの保存相当の重い処理なので、
-        /// 履歴機能が無い環境では実行しない
-        /// </summary>
-        private TempPreset CapturePresetForHistory(Maid maid)
-        {
-            return HistoryClient.isAvailable ? tempPresetManager.CaptureHistorySnapshot(maid) : null;
-        }
-
-        /// <summary>
-        /// プリセット適用を操作履歴へ 1 件登録する。
-        /// 装備以外（体型・顔・ExPreset）も書き換わるため、undo にはプリセット全体の控えを使う。
-        /// TempPreset 同士を比較する手段が無いため、同じプリセットの再適用でも 1 件積む
-        /// </summary>
-        private void RegisterPresetHistory(
-            string description, Maid maid, TempPreset before, Action redo)
-        {
-            if (before == null)
-            {
-                return;
-            }
-
-            HistoryClient.Register(
-                description,
-                () =>
-                {
-                    maidPresetManager.ApplyPreset(maid, before.preset, xmlMemory: before.xmlMemory);
-                    UpdateEquippedItemsAfterProcProp();
-                },
-                () =>
-                {
-                    redo();
-                    UpdateEquippedItemsAfterProcProp();
-                },
-                () => maid != null);
-        }
-
-        /// <summary>アニメーションを適用する。適用まで到達した場合のみ true を返す</summary>
-        public bool ApplyAnmItem(AnmItem item)
-        {
-            if (currentMaid == null || currentMaid.body0 == null || item == null)
-            {
-                return false;
-            }
-
-            var animation = currentMaid.GetAnimation();
-            if (animation == null)
-            {
-                return false;
-            }
-
-            // 再呼出直後などモーション未再生のメイドは anist が null や破棄済みの
-            // ことがあるため、その場合は「非再生」として扱い適用を続行する
-            var animationState = currentMaid.body0.GetAnist();
-            var anistName = "";
-            var isPlaying = false;
-            try
-            {
-                if (animationState != null)
-                {
-                    anistName = animationState.name;
-                    isPlaying = animationState.speed > 0f;
-                }
-            }
-            catch (Exception)
-            {
-                // 破棄済みの AnimationState はメンバーアクセスで例外になる
-            }
-
-            GameMain.Instance.ScriptMgr.StopMotionScript();
-
-            var layer = 0;
-            if (config.animationExtend)
-            {
-                layer = animationLayer;
-            }
-
-            var info = animationLayerInfos.GetOrDefault(layer);
-            if (info == null)
-            {
-                MTEUtils.LogWarning("レイヤー情報が見つかりません。layer=" + layer);
-                return false;
-            }
-
-            var anmTag = item.itemName.ToLower();
-            if (anistName == anmTag && layer > 0)
-            {
-                MTEUtils.LogWarning("デフォルトレイヤーで再生中のアニメはレイヤー変更できません。" + item.itemName);
-                return false;
-            }
-
-            currentMaid.body0.StopAndDestroy(item.itemName);
-
-            if (string.IsNullOrEmpty(item.fullPath))
-            {
-                animationState = currentMaid.body0.CrossFadeLayer(
-                    item.itemName,
-                    GameUty.FileSystem,
-                    layer,
-                    false,
-                    true,
-                    false,
-                    0f,
-                    info.weight);
-            }
-            else
-            {
-                byte[] anmData = new byte[0];
-                try
-                {
-                    using (FileStream fileStream = new FileStream(item.fullPath, FileMode.Open, FileAccess.Read))
-                    {
-                        anmData = new byte[fileStream.Length];
-                        fileStream.Read(anmData, 0, anmData.Length);
-                    }
-                }
-                catch
-                {
-                }
-
-                if (anmData.Length > 0)
-                {
-                    animationState = currentMaid.body0.CrossFadeLayer(anmTag, anmData, layer, false, true, false, 0f, info.weight);
-                    currentMaid.SetAutoTwistAll(true);
-                }
-            }
-
-            if (animationState == null)
-            {
-                MTEUtils.LogWarning("アニメーションのロードに失敗しました。" + item.itemName);
-                return false;
-            }
-
-            if (!isPlaying)
-            {
-                animationState.speed = 0f;
-                currentMaid.GetAnimation().Sample();
-            }
-
-            // モーションウィンドウの表示
-            windowManager.motionWindow.Call(currentMaid);
-            return true;
         }
 
         public void CreateModel(ModItemBase item, string pluginName)
@@ -1129,44 +733,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 }
                 RemoveItem(item);
                 return;
-            }
-
-            // ここから先は menu を前提にした削除経路
-            var menuItem = item as MenuItem;
-            if (menuItem?.menu == null)
-            {
-                return;
-            }
-
-            if (item.itemType == ModItemType.Equipped)
-            {
-                if (currentMaid != null)
-                {
-                    var beforeSnapshot = CapturePropsForHistory();
-
-                    currentMaid.DelProp(menuItem.menu.mpn);
-                    currentMaid.AllProcPropSeqStart();
-
-                    RemoveItem(item);
-
-                    RegisterPropsHistory("アイテム削除: " + item.name, beforeSnapshot);
-                }
-            }
-            else if (item.itemType == ModItemType.Official
-                || item.itemType == ModItemType.Mod)
-            {
-                if (currentMaid != null)
-                {
-                    var beforeSnapshot = CapturePropsForHistory();
-
-                    currentMaid.DelProp(menuItem.menu.mpn);
-                    currentMaid.AllProcPropSeqStart();
-
-                    // 脱いだ状態を反映するため、適用完了後に全体を更新する
-                    UpdateEquippedItemsAfterProcProp();
-
-                    RegisterPropsHistory("アイテム削除: " + item.name, beforeSnapshot);
-                }
             }
         }
 
@@ -1921,108 +1487,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 return MTEUtils.CombinePaths(ModDirName, partName, menu.fileName);
             }
             return MTEUtils.CombinePaths(ModDirName, filePath);
-        }
-
-        public void UpdatePresetItems(bool rebuild = false)
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] UpdatePresetItems");
-            loadState = LoadState.UpdatePresetItems;
-
-            if (rebuild)
-            {
-                RemoveItemChildren(presetRootItem);
-            }
-
-            string[] presetFilePaths = Directory.GetFiles(MTEUtils.PresetDirPath, "*.preset");
-
-            foreach (var presetFilePath in presetFilePaths)
-            {
-                try
-                {
-                    var itemPath = GetPresetItemPath(GetRelativePath(MTEUtils.PresetDirPath, presetFilePath));
-                    GetOrCreatePresetItem(itemPath, presetFilePath, ModItemType.Preset);
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
-
-            ValidateItemChildren(presetRootItem);
-            SortItemChildren(presetRootItem);
-        }
-
-        private static readonly Regex _presetDateRegex = new Regex(@"_(\d{14})", RegexOptions.Compiled);
-
-        private string GetPresetMaidName(string fileName)
-        {
-            var maidName = _presetDateRegex.Replace(fileName, "")
-                        .Replace("pre_", "")
-                        .Replace(".preset", "")
-                        .Trim();
-            return maidName;
-        }
-
-        private string GetPresetItemPath(string filePath)
-        {
-            var fileName = Path.GetFileName(filePath);
-            var maidName = GetPresetMaidName(fileName);
-            return MTEUtils.CombinePaths(PresetDirName, maidName, fileName);
-        }
-
-        public void UpdateTempPresetItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] UpdateTempPresetItems");
-
-            var maidList = MTEUtils.GetReadyMaidList();
-
-            foreach (var maid in maidList)
-            {
-                var tempPresets = tempPresetManager.GetTempPresets(maid);
-                var maidName = maid.status.fullNameJpStyle;
-                foreach (var tempPreset in tempPresets)
-                {
-                    try
-                    {
-                        if (tempPreset?.preset == null)
-                        {
-                            continue;
-                        }
-
-                        var itemPath = MTEUtils.CombinePaths(TempPresetDirName, maidName, tempPreset.preset.strFileName);
-                        GetOrCreatePresetItem(itemPath, tempPreset, ModItemType.TempPreset);
-                    }
-                    catch (Exception e)
-                    {
-                        MTEUtils.LogException(e);
-                    }
-                }
-            }
-
-            ValidateItemChildren(tempPresetRootItem);
-            SortItemChildren(tempPresetRootItem);
-        }
-
-        public void UpdateModPresetItems()
-        {
-            MTEUtils.LogDebug("[ModMenuItemManager] UpdateModPresetItems");
-            loadState = LoadState.UpdateModPresetItems;
-
-            string[] presetFilePaths = Directory.GetFiles(MTEUtils.ModDirPath, "*.preset", SearchOption.AllDirectories);
-
-            foreach (var presetFilePath in presetFilePaths)
-            {
-                try
-                {
-                    var relativePath = GetRelativePath(MTEUtils.ModDirPath, presetFilePath);
-                    var itemPath = MTEUtils.CombinePaths(ModDirName, relativePath);
-                    GetOrCreatePresetItem(itemPath, presetFilePath, ModItemType.Preset);
-                }
-                catch (Exception e)
-                {
-                    MTEUtils.LogException(e);
-                }
-            }
         }
 
         public void UpdateModAnmItems()
@@ -2994,100 +2458,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 itemType = ModItemType.Model,
                 info = info,
                 model = model,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
-        private PresetItem GetOrCreatePresetItem(
-            string itemPath,
-            string presetFilePath,
-            ModItemType itemType)
-        {
-            if (string.IsNullOrEmpty(presetFilePath))
-            {
-                return null;
-            }
-
-            var item = GetItemByPath<PresetItem>(itemPath);
-            if (item != null)
-            {
-                item.fullPath = presetFilePath;
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-            var maidName = GetPresetMaidName(Path.GetFileName(presetFilePath));
-
-            item = new PresetItem
-            {
-                name = maidName,
-                setumei = itemName,
-                itemName = itemName,
-                itemPath = itemPath,
-                fullPath = presetFilePath,
-                itemType = itemType,
-            };
-
-            parentItem.AddChild(item);
-            _itemPathMap[itemPath] = item;
-            _itemNameMap[itemName] = item;
-
-            return item;
-        }
-
-        private PresetItem GetOrCreatePresetItem(
-            string itemPath,
-            TempPreset tempPreset,
-            ModItemType itemType)
-        {
-            if (tempPreset == null || tempPreset.preset == null)
-            {
-                return null;
-            }
-
-            var item = GetItemByPath<PresetItem>(itemPath);
-            if (item != null)
-            {
-                item.preset = tempPreset.preset;
-                item.xmlMemory = tempPreset.xmlMemory;
-                item.lastWriteAt = tempPreset.lastWriteAt;
-                return item;
-            }
-
-            var parentPath = Path.GetDirectoryName(itemPath);
-            var parentItem = GetOrCreateDirItem(parentPath);
-            if (parentItem == null)
-            {
-                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
-                return null;
-            }
-
-            var itemName = Path.GetFileName(itemPath);
-            var maidName = GetPresetMaidName(Path.GetFileName(itemPath));
-
-            item = new PresetItem
-            {
-                name = maidName,
-                setumei = itemName,
-                itemName = itemName,
-                itemPath = itemPath,
-                preset = tempPreset.preset,
-                xmlMemory = tempPreset.xmlMemory,
-                lastWriteAt = tempPreset.lastWriteAt,
-                itemType = itemType,
             };
 
             parentItem.AddChild(item);

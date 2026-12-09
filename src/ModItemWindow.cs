@@ -46,7 +46,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         private static ModItemExplorer plugin => ModItemExplorer.instance;
         private static TextureManager textureManager => TextureManager.instance;
         private static ModItemManager modItemManager => ModItemManager.instance;
-        private static TempPresetManager maidTempPresetManager => TempPresetManager.instance;
         private static WindowManager windowManager => WindowManager.instance;
         private static ModelPlacerManager modelPlacerManager => ModelPlacerManager.instance;
         private static ConfigManager configManager => ConfigManager.instance;
@@ -102,10 +101,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 {
                     _variationView.scrollPosition = selectedMenuItem.scrollPosition;
                 }
-
-                windowManager.colorPaletteWindow.Close();
-                windowManager.customPartsWindow.Close();
-                //windowManager.motionWindow.Close();
             }
         }
 
@@ -437,21 +432,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 offset.x += VARIATION_WIDTH * scale;
             }
 
-            if (isColorSetVisible)
-            {
-                _colorSetWindowRect.width = COLOR_SET_WIDTH;
-                _colorSetWindowRect.height = windowRect.height / scale;
-                _colorSetWindowRect.position = offset;
-
-                _colorSetWindowRect = GUIScale.Window(COLOR_SET_WINDOW_ID, _colorSetWindowRect, DrawColorSetWindow, "", gsWin);
-                MTEUtils.ResetInputOnScroll(GUIScale.ToScreenRect(_colorSetWindowRect));
-
-                var diffPosition = _colorSetWindowRect.position - offset;
-                var rect = windowRect;
-                rect.position += diffPosition;
-                windowRect = rect;
-            }
-
             if (_mouseOverItem != null || _mouseOverMenu != null)
             {
                 if (Time.frameCount > _mouseOverFrameCount + 5)
@@ -483,10 +463,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             if (item == modItemManager.modelRootItem)
             {
                 modItemManager.UpdateModelItems();
-            }
-            if (item == modItemManager.tempPresetRootItem)
-            {
-                modItemManager.UpdateTempPresetItems();
             }
         }
 
@@ -695,13 +671,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             return maids.Count > 0 ? maids : new List<Maid> { null };
         }
 
-        private GUIComboBox<TempPreset> _tempPresetComboBox = new GUIComboBox<TempPreset>
-        {
-            getName = (tempPreset, _) => tempPreset == null ? "未選択" : tempPreset.preset.strFileName,
-            buttonSize = new Vector2(100, 20),
-            contentSize = new Vector2(100, 300),
-        };
-
         public enum MaskMode
         {
             None,
@@ -832,14 +801,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             GUI.DragWindow();
         }
 
-        private void DrawColorSetWindow(int id)
-        {
-            DrawColorSet();
-            ComboBoxPopupWindow.instance.ProcessFocus(
-                _colorSetView, this, () => _colorSetWindowRect);
-            GUI.DragWindow();
-        }
-
         private void DrawInfo()
         {
             var view = _infoView;
@@ -850,11 +811,7 @@ namespace COM3D2.ModItemExplorer.Plugin
             view.SetEnabled(!modItemManager.isLoading && !ComboBoxPopupWindow.instance.IsOpenFor(this));
 
             DrawMainInfo();
-            if (_contentMode == ContentMode.メイド)
-            {
-                DrawMaidInfo();
-            }
-            else if (_contentMode == ContentMode.モデル)
+            if (_contentMode == ContentMode.モデル)
             {
                 DrawModelInfo();
             }
@@ -882,113 +839,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             if (!modItemManager.isLoading)
             {
                 DrawCategoryComboBox(view);
-            }
-
-            view.EndLayout();
-        }
-
-        private void DrawMaidInfo()
-        {
-            var view = _infoView;
-
-            // メイド0人でも「なし」だけのコンボを出し、行のレイアウトを崩さない
-            _maidComboBox.items = GetMaidComboItems();
-
-            // 未選択（解除やメイド増減で選択位置が外れた場合）なら先頭へ寄せる
-            if (_maidComboBox.currentItem == null)
-            {
-                _maidComboBox.currentIndex = 0;
-            }
-
-            var maid = _maidComboBox.currentItem;
-            modItemManager.SetCurrentMaid(maid);
-
-            // メイド0人時はサムネなしの1行にまとめる
-            if (maid == null)
-            {
-                view.BeginHorizontal();
-                view.DrawLabel("メイド", 50, 20, style: GUIView.gsLabelRight);
-                _maidComboBox.DrawButton(view);
-                view.DrawLabel("メイドを呼び出してください", -1, 20, textColor: Color.yellow);
-                view.EndLayout();
-                return;
-            }
-
-            var startY = view.currentPos.y;
-
-            view.BeginHorizontal();
-
-            DrawSelectedMaidThumb(view, maid);
-
-            view.DrawLabel("メイド", 50, 20, style: GUIView.gsLabelRight);
-
-            _maidComboBox.DrawButton(view);
-
-            if (view.DrawButton("サムネ更新", 80, 20))
-            {
-                modItemManager.ThumShot(maid);
-            }
-
-            view.DrawLabel("マスク", 50, 20, style: GUIView.gsLabelRight);
-
-            _maskModeComboBox.DrawButton(view);
-            _maskModeComboBox.onSelected = (mask, _) =>
-            {
-                if (maid.body0 != null)
-                {
-                    maid.body0.SetMaskMode(mask);
-                }
-            };
-
-            view.DrawLabel("プリセット", 60, 20, style: GUIView.gsLabelRight);
-            _presetTypeComboBox.DrawButton(view);
-
-            var presetType = _presetTypeComboBox.currentItem;
-
-            if (view.DrawButton("セーブ", 60, 20))
-            {
-                characterMgr.PresetSave(maid, presetType);
-                modItemManager.UpdatePresetItems();
-            }
-
-            view.EndLayout();
-
-            // 2行目はサムネの右から始める
-            view.currentPos.y = startY + MAID_INFO_ROW_OFFSET;
-
-            view.BeginHorizontal();
-
-            view.currentPos.x = MAID_THUMB_SIZE + view.margin;
-
-            view.DrawLabel("一時記録", 60, 20, style: GUIView.gsLabelRight);
-
-            var tempPresets = maidTempPresetManager.GetTempPresets(maid);
-            if (tempPresets.Count == 0)
-            {
-                maidTempPresetManager.SavePresetCache(maid, CharacterMgr.PresetType.All);
-                modItemManager.UpdateTempPresetItems();
-                tempPresets = maidTempPresetManager.GetTempPresets(maid);
-            }
-
-            _tempPresetComboBox.items = tempPresets;
-            _tempPresetComboBox.DrawButton(view);
-
-            if (view.DrawButton("セーブ", 60, 20))
-            {
-                maidTempPresetManager.SavePresetCache(maid, presetType);
-                _tempPresetComboBox.currentIndex = 0;
-                modItemManager.UpdateTempPresetItems();
-            }
-
-            if (view.DrawButton("ロード", 60, 20))
-            {
-                modItemManager.ApplyTempPreset(_tempPresetComboBox.currentItem);
-            }
-
-            // 行を増やさないよう一時記録の行末に置く。結果はログと失敗時のダイアログで伝える
-            if (view.DrawButton("衣装再読込", 90, 20, modItemManager.CanReloadEquippedItem(selectedMenuItem)))
-            {
-                modItemManager.ReloadEquippedItem(selectedMenuItem);
             }
 
             view.EndLayout();
@@ -1447,9 +1297,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                 case ModItemManager.LoadState.LoadModItems:
                     view.DrawLabel("Loading Mod Items... " + modMenuLoadedIndex + "/" + modMenuTotalCount, -1, 20);
                     break;
-                case ModItemManager.LoadState.UpdateModPresetItems:
-                    view.DrawLabel("Updating Mod Preset Items...", -1, 20);
-                    break;
                 case ModItemManager.LoadState.UpdateModAnmItems:
                     view.DrawLabel("Updating Mod Anm Items...", -1, 20);
                     break;
@@ -1877,11 +1724,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                     }
                 }
 
-                if (_contentMode == ContentMode.メイド)
-                {
-                    modItemManager.ApplyItem(item);
-                }
-
                 // 「配置中」のアイテムはモデルの実体を指すため、
                 // 選択をモデル操作ウィンドウ・ギズモ側の選択と一致させる。
                 // 「配置中」はメイドモードからも開けるので、上の適用分岐とは排他にしない
@@ -2075,75 +1917,6 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        private void DrawColorSet()
-        {
-            var view = _colorSetView;
-            view.ResetLayout();
-            view.SetEnabled(!ComboBoxPopupWindow.instance.IsOpenFor(this));
-
-            view.padding = Vector2.zero;
-            view.margin = 0;
-
-            view.BeginScrollView();
-            {
-                var selectedMenuItem = this.selectedMenuItem;
-                if (modItemManager.isLoading || selectedMenuItem == null)
-                {
-                    view.EndScrollView();
-                    return;
-                }
-
-                if (selectedMenuItem.colorSet != null)
-                {
-                    var colorSet = selectedMenuItem.colorSet;
-                    var selectedMenu = colorSet.selectedMenu;
-                    foreach (var menu in colorSet.colorMenuList)
-                    {
-                        DrawColorSetMenu(colorSet, menu, selectedMenu);
-                    }
-                }
-            }
-            view.EndScrollView();
-        }
-
-        private void DrawColorSetMenu(ColorSetInfo colorSet, MenuInfo menu, MenuInfo selectedMenu)
-        {
-            var view = _colorSetView;
-
-            var selectedMenuItem = this.selectedMenuItem;
-            if (selectedMenuItem == null)
-            {
-                return;
-            }
-
-            var drawRect = view.GetDrawRect(COLOR_SET_WIDTH - 20, COLOR_SET_WIDTH - 20);
-
-            if (drawRect.position.y + drawRect.height < view.scrollPosition.y ||
-                drawRect.position.y > view.scrollPosition.y + view.scrollViewRect.height)
-            {
-                view.NextElement(drawRect);
-                return;
-            }
-
-            var thum = textureManager.GetTexture(menu.iconName, menu.iconData);
-            if (view.DrawTextureButton(thum, drawRect.width, drawRect.height, 10f, menu != selectedMenu))
-            {
-                colorSet.selectedMenu = menu;
-                modItemManager.ApplyColorSet(colorSet);
-            }
-
-            if (menu == selectedMenu)
-            {
-                view.DrawRectInternal(drawRect, GUIView.option.accentColor, 2);
-            }
-
-            if (drawRect.Contains(Event.current.mousePosition))
-            {
-                _mouseOverMenu = menu;
-                _mouseOverFrameCount = Time.frameCount;
-            }
-        }
-
         public void DrawFooter()
         {
             var view = _footerView;
@@ -2175,7 +1948,6 @@ namespace COM3D2.ModItemExplorer.Plugin
                     view.DrawLabel(text, -1, 20);
                 }
                 else if (_mouseOverItem.itemType == ModItemType.Dir ||
-                        _mouseOverItem.itemType == ModItemType.Preset ||
                         _mouseOverItem.itemType == ModItemType.Anm)
                 {
                     view.DrawLabel(_mouseOverItem.itemPath, -1, 20);

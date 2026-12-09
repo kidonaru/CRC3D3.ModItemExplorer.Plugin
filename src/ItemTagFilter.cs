@@ -47,21 +47,17 @@ namespace COM3D2.ModItemExplorer.Plugin
         private DirItem _builtSource = null;
         private string _builtTag = null;
         private int _builtTreeVersion = -1;
-        private int _builtPresetVersion = -1;
         private readonly List<ITileViewContent> _builtSourceChildren = new List<ITileViewContent>(1024);
 
         /// <summary>フォルダ -> 配下のタグ。フォルダを行き来するたびに配下を数え直さないよう覚えておく</summary>
         private readonly Dictionary<ITileViewContent, DescendantTags> _descendantTagsCache
             = new Dictionary<ITileViewContent, DescendantTags>();
         private int _cacheTreeVersion = -1;
-        private int _cachePresetVersion = -1;
 
         private readonly HashSet<string> _seenTags = new HashSet<string>();
 
         /// <summary>フォルダ配下のアイテムを集める作業用。毎回の割り当てを避けるため使い回す</summary>
         private readonly List<ITileViewContent> _workFiles = new List<ITileViewContent>(1024);
-
-        private static MaidPresetManager maidPresetManager => MaidPresetManager.instance;
 
         /// <summary>次の Refresh で必ず作り直させる</summary>
         public void Invalidate()
@@ -76,8 +72,7 @@ namespace COM3D2.ModItemExplorer.Plugin
         public void Refresh(DirItem source, List<string> tagOptions)
         {
             var treeVersion = ModItemManager.treeVersion;
-            var presetVersion = maidPresetManager.loadedVersion;
-            if (IsUpToDate(source, treeVersion, presetVersion))
+            if (IsUpToDate(source, treeVersion))
             {
                 return;
             }
@@ -85,18 +80,16 @@ namespace COM3D2.ModItemExplorer.Plugin
             _builtSource = source;
             _builtTag = _selectedTag;
             _builtTreeVersion = treeVersion;
-            _builtPresetVersion = presetVersion;
             _builtSourceChildren.Clear();
             if (source?.children != null)
             {
                 _builtSourceChildren.AddRange(source.children);
             }
 
-            if (_cacheTreeVersion != treeVersion || _cachePresetVersion != presetVersion)
+            if (_cacheTreeVersion != treeVersion)
             {
                 _descendantTagsCache.Clear();
                 _cacheTreeVersion = treeVersion;
-                _cachePresetVersion = presetVersion;
             }
 
             tagOptions.Clear();
@@ -143,12 +136,11 @@ namespace COM3D2.ModItemExplorer.Plugin
             }
         }
 
-        private bool IsUpToDate(DirItem source, int treeVersion, int presetVersion)
+        private bool IsUpToDate(DirItem source, int treeVersion)
         {
             if (source != _builtSource
                 || _builtTag != _selectedTag
-                || _builtTreeVersion != treeVersion
-                || _builtPresetVersion != presetVersion)
+                || _builtTreeVersion != treeVersion)
             {
                 return false;
             }
@@ -217,11 +209,6 @@ namespace COM3D2.ModItemExplorer.Plugin
         /// </summary>
         private static string PeekTag(ITileViewContent item)
         {
-            var presetItem = item as PresetItem;
-            if (presetItem != null)
-            {
-                return presetItem.loadedTag;
-            }
             return item.tag ?? "";
         }
     }
