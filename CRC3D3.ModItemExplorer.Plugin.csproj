@@ -44,7 +44,31 @@
     MTEUtils.cs と *Client.cs は CRC ではコンパイルできないため、src/MTEUtilsCrc の版を使う。
   -->
   <ItemGroup>
+    <Compile Include="MTEUtils\ColorExtensions.cs" Link="MTEUtils\ColorExtensions.cs" />
+    <Compile Include="MTEUtils\ColorPickerWindow.cs" Link="MTEUtils\ColorPickerWindow.cs" />
+    <Compile Include="MTEUtils\ComboBoxPopupWindow.cs" Link="MTEUtils\ComboBoxPopupWindow.cs" />
+    <Compile Include="MTEUtils\CurveData.cs" Link="MTEUtils\CurveData.cs" />
+    <Compile Include="MTEUtils\CurveEditorWindow.cs" Link="MTEUtils\CurveEditorWindow.cs" />
+    <Compile Include="MTEUtils\DialogPopupWindow.cs" Link="MTEUtils\DialogPopupWindow.cs" />
+    <Compile Include="MTEUtils\DockableWindowBase.cs" Link="MTEUtils\DockableWindowBase.cs" />
+    <Compile Include="MTEUtils\GUICache.cs" Link="MTEUtils\GUICache.cs" />
+    <Compile Include="MTEUtils\GUIComboBox.cs" Link="MTEUtils\GUIComboBox.cs" />
     <Compile Include="MTEUtils\GUIScale.cs" Link="MTEUtils\GUIScale.cs" />
+    <Compile Include="MTEUtils\GUITreeView.cs" Link="MTEUtils\GUITreeView.cs" />
+    <Compile Include="MTEUtils\GUIView.cs" Link="MTEUtils\GUIView.cs" />
+    <Compile Include="MTEUtils\IGUIWindow.cs" Link="MTEUtils\IGUIWindow.cs" />
+    <Compile Include="MTEUtils\IScreenScalableWindow.cs" Link="MTEUtils\IScreenScalableWindow.cs" />
+    <Compile Include="MTEUtils\ITabVisibleWindow.cs" Link="MTEUtils\ITabVisibleWindow.cs" />
+    <Compile Include="MTEUtils\KeyBind.cs" Link="MTEUtils\KeyBind.cs" />
+    <Compile Include="MTEUtils\ManagerRegistry.cs" Link="MTEUtils\ManagerRegistry.cs" />
+    <Compile Include="MTEUtils\ResizeCursor.cs" Link="MTEUtils\ResizeCursor.cs" />
+    <Compile Include="MTEUtils\TabBarDrawer.cs" Link="MTEUtils\TabBarDrawer.cs" />
+    <Compile Include="MTEUtils\TabBarLayout.cs" Link="MTEUtils\TabBarLayout.cs" />
+    <Compile Include="MTEUtils\TooltipDrawer.cs" Link="MTEUtils\TooltipDrawer.cs" />
+    <Compile Include="MTEUtils\TransformCache.cs" Link="MTEUtils\TransformCache.cs" />
+    <Compile Include="MTEUtils\TransformGizmo.cs" Link="MTEUtils\TransformGizmo.cs" />
+    <Compile Include="MTEUtils\WindowManagerBase.cs" Link="MTEUtils\WindowManagerBase.cs" />
+    <Compile Include="MTEUtils\WindowResizeController.cs" Link="MTEUtils\WindowResizeController.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -59,6 +83,11 @@
   <ItemGroup>
     <Reference Include="Assembly-CSharp" Publicize="true">
       <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- ウィンドウの上でゲーム UI の EventSystem を止めるのに要る -->
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <!-- CRC のアセットカタログ (GameResource) から公式テクスチャを借りるのに要る -->
