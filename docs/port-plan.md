@@ -281,6 +281,7 @@
 | NGUI の `UICamera.InputEnable` | `WindowManager.UpdateUIInput` | uGUI の `EventSystem.current.enabled` |
 | `GizmoRender.global_control_lock`、`GizmoRenderHack` | `WindowManager.UpdateGizmoLock` と掴みの抑止 | 削る (CRC に無い) |
 | (無い) フィールドのカーソルのロック | (無い) | `FieldCursorRule` でウィンドウの表示中だけ外す |
+| (無い) ギズモを掴んでいる間のカメラ | (無い) | CRC のカメラは左ドラッグで回るので、`WindowManager.UpdateInputBlock` は `ModelGizmoManager.isDragging` の間もカメラとゲーム UI を止める (試作と同じ) |
 | (無い) キー入力がゲームに届く | (無い) | `GameHotkeyGuard` で `CRC.InputManager` と `Scourt.Utility.InputUtility` の `GetKey*` を止める |
 | `Camera.OnPostRender` (`StandaloneDrawHook`) | `ModelGizmoManager` | `RenderPipelineManager.endCameraRendering` で `Camera.main` のときだけ描く (URP では `OnPostRender` が呼ばれない) |
 | `GameMain.Instance.CharacterMgr.GetMaid(guid)` | `GetAttachedMaid`、`FindAttachTargetMaid`、`ModelPlacementHistory` | `GameMain.CharacterManager.allCharaList` から `status.guid` で探す |

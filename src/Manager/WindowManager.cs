@@ -1,5 +1,8 @@
 using COM3D2.MotionTimelineEditor;
+using CrcMove;
+using CrcMove.Controller;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 namespace CRC3D3.ModItemExplorer.Plugin
@@ -10,8 +13,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public ModelOperationWindow modelOperationWindow = null;
 
         private bool _isCameraControlDisabled = false;
-        private bool _isUIInputDisabled = false;
-        private bool _isGizmoLocked = false;
+        private EventSystem _disabledEventSystem = null;
+        private CameraMain _cursorUnlockedCamera = null;
+        private bool _clickToRotateBeforeUnlock = false;
         private bool _isMouseOverWindow = false;
 
         /// <summary>
@@ -20,7 +24,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// </summary>
         public bool isMouseOverWindow => _isMouseOverWindow;
 
-        private bool _isMousePressInProgress = false;
         private bool _isCameraPressInProgress = false;
         private bool _isCameraDragFromOutside = false;
         private bool _focusInWindow = false;
@@ -30,7 +33,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>
         /// カーソル位置以外の理由（サムネ撮影中など）でゲーム UI 入力を止めたいときに立てる。
-        /// UICamera.InputEnable を直接書き換えると毎フレームの UpdateUIInput と取り合いになるため、必ずこのフラグ経由にすること
+        /// EventSystem.enabled を直接書き換えると毎フレームの UpdateUIInput と取り合いになるため、必ずこのフラグ経由にすること
         /// </summary>
         public bool isExternalUIInputBlocked { get; set; }
 
@@ -79,11 +82,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         protected override void OnAfterUpdate()
         {
             UpdateInputBlock();
-        }
-
-        public override void LateUpdate()
-        {
-            UpdateGizmoDragSuppress();
+            UpdateFieldCursor(modItemWindow.isShowWnd);
         }
 
         /// <summary>
@@ -116,14 +115,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateCameraDragFromOutside(isMouseOverWindow);
 
             // ウィンドウ外から始まったドラッグを逃がすのはカメラ操作だけ。
-            // UI 入力とギズモは誤操作防止を優先し、カーソルがウィンドウに乗った時点で従来どおり塞ぐ
-            UpdateCameraControl(isMouseOverWindow && !_isCameraDragFromOutside);
-            UpdateUIInput(isMouseOverWindow || isExternalUIInputBlocked);
-            // hotControl は OnGUI で初めて立つため、押下フレームだけロックが 1 フレーム遅れる
-            // （OnRenderObject は同フレームの OnGUI より前に走るのでそこで奪われてしまう）。
-            // ウィンドウ上での押下はその場でロックして穴を塞ぐ
-            UpdateGizmoLock(GUIUtility.hotControl != 0
-                || (isMouseOverWindow && Input.GetMouseButton(0)));
+            // UI 入力は誤操作防止を優先し、カーソルがウィンドウに乗った時点で従来どおり塞ぐ。
+            // CRC のカメラは左ドラッグで回るので、ギズモを掴んでいる間も止める
+            var isGizmoDragging = ModelGizmoManager.instance.isDragging;
+            UpdateCameraControl((isMouseOverWindow && !_isCameraDragFromOutside) || isGizmoDragging);
+            UpdateUIInput(isMouseOverWindow || isExternalUIInputBlocked || isGizmoDragging);
         }
 
         /// <summary>
@@ -177,7 +173,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void UpdateCameraControl(bool shouldBlock)
         {
-            var mainCamera = GameMain.Instance.MainCamera;
+            var mainCamera = GameMain.MainCamera;
             if (mainCamera == null)
             {
                 return;
@@ -187,99 +183,95 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 // 自分が無効化する前から無効なら他プラグイン等の管理下なので触らない（復帰時に誤って有効化しないため）。
                 // 無効化後に外部から有効へ戻された場合は毎フレーム無効化し直す
-                if (_isCameraControlDisabled || mainCamera.GetControl())
+                if (_isCameraControlDisabled || mainCamera.inputEnabled)
                 {
-                    mainCamera.SetControl(false);
+                    mainCamera.inputEnabled = false;
                     _isCameraControlDisabled = true;
                 }
             }
             else if (_isCameraControlDisabled)
             {
-                mainCamera.SetControl(true);
+                mainCamera.inputEnabled = true;
                 _isCameraControlDisabled = false;
             }
         }
 
         /// <summary>
-        /// ゲーム UI（NGUI）のイベント処理を止める。
-        /// UICamera.InputEnable はゲーム本体もフェード中の入力遮断に使う共有フラグなので、
+        /// ゲーム UI（uGUI）のイベント処理を止める。
+        /// EventSystem は止めると EventSystem.current から外れるので、止めたものを覚えて戻す。
         /// カメラ操作と同様に「自分が無効化したときだけ戻す」ガードを入れている
         /// </summary>
         private void UpdateUIInput(bool shouldBlock)
         {
             if (shouldBlock)
             {
-                if (_isUIInputDisabled || UICamera.InputEnable)
+                var eventSystem = _disabledEventSystem != null ? _disabledEventSystem : EventSystem.current;
+                if (eventSystem != null && (_disabledEventSystem != null || eventSystem.enabled))
                 {
-                    UICamera.InputEnable = false;
-                    _isUIInputDisabled = true;
+                    eventSystem.enabled = false;
+                    _disabledEventSystem = eventSystem;
                 }
             }
-            else if (_isUIInputDisabled)
+            else if (_disabledEventSystem != null)
             {
-                UICamera.InputEnable = true;
-                _isUIInputDisabled = false;
+                _disabledEventSystem.enabled = true;
+                _disabledEventSystem = null;
             }
         }
 
         /// <summary>
-        /// IMGUI が何らかのコントロールでマウスを掴んでいる間はギズモのハンドル選択を止める。
-        /// ただしこのロックだけでは軸線（X/Y/Z）のハンドル選択を防げない（詳細は UpdateGizmoDragSuppress 参照）。
-        /// カーソルがウィンドウ外へ出てもロックを維持する必要があるため、
-        /// カメラ操作・UI 入力と違い isMouseOverWindow では絞らない。
-        /// global_control_lock はゲーム本体も使う共有フラグなので、
-        /// 他と同様に「自分が立てたときだけ倒す」ガードを入れている
+        /// フィールドの移動中にゲームがロックして隠すカーソルを、ウィンドウの表示中だけ出す。
+        /// 外し方と掛け直し方は、ゲームの F1 キー（カーソルのロックの切り替え）と同じ
         /// </summary>
-        private void UpdateGizmoLock(bool shouldLock)
+        private void UpdateFieldCursor(bool isWindowShown)
         {
-            if (shouldLock)
+            var isUnlockedByPlugin = _cursorUnlockedCamera != null;
+            var action = FieldCursorRule.Decide(
+                isWindowShown, Cursor.lockState == CursorLockMode.Locked, IsFieldMoveMode(), isUnlockedByPlugin);
+
+            if (action == FieldCursorRule.Action.Unlock)
             {
-                if (_isGizmoLocked || !GizmoRender.global_control_lock)
+                var mainCamera = GameMain.MainCamera;
+                if (mainCamera == null)
                 {
-                    GizmoRender.global_control_lock = true;
-                    _isGizmoLocked = true;
+                    return;
                 }
+                if (mainCamera != _cursorUnlockedCamera)
+                {
+                    if (isUnlockedByPlugin)
+                    {
+                        _cursorUnlockedCamera.clickToRotate = _clickToRotateBeforeUnlock;
+                    }
+                    _clickToRotateBeforeUnlock = mainCamera.clickToRotate;
+                }
+                Cursor.lockState = CursorLockMode.None;
+                mainCamera.clickToRotate = true;
+                _cursorUnlockedCamera = mainCamera;
+                return;
             }
-            else if (_isGizmoLocked)
+
+            if (isWindowShown)
             {
-                GizmoRender.global_control_lock = false;
-                _isGizmoLocked = false;
+                return;
             }
+
+            if (action == FieldCursorRule.Action.Relock)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+            }
+            if (isUnlockedByPlugin)
+            {
+                _cursorUnlockedCamera.clickToRotate = _clickToRotateBeforeUnlock;
+            }
+            _cursorUnlockedCamera = null;
         }
 
-        /// <summary>
-        /// ウィンドウ上から始まった押下は、ボタンを離すまでギズモに渡さない。
-        /// GizmoRender は押下時に NGUI のヒット判定しか見ないので、IMGUI のウィンドウ上で押しても
-        /// ドラッグ扱いになり、そのままカーソルがハンドルへ重なった瞬間に操作を奪われてしまう。
-        /// 判定は押下フレームの _isMouseOverWindow だけで行い、以降はボタンを離すまで維持する。
-        /// GizmoRender.Update より後・OnRenderObject より前に走る必要があるため LateUpdate で処理する。
-        /// 自前のモデル用ギズモは GizmoRender を使わない（TransformGizmo で自前に掴み判定を絞る）ため、
-        /// ここが効くのはゲーム側や他プラグインのギズモに対してのみ
-        /// </summary>
-        private void UpdateGizmoDragSuppress()
+        private static bool IsFieldMoveMode()
         {
-            if (!GizmoRenderHack.isAvailable)
-            {
-                return;
-            }
-
-            if (!Input.GetMouseButton(0))
-            {
-                // GizmoRender.Update がボタン解放時に is_drag_ を戻すのでこちらは状態を捨てるだけでよい
-                _isMousePressInProgress = false;
-                return;
-            }
-
-            if (_isMousePressInProgress)
-            {
-                return;
-            }
-            _isMousePressInProgress = true;
-
-            if (_isMouseOverWindow)
-            {
-                GizmoRenderHack.isDrag = false;
-            }
+            var controller = PlayerMoveController.Instance;
+            return controller != null
+                && controller.playerInput != null
+                && controller.playerInput.currentMode == PlayerInput.Mode.Move;
         }
 
         private void RestoreInputBlock()
@@ -291,26 +283,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 _isCameraControlDisabled = false;
 
-                var mainCamera = GameMain.Instance.MainCamera;
+                var mainCamera = GameMain.MainCamera;
                 if (mainCamera != null)
                 {
-                    mainCamera.SetControl(true);
+                    mainCamera.inputEnabled = true;
                 }
             }
 
-            if (_isUIInputDisabled)
+            if (_disabledEventSystem != null)
             {
-                _isUIInputDisabled = false;
-                UICamera.InputEnable = true;
+                _disabledEventSystem.enabled = true;
+                _disabledEventSystem = null;
             }
 
-            if (_isGizmoLocked)
-            {
-                _isGizmoLocked = false;
-                GizmoRender.global_control_lock = false;
-            }
-
-            _isMousePressInProgress = false;
             _isCameraPressInProgress = false;
             _isCameraDragFromOutside = false;
         }
@@ -318,11 +303,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
         protected override void OnBeforeCloseWindows()
         {
             RestoreInputBlock();
+            UpdateFieldCursor(false);
         }
 
         public override void OnChangedSceneLevel(Scene scene, LoadSceneMode sceneMode)
         {
             RestoreInputBlock();
+            UpdateFieldCursor(false);
 
             base.OnChangedSceneLevel(scene, sceneMode);
         }

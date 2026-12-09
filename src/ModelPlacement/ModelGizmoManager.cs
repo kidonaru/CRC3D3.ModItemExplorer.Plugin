@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
@@ -30,8 +31,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private bool _targetSelectedOnly;
         private GameObject _selectedTarget;
 
-        // standalone 描画用にメインカメラへ付けるフック
-        private StandaloneDrawHook _drawHook;
+        // standalone 描画で RenderPipelineManager.endCameraRendering を購読しているか
+        private bool _isDrawHooked;
+
+        // 描画で例外が出たら、毎フレーム同じ例外を出さないよう以後は描かない
+        private bool _drawFailed;
 
         /// <summary>
         /// プラグインが有効か。ホスト経由の描画・掴みは Update とは独立に呼ばれるため、
@@ -291,46 +295,40 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void AttachDrawHook()
         {
-            var camera = Camera.main;
-            if (camera == null)
+            if (_isDrawHooked)
             {
                 return;
             }
-            if (_drawHook != null && _drawHook.gameObject == camera.gameObject)
-            {
-                return;
-            }
-            DetachDrawHook();
-            _drawHook = camera.gameObject.AddComponent<StandaloneDrawHook>();
-            _drawHook.onPostRender = DrawAll;
+            RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+            _isDrawHooked = true;
         }
 
         private void DetachDrawHook()
         {
-            if (_drawHook != null)
+            if (!_isDrawHooked)
             {
-                UnityEngine.Object.Destroy(_drawHook);
-                _drawHook = null;
+                return;
             }
+            RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+            _isDrawHooked = false;
         }
 
-        /// <summary>standalone 時にメインカメラへ付ける描画フック</summary>
-        private class StandaloneDrawHook : MonoBehaviour
+        /// <summary>URP では Camera.OnPostRender が呼ばれないので、メインカメラの描画の終わりに描く</summary>
+        private void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            public Action<Camera> onPostRender;
-            private Camera _camera;
-
-            private void Awake()
+            if (_drawFailed || camera != Camera.main)
             {
-                _camera = GetComponent<Camera>();
+                return;
             }
 
-            private void OnPostRender()
+            try
             {
-                if (onPostRender != null && _camera != null)
-                {
-                    onPostRender(_camera);
-                }
+                DrawAll(camera);
+            }
+            catch (Exception e)
+            {
+                _drawFailed = true;
+                MTEUtils.LogError("ギズモを描けなかったため、以後は描きません: {0}", e);
             }
         }
     }
