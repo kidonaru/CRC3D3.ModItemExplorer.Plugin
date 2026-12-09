@@ -118,8 +118,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 一度だけ作られるもの (IMGUI のスタイルのテクスチャ、ギズモのマテリアル、プラグインのルート) を先に作るため、
-        /// 配置を 1 つ置いて 4 つのタブを 1 度ずつ描いてから片付ける。そのあとウィンドウを閉じた状態でシーン全体の数を控え、ウィンドウを開いて StartLifecycle を lifecycleRounds 周回したあと、
+        /// 一度だけ作られるもの (IMGUI のスタイルのテクスチャ、初めて描いた状態の組み込みのスキンのテクスチャ、ギズモのマテリアル、
+        /// プラグインのルート) を先に作るため、見える配置と隠した配置を置いて 4 つのタブを 1 度ずつ描いてから片付ける。そのあとウィンドウを閉じた状態でシーン全体の数を控え、ウィンドウを開いて StartLifecycle を lifecycleRounds 周回したあと、
         /// UI の手順 (一覧から追加、ギズモのドラッグ、数値の入力、Undo と Redo、プリセットの保存と読込、全削除) を rounds 周回し、
         /// ウィンドウを閉じた次のフレームで Census とシーン全体の数を見る。結果は UiCycleReport で読む
         /// </summary>
@@ -143,9 +143,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             manager.Clear();
             run.phase = "warmup";
             Plugin.Instance.IsWindowShown = true;
-            var sample = manager.Add(MenuPathOf(LifecycleMenus[0]), null, SpawnPoint.Default(), Quaternion.identity, out _);
-            if (sample != null)
-                manager.Select(sample.Id);
+            var shown = manager.Add(MenuPathOf(LifecycleMenus[0]), null, SpawnPoint.Default(), Quaternion.identity, out _);
+            var hidden = manager.Add(MenuPathOf(LifecycleMenus[1]), null, SpawnPoint.Default(), Quaternion.identity, out _);
+            if (shown != null && hidden != null)
+            {
+                manager.SetVisible(hidden.Id, false);
+                manager.Select(shown.Id);
+            }
             foreach (ExplorerWindow.Tab tab in Enum.GetValues(typeof(ExplorerWindow.Tab)))
             {
                 window.SwitchTab(tab);
