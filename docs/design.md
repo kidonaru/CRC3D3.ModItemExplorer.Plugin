@@ -13,11 +13,11 @@ COM3D2 の Mod (`.menu`、`.model`、`.mate`、`.tex`) を CRC 3D 3 のシーン
 | Mod の読み込み先 | `<GameDir>\Mod` (無ければ作る) と、設定で足した追加パス (複数)。ディレクトリのシンボリックリンクとジャンクションはたどる |
 | 周辺機能 | キャラのボーンへのアタッチ、配置プリセットの保存と読込、Undo/Redo、手動の再読込 |
 | 対象外 | `.arc`、`.asset_bg`、MyRoom、Prefab、ホットリロード (自動監視)、衣装スロットへの装着 |
-| シーンの切り替え | `SceneManager.sceneLoaded` が `LoadSceneMode.Single` で来たら、配置を全部消して資源を解放する |
+| シーンの切り替え | `SceneManager.sceneLoaded` が `LoadSceneMode.Single` で来たら、配置を全部消して資源を解放し、履歴も消す |
 
 ## 層と依存の向き
 
-依存は上から下へだけ向く。`Formats` と `Catalog` の純粋な部分は UnityEngine の構造体 (`Vector3`、`Color`、`Matrix4x4`、`BoneWeight`、`Rect`、`TextureFormat`) だけを使い、`UnityEngine.Object` を作らない。この部分はテストプロジェクトから実機なしで動かせる。
+依存は上から下へだけ向く。`Formats`、`Catalog`、`Placement/State` の純粋な部分は UnityEngine の構造体 (`Vector3`、`Quaternion`、`Color`、`Matrix4x4`、`BoneWeight`、`Rect`、`TextureFormat`) だけを使い、`UnityEngine.Object` を作らない。この部分はテストプロジェクトから実機なしで動かせる。
 
 ```
 UI ── Placement ── Rendering ── Formats
@@ -161,46 +161,129 @@ public static class ModelLoader
 ```csharp
 public sealed class PlacedModel
 {
-    public int Id { get; }                  // プラグインが振る。Undo で作り直しても同じ値
+    public int Id { get; }                  // プラグインが振る。Undo やプリセットで作り直しても同じ値
     public string MenuFile { get; }         // ファイル名 (索引のキー)
-    public string DisplayName { get; set; }
-    public GameObject Wrapper { get; }      // プラグインのルートの子。中身 (ModelInstance.Root) の親
-    public ModelInstance Content { get; }
-    public AttachTarget Attach { get; }     // null ならワールドに置く
+    public string DisplayName { get; }
     public bool Visible { get; }
+    public Vector3 Position { get; }        // アタッチ中はボーン基準、それ以外はワールド
+    public Quaternion Rotation { get; }
+    public Vector3 Scale { get; }
+    public AttachTarget Attach { get; }     // null ならワールドに置く
+    public bool AttachTargetMissing { get; }   // アタッチ先が見つからず、最後の姿勢で止めている
+    public GameObject Wrapper { get; }      // プラグインのルートの子。中身 (ModelInstance.Root) の親
+    public ModelInstance Content { get; }   // 読み込めていなければ null
+    public string LoadError { get; }        // Content が null の理由
+    public PlacementState CaptureState();
 }
 
-public sealed class AttachTarget { public string CharacterGuid; public string BoneName; }
+public sealed class AttachTarget { public string CharacterGuid { get; } public string BoneName { get; } }
 
-public sealed class PlacementState   // プリセットと履歴に使う。XmlSerializer で書ける
+public sealed class PlacementState   // 配置の正の値。プリセットと履歴に使う。XmlSerializer で書ける
 {
     public int Id; public string MenuFile; public string DisplayName; public bool Visible;
-    public Vector3 Position; public Vector3 EulerAngles; public Vector3 Scale;  // アタッチ中はボーン基準、それ以外はワールド
-    public string AttachCharacterGuid; public string AttachBoneName;
-    public Vector3 WorldPosition; public Vector3 WorldEulerAngles;              // アタッチ先が見つからないときの置き場所
+    public Vector3 Position; public Quaternion Rotation; public Vector3 Scale;  // アタッチ中はボーン基準、それ以外はワールド
+    public string AttachCharacterGuid; public string AttachBoneName;          // どちらも null ならワールド
+    public Vector3 BonePosition; public Quaternion BoneRotation;              // アタッチ先のボーンの最後のワールド姿勢
 }
 ```
 
-- `PlacementManager` だけが配置の一覧を持ち、作る、消す、選ぶ、Transform を変える、アタッチする、外す、読み直すを行う。UI とギズモと履歴は `PlacementManager` を通してだけ状態を変える。
-- `Wrapper` は常にプラグインのルート GameObject の子にする。ゲームのボーンの子にはしない。キャラが消えたときに配置の GameObject が巻き添えで消え、Mesh などが残るのを防ぐため。
-- アタッチの追従は `LateUpdate` で行う。ボーン基準のオフセットを正とし、`Wrapper` のワールド姿勢はボーンの姿勢とオフセットから毎フレーム計算する。ギズモで動かしたら、その時点でオフセットを計算し直す。ボーンが見つからなくなったら、最後のワールド姿勢のまま止めて、UI に「アタッチ先なし」と出す。
-- キャラは `GameMain.CharacterManager.allCharaList` から `status.guid` で探す。ボーンは `body0.m_trBones` の子孫を名前で探し、見つけたものを覚えておく。
-- 選択中のモデルは、マテリアルの `_Color` を元の色と緑 (0.4, 1, 0.4) の間で 1.2 秒周期で往復させる。選択を外したら元の色へ戻す。
+- 正は各配置の `PlacementState` で、`Wrapper` の Transform は値を変えるたびと `LateUpdate` でそこから作る。Transform から読み戻して状態にはしない。Unity は `localRotation` に入れた四元数を正規化し直すので、読み戻すと最大 3 ULP ずれ、読み戻した値を入れ直してもまたずれることがある (実測は [runtime-report.md](experiments/runtime-report.md) の「配置の寿命」)。
+- 回転は四元数で持つ。オイラー角を経由すると 97% の値でビットが変わる (符号が反転した同じ回転を含む)。四元数の 4 つの float は XML を通してもビット単位で戻る。
+- `Wrapper` は常にプラグインのルート GameObject `CRC3D3.ModItemExplorer.Plugin` の子にし、ゲームのボーンの子にはしない。キャラが消えたときに配置の GameObject が巻き添えで消え、Mesh などが残るのを防ぐため。ルートは最初の配置で作って `DontDestroyOnLoad` にし、原点から動かさない (だから `Wrapper` のローカル値がワールドの値になる)。外から破棄されていたら次の配置で作り直す。
+    - ルートが CRC のシーンの切り替えで消えないことは実機で確かめた。セーブの読込とタイトルへの戻り (`GameSessionManager.ReturnToTitle`) のどちらでも、`DontDestroyOnLoad` の GameObject、BepInEx の管理 GameObject の子、`HideFlags.DontSave` の GameObject は残り、シーンの GameObject は消えた。CRC が BepInEx の管理 GameObject を壊すのは起動中 (ワークスペースの CLAUDE.md の記録) で、プラグインのルートを作るのはタイトルを抜けてからなので、いちばん単純な `DontDestroyOnLoad` にした。
+- 外から `Wrapper` か中身の GameObject が破棄されたら、`LateUpdate` で見つけて、その配置の Mesh と Material を破棄し、テクスチャを返して一覧から外す (警告を 1 行出す)。`ModelInstance.Dispose` は GameObject が無くても Mesh、Material、テクスチャを片付ける。
+- 選択は `SelectedId` と `SelectionChanged` だけを持つ。選択中のモデルを光らせるのは UI の側で、マテリアルの `_Color` を元の色と緑 (0.4, 1, 0.4) の間で 1.2 秒周期で往復させ、選択を外したら元の色へ戻す。
+
+### PlacementManager
+
+`Plugin.Placements` で引く。メインスレッドだけで使う。
+
+```csharp
+public sealed class PlacementManager : IDisposable
+{
+    public IReadOnlyList<PlacedModel> Placements { get; }   // Id の順
+    public int SelectedId { get; }                           // 0 は選択なし
+    public bool CanUndo { get; }
+    public bool CanRedo { get; }
+    public event Action Changed;            // 配置の増減、値、読み込みの結果、アタッチ先なし、履歴のどれかが変わった
+    public event Action SelectionChanged;
+
+    public PlacedModel Find(int id);
+    public PlacementState[] CaptureStates();
+    public PlacedModel Add(string menuFile, string displayName, Vector3 point, Quaternion rotation, out string error);
+    public bool Delete(int id);
+    public void DeleteAll();
+    public void Select(int id);
+    public bool SetPose(int id, Vector3 position, Quaternion rotation, Vector3 scale);       // 配置の基準 (ボーンかワールド) の値
+    public bool SetWorldPose(int id, Vector3 position, Quaternion rotation, Vector3 scale);  // ギズモ用。ワールドの値
+    public bool SetVisible(int id, bool visible);
+    public bool Attach(int id, AttachTarget target, out string error);   // null で外す
+    public bool Reload(int id, out string error);
+    public void ReplaceAll(IEnumerable<PlacementState> states, string label);   // プリセットの読込
+    public void BeginChange(string label);
+    public void CommitChange();
+    public bool Undo();
+    public bool Redo();
+    public void Clear();          // シーンの切り替えで呼ぶ。履歴も消す
+    public void LateUpdate();
+}
+```
+
+- `PlacementManager` だけが配置の一覧を持つ。UI、ギズモ、履歴は `PlacementManager` を通してだけ状態を変える。
+- `Add` は、読み込んだモデルのレンダラーの bounds の底面の中心が `point` に来るように根元を置く。`.menu` のメッシュは体の座標で作られていて (チョーカーは根元の 1.4 m 上にある)、根元を `point` に置くと見えない場所に出るため。読み込めなければ何も足さずに理由を返す。
+- `SetWorldPose` はギズモが `Wrapper` を動かしたあとに呼ぶ。アタッチ中は、`LateUpdate` で覚えたボーンの姿勢を基準にオフセットを計算し直す。
+- `Attach` は今のワールドの姿勢を保ってオフセットを計算する。外すときも今のワールドの姿勢を保つ。ボーンが見つからなければ何もせずに理由を返す。
+- 読み込めない `.menu` (Mod の一覧を読み込み中、ファイルが無い、壊れている) は、履歴とプリセットから作るときは状態だけを持つ空の配置にし、`LoadError` に理由を入れる。Mod の一覧が作り直されたら空の配置を読み直す。プリセットを読んで保存し直したときに、読めなかった配置が消えないようにするため。
+- `Reload` は先に今の中身を片付けてから `.menu` を読み直す。ほかの配置と共有していないテクスチャもファイルから読み直される。読み込めなければ中身を空にして理由を返す。状態と履歴は変えない。
+- `.menu` は索引のファイル名で引く (`ModFileIndex.Resolve(menuFile, null)`)。同じ名前の `.menu` が複数あれば、どの配置も並べた順で先のものになる。
+
+### アタッチ
+
+- 追従は `LateUpdate` で行う。ボーン基準のオフセット (`Position`、`Rotation`) を正とし、`Wrapper` のワールド姿勢はボーンの姿勢とオフセットから毎フレーム計算する。描画の直前に測った誤差は座標の float の刻み (7.6e-6 m) と同じ大きさで、`LateUpdate` のあとにボーンを動かす処理は無かった。
+- ボーンの位置と回転だけを受け継ぎ、拡縮は受け継がない。CRC のボーンは体型で軸ごとに違う倍率 (実機の頭のボーンの `lossyScale` で 0.93〜1.04) を持っていて、受け継ぐと小物が歪むため。だから `Scale` はアタッチ中もワールドの拡縮になる。
+- キャラは `GameMain.CharacterManager.allCharaList` から `status.guid` で探す。ボーンは `body0.m_trBones` の子孫を名前で深さ優先に探す。`TBody.GetBone` は体のボーン 345 本だけの辞書で、衣装のボーンを引けないので使わない。見つけたキャラとボーンを覚えておき、ボーンが破棄されるか、そのキャラの `status.guid` が変わったら探し直す。見つからない間は 1 秒ごとに探し直す。
+- ボーンが見つからない間は、最後に見たボーンの姿勢 (`BonePosition`、`BoneRotation`) を基準に置いたまま止め、`AttachTargetMissing` を立てる。`SetPose` もその姿勢を基準にする。最後の姿勢は状態に入るので、アタッチ先のいないシーンでプリセットを読んでも保存したときの場所に出る。
+
+### 追加の位置
+
+`SpawnPoint.Default()` は「追加」で置く既定の位置を返す。
+
+- ゲームのカメラが対象を回っている間 (`GameMain.MainCamera.cameraType == Target`) は、注視点 `targetPosition` を使う。三人称の肩越しでは主人公の頭の高さで肩の横にある。
+- 回っていない間 (`Free`) は `targetPosition` が原点 (0, 0, 0) のままで意味を持たない。CRC の一人称 (`CrcMove.FPSCamera`) がこれに当たる。このときは視線の 1.5 m 先 (`BackGround` 層の壁があればその 0.1 m 手前) を注視点にする。
+- 注視点の 0.3 m 上から下へ 2.8 m まで、ゲームが床の判定に使うのと同じく `BackGround` 層のトリガーでないコライダーを探し、当たればそこを返す。当たらなければ注視点を返す。範囲を区切るのは、床にコライダーの無い部屋 (6F の自室など) で下の階の壁まで 20 m 落ちるのを防ぐため。
 
 ### 履歴 (Undo/Redo)
 
 ```csharp
-public sealed class HistoryEntry { public string Label; public PlacementState[] Before; public PlacementState[] After; }
+public sealed class HistoryEntry
+{
+    public string Label { get; }
+    public IReadOnlyList<PlacementState> Before { get; }   // 変わった配置の操作前。足した配置は含まない
+    public IReadOnlyList<PlacementState> After { get; }    // 変わった配置の操作後。消した配置は含まない
+}
 ```
 
-- 1 回の操作で変わったモデルについて、前後の `PlacementState` を記録する。追加なら `Before` が null、削除なら `After` が null。
-- 適用は `HistoryReconciler.Plan(現在の状態, 目標の状態)` が作る作成、削除、更新の手順を `PlacementManager` が実行する。`Plan` は純粋な関数でテストする。
-- ギズモのドラッグと数値入力は、マウスを離した時点や入力が確定した時点で 1 件にまとめる。上限は 100 件で、古いものから捨てる。
+- `PlacementManager` の操作はどれも `BeginChange` と `CommitChange` で囲まれる。`BeginChange` で全配置の状態を控え、`CommitChange` で `HistoryReconciler.Diff` が変わった配置だけの `HistoryEntry` を作る。何も変わっていなければ積まない。入れ子にしてよく、いちばん外側の `CommitChange` で 1 件になる。ギズモのドラッグと数値入力は、UI がマウスを押した時点と離した時点 (入力の確定) をこの対で囲んで 1 件にまとめる。開いている間は `Undo` と `Redo` をしない。
+- 適用は、`HistoryReconciler.Plan(その履歴の Id の今の状態, Before か After)` が作る削除、作成、更新の手順を `PlacementManager` が行う。`.menu` が変わった Id は消して作り直す。比べるのはボーンの姿勢以外の値で、ボーンの姿勢は毎フレーム変わるので比べない。`Diff` と `Plan` は純粋な関数でテストする。
+- 上限は 100 件で、古いものから捨てる。新しい操作を積むと Redo の分は捨てる。
 
 ### プリセット
 
-- `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Presets\<名前>.xml` に `XmlSerializer` で書く。中身は版と `PlacementState` の配列。`.tmp` に書いてから置き換える。
-- 読込は今の配置を全部消して、保存した状態から作り直す。読込も 1 件の履歴にする。
+```csharp
+public sealed class PresetStore   // Plugin.Presets
+{
+    public IReadOnlyList<string> Names();
+    public string Save(string name, IEnumerable<PlacementState> states);       // 失敗したら理由
+    public PlacementState[] Load(string name, out string error);
+    public string Delete(string name);
+}
+```
+
+- `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Presets\<名前>.xml` に `XmlSerializer` で書く。根は `PlacementPreset` で、版 (`Version`、今は 1) と `PlacementState` の配列を持つ。`.tmp` に書いてから置き換える。`Quaternion.eulerAngles` は読み書きできるプロパティなので `XmlAttributeOverrides` で外し、x、y、z、w だけを書く。
+- `.menu` はファイル名 (索引のキー) で書き、絶対パスは書かない。
+- 名前はファイル名に使える文字だけで、前後の空白と末尾の `.` は使えない。
+- 読込では、版、Id が正で重複しないこと、`MenuFile` があること、位置と拡縮が有限であること、回転の長さが 1 に近いこと (二乗が 1 から 1e-3 以内) を確かめ、どれかが違えばファイル全体を読まずに理由を返す。アタッチ先のキャラとボーンの片方だけがあれば、ワールドに置いたものとして読む。
+- 読込は `ReplaceAll` で今の配置をすべて置き換え、1 件の履歴にする。同じ Id で同じ `.menu` の配置は読み直さずに値だけを更新する。
 
 ## Gizmo
 
@@ -224,4 +307,4 @@ MToonMaid と同じく、MTEUtils の `WindowManagerBase` と `GUIView` を使�
 
 1. バイナリ完全性: テストプロジェクトの `CorpusTests` が、環境変数 `MIE_CORPUS` に `;` 区切りで書いたフォルダーの全ファイルを `Formats` で解析する。未処理の例外が 0 件であること、失敗したファイルの集合が `docs/experiments/proto/corpus_scan.py` の失敗の集合と一致すること、`Unknown` の残りの件数を報告することを確かめる。生成した `Mesh` の妥当性 (頂点数、サブメッシュ数、三角形の添字が頂点数未満で 3 の倍数、ボーンウェイトの添字が bones の長さ未満で合計が 1 に近い、bindposes の数が bones と同じ) は、実機でプラグインのデバッグ用の静的メソッドを `eval_csharp` から呼んで確かめる。
 2. 描画健全性: 実機で不透明、半透明、カットアウト、アウトラインの代表 Mod を置き、プラグインのレンダラーに `Hidden/InternalErrorShader` が 0 件で、BepInEx のログにエラーが無いこと。
-3. 寿命: 置く、動かす、消す、プリセットの保存と復元を繰り返したあと、名前が `MIE:` で始まる `Mesh`、`Material`、`Texture2D`、`GameObject` が 0 件で、`TextureStore` の数が 0 であること。復元した Transform が保存時と一致すること。
+3. 寿命: 置く、動かす、消す、プリセットの保存と復元を繰り返したあと、名前が `MIE:` で始まる `Mesh`、`Material`、`Texture2D`、`GameObject` が 0 件で、`TextureStore` の数が 0 であること。復元した Transform が保存時と一致すること。実機で `RuntimeChecks.StartLifecycle` を回して確かめ、名前に頼らない突き合わせとしてシーン全体の `Material` と `Texture2D` の数が始める前に戻ることも見る。配置があるままシーンを切り替えたあとも 0 件であること。
