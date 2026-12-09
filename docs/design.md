@@ -95,12 +95,12 @@ public sealed class MenuItem          // 一覧の 1 行
 
 ### マテリアルの規則表
 
-`MaterialRules.For(string shaderName)` は次の `MaterialRecipe` を返す純粋な関数で、表で書く。
+`MaterialRules.For(string shaderName, Func<string, bool> hasShader)` は次の `MaterialRecipe` を返す純粋な関数で、表で書く。`hasShader` は CRC にそのシェーダーがあるかを答える。上の行から順に調べ、CRC の `ChangeURPMaterial` と同じく `Mosaic` を `Outline` より先に見る。
 
 | 元のシェーダー名に含まれる語 | 使うシェーダー | 設定 |
 |---|---|---|
+| `Mosaic` | `MyURP/MyURPMosaicShader` | 下の共通設定。ただし描画順はシェーダーの既定 |
 | `Outline` | `MyURP/MyURPOutlineShader` | 下の共通設定 |
-| `Mosaic` | `MyURP/MyURPMosaicShader` | 描画順はシェーダーの既定 |
 | `CM3D2` を含むその他 | `MyURP/MyURPShader` | 下の共通設定 |
 | `Unlit/` で始まり、CRC に同名がある | 元のシェーダーのまま | 描画順は `Transparent` を含めば 3000、それ以外 2000 |
 | それ以外 (`Standard`、`lil/*`、NPR など) | `MyURP/MyURPShader` | 共通設定に加えて警告を 1 回出す |
@@ -111,14 +111,14 @@ public sealed class MenuItem          // 一覧の 1 行
 - ブレンド: `Trans` を含めば `_SrcBlend=SrcAlpha`、`_DstBlend=OneMinusSrcAlpha`、`_ZWrite=0`。それ以外は `One`、`Zero`、`_ZWrite=1`。`_ALPHAPREMULTIPLY_ON` は無効。
 - 描画順: `Trans` を含めば 3000、`Cutout` を含めば 2450、それ以外 2000。`<マテリアル名>.pmat` が索引にあれば、その値で上書きする。`gp03_` の `ManualRenderQueue` があればそれを使う。
 - `.mate` のプロパティは、作ったマテリアルが `HasProperty` で持つものだけを書く。`_HiPow` は `Mathf.InverseLerp(0.001f, 50f, 値)` に変える。`_ZTest2` は CRC の変換と同じく `_ZTest` に写す。
-- テクスチャのラップモードは `Clamp`。
+- テクスチャのラップモードは `Clamp`。CRC から借りたテクスチャは共有のアセットなので変えない。
 
 ### テクスチャ
 
 ```csharp
 public sealed class TextureStore : IDisposable
 {
-    public TextureLease Acquire(string texName, string nearDirectory);   // 見つからなければ null。警告は 1 名につき 1 回
+    public TextureLease Acquire(ModFileIndex index, string texName, string nearDirectory);   // 見つからなければ null。警告は 1 名につき 1 回
     public void Release(TextureLease lease);
     public int LiveOwnedCount { get; }      // 自前で作って生きている Texture2D の数
     public int LiveBorrowedCount { get; }   // CRC から借りて返していない数
@@ -146,6 +146,8 @@ public static class ModelLoader
 {
     // .menu を読んで ModelInstance を作る。失敗したら作りかけのものを全部片付けて理由を返す
     public static LoadResult LoadFromMenu(string menuPath, ModFileIndex index, TextureStore textures);
+    // .menu を通さずに .model だけを組み立てる。実機の検証に使う
+    public static LoadResult LoadFromModel(string modelPath, ModFileIndex index, TextureStore textures);
 }
 ```
 
