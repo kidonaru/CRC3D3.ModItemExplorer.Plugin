@@ -13,7 +13,7 @@ using System.Reflection;
 // 内包しており、素の GearMenu だとそちらへ解決されてしまうため別名で参照する
 using MTEGearMenu = COM3D2.MotionTimelineEditor.GearMenu;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     public class GUIOption : GUIOptionBase
     {

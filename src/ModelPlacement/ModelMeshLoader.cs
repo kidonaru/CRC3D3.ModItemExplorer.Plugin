@@ -7,7 +7,7 @@ using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// ImportCM.LoadSkinMesh_R (COM3D2.5) を bodyskin/morph 非依存に移植したモデル単体ローダー。

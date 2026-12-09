@@ -91,7 +91,7 @@
     3  CS0176  Member 'GameMain.MainCamera' cannot be accessed with an instance reference; qualify it with a type name instead
          Manager/WindowManager.cs: 2
          ModelPlacement/SelfModelPlacer.cs: 1
-    1  CS1503  Argument 1: cannot convert from 'COM3D2.ModItemExplorer.Plugin.ModItemExplorer' to 'UnityEngine.Object'
+    1  CS1503  Argument 1: cannot convert from 'CRC3D3.ModItemExplorer.Plugin.ModItemExplorer' to 'UnityEngine.Object'
          COM3D2.ModItemExplorer.Plugin.cs: 1
     1  CS1061  BaseStatus.fullNameJpStyle
          ModelPlacement/ModelMaidAttachRowDrawer.cs: 1

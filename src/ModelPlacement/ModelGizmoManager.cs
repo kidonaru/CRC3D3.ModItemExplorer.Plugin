@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 配置モデルの TransformGizmo を一括管理する。

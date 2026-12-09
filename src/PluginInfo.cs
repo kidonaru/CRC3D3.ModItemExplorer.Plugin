@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     internal static class PluginInfo
     {

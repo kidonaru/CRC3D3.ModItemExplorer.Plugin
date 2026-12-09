@@ -1,7 +1,7 @@
 using COM3D2.MotionTimelineEditor;
 using UnityEngine.SceneManagement;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     public class ManagerBase : IManager
     {

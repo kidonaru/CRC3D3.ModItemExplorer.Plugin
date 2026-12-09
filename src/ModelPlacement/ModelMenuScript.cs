@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using COM3D2.MotionTimelineEditor;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// マテリアル変更コマンドの内容

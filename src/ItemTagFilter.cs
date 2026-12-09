@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 表示中の一覧をタグで絞り込む。フォルダは配下のアイテムのタグも選択肢にし、

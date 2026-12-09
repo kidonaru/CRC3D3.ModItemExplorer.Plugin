@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 自前配置モデルの操作を SceneEditor の操作履歴へ積む。

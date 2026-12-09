@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// モデル配置先の振り分けファサード。MTE(ModelHackManagerWrapper)連携と

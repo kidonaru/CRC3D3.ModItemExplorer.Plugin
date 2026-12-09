@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using COM3D2.MotionTimelineEditor;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// GizmoRender の private な内部状態へアクセスするためのリフレクション置き場。

@@ -5,7 +5,7 @@ using System.Xml.Serialization;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     public enum KeyBindType
     {

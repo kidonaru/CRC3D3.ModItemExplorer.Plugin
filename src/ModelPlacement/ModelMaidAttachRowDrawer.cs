@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 親メイドの選択行 (メイド + 部位)。操作ウィンドウと Inspector で共用する。

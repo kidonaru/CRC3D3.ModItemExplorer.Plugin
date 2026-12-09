@@ -1,7 +1,7 @@
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 配置モデルの位置・回転・拡縮の 3 行。モデル操作ウィンドウと

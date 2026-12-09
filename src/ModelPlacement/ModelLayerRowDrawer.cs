@@ -2,7 +2,7 @@ using System;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>レイヤー切替行の設定。状態は持たず、取得・変更はデリゲートで注入する</summary>
     public struct ModelLayerRowOption

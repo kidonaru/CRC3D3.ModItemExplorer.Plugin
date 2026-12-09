@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>既存MODの再読み込み前に、同じ導入先へ追加されたファイルを検索対象へ反映する。</summary>
     internal static class RuntimeAssetReload

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// アタッチ先モデルの選択行 (なし / 他の配置モデル)。操作ウィンドウと Inspector で共用する。

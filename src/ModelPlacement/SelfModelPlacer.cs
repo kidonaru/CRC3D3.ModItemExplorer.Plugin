@@ -6,7 +6,7 @@ using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// MotionTimelineEditor に頼らず、プラグイン単体で .menu アイテムをシーンに配置する。

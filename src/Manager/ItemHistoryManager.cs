@@ -5,7 +5,7 @@ using System.Xml.Serialization;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>選択履歴の保存フォーマット。件数が多くなるため設定XMLとは別ファイルに置く</summary>
     [XmlRoot("ItemHistory")]

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace COM3D2.ModItemExplorer.Plugin
+namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 配置モデルの生成種別。SceneEditor 側 StudioModelType の enum 名と同じ文字列を使う
