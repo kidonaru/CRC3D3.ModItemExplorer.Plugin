@@ -210,11 +210,11 @@ namespace COM3D2.MotionTimelineEditor
             return null;
         }
 
-        /// <summary>「姓 名」。片方だけならそれ、どちらも無ければ guid の先頭 8 文字</summary>
+        /// <summary>「姓 名」。片方だけか姓と名が同じならその 1 つ、どちらも無ければ guid の先頭 8 文字</summary>
         public static string GetMaidName(Maid maid)
         {
             var status = maid.status;
-            if (!string.IsNullOrEmpty(status.lastName) && !string.IsNullOrEmpty(status.firstName))
+            if (!string.IsNullOrEmpty(status.lastName) && !string.IsNullOrEmpty(status.firstName) && status.lastName != status.firstName)
             {
                 return status.lastName + " " + status.firstName;
             }
