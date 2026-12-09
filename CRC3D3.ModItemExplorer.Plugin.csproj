@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      CRC 3D 3 のインストール先。開発者ごとに異なるため既定値は持たない。
+      GAME_DIR 環境変数か -p:GameDir="D:\CRC 3D 3" で指定する。
+    -->
+    <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
+    <ManagedDir>$(GameDir)\CRC 3D 3_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <Target Name="ValidateGameDir" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(GameDir)' == ''"
+           Text="GameDir が未設定です。GAME_DIR 環境変数を設定するか、dotnet build -p:GameDir=&lt;インストール先&gt; を指定してください。" />
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')"
+           Text="GameDir が CRC 3D 3 のインストール先ではありません: $(GameDir)" />
+    <Error Condition="!Exists('MTEUtils\GUIView.cs')"
+           Text="サブモジュール MTEUtils がありません。git submodule update --init を実行してください。" />
+  </Target>
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>CRC3D3.ModItemExplorer.Plugin</AssemblyName>
+    <Product>CRC3D3.ModItemExplorer.Plugin</Product>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>CRC3D3.ModItemExplorer.Plugin</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- ゲーム DLL を参照する際の mscorlib / System.Net.Http のバージョン警告を抑制（実機ではゲーム同梱の DLL が使われる） -->
+    <NoWarn>$(NoWarn);CS1701;CS1702;MSB3277</NoWarn>
+    <RestoreAdditionalProjectSources>
+      https://api.nuget.org/v3/index.json;
+      https://nuget.bepinex.dev/v3/index.json
+    </RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+  </ItemGroup>
+
+  <!--
+    MTEUtils（サブモジュール）から、要るファイルだけをリンクする。
+    COM3D2 のゲーム API に依存するファイルが混ざっているので glob にしない。依存が増えたら CS0246 の型のファイルを足す。
+    MTEUtils.cs と *Client.cs は CRC ではコンパイルできないため、src/MTEUtilsCrc の版を使う。
+  -->
+  <ItemGroup>
+    <Compile Include="MTEUtils\GUIScale.cs" Link="MTEUtils\GUIScale.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Core" Version="5.*" />
+    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.62" IncludeAssets="compile" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- ゲーム本体の DLL（再配布不可なので Private=false） -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" Publicize="true">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- CRC のアセットカタログ (GameResource) から公式テクスチャを借りるのに要る -->
+    <Reference Include="WfSystem.FileSystem">
+      <HintPath>$(ManagedDir)\WfSystem.FileSystem.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    ゲーム起動中は plugins 配下の DLL がロックされるので、配備は明示したときだけ行う。
+    -p:DeployDir で配備先を変えられる。
+  -->
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(Deploy)' == 'true'">
+    <PropertyGroup>
+      <DefaultDeployDir>$(GameDir)\BepInEx\plugins\$(AssemblyName)</DefaultDeployDir>
+      <DeployDir Condition="'$(DeployDir)' == ''">$(DefaultDeployDir)</DeployDir>
+    </PropertyGroup>
+    <Error Condition="'$(DeployDir)' == '$(DefaultDeployDir)' And !Exists('$(GameDir)\BepInEx\plugins')"
+           Text="GameDir に BepInEx\plugins がありません: $(GameDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+    <Message Importance="high" Text="配備完了: $(DeployDir)" />
+  </Target>
+
+</Project>

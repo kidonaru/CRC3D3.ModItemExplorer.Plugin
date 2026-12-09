@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
+    <ManagedDir>$(GameDir)\CRC 3D 3_Data\Managed</ManagedDir>
+  </PropertyGroup>
+  <Target Name="ValidateGameDir" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(ManagedDir)\UnityEngine.CoreModule.dll')"
+           Text="GameDir が CRC 3D 3 のインストール先ではありません: '$(GameDir)'。GAME_DIR 環境変数か dotnet test -p:GameDir を指定してください。" />
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <!-- UnityEngine.Object を作らない層だけを取り込む。層ごとの glob なので、ファイルを足してもこの一覧は変えない -->
+  <ItemGroup>
+    <Compile Include="../../src/Formats/**/*.cs" Link="Linked/Formats/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/Files/**/*.cs" Link="Linked/Files/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/Catalog/**/*.cs" Link="Linked/Catalog/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
