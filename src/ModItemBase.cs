@@ -13,6 +13,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         Dir,
         Mod,
         Model,
+        BgObject,
     }
 
     public abstract class ModItemBase : TileViewContentBase
@@ -209,6 +210,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public override bool isSelected => modelPlacerManager.IsSelected(model);
 
         public override string name { get; set; }
+
+        public override bool canDelete => true;
+        public override bool canFavorite => false;
+    }
+
+    /// <summary>配置中の公式の小道具 1 体。表示は元の BgObjectItem と同じ扱いにする</summary>
+    public class ModelBgObjectItem : BgObjectItem, IModelItem
+    {
+        public StudioModelStatWrapper model { get; set; }
+
+        public override bool isSelected => modelPlacerManager.IsSelected(model);
 
         public override bool canDelete => true;
         public override bool canFavorite => false;

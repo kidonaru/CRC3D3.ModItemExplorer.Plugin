@@ -134,7 +134,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
         private bool canCreateSelectedModel
-            => selectedItem is MenuItem;
+            => selectedItem is MenuItem || selectedItem is BgObjectItem;
 
         public bool isModelMode => _contentMode == ContentMode.モデル;
 
@@ -1618,6 +1618,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (_mouseOverItem is MenuItem menuItem)
                 {
                     var text = $"{menuItem.name} {menuItem.setumei}".Replace("\n", " ");
+                    view.DrawLabel(text, -1, 20);
+                }
+                else if (_mouseOverItem is BgObjectItem bgObjectItem)
+                {
+                    var text = $"{bgObjectItem.name} [{bgObjectItem.tag}]";
                     view.DrawLabel(text, -1, 20);
                 }
                 else if (_mouseOverItem.itemType == ModItemType.Dir)

@@ -15,6 +15,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     public class ModItemManager : ManagerBase
     {
+        public static readonly string OfficialDirName = "Official";
         public static readonly string ModDirName = "Mod";
         public static readonly string ModDirPath = Path.Combine(BepInEx.Paths.GameRootPath, ModDirName);
         public static readonly string ModelDirName = "Model";
@@ -40,6 +41,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             name = "Root",
             itemName = "",
             itemPath = "",
+            canFavorite = false,
+            children = new List<ITileViewContent>(16),
+        };
+
+        public DirItem officialRootItem { get; private set; } = new DirItem
+        {
+            name = "公式",
+            itemName = OfficialDirName,
+            itemPath = OfficialDirName,
             canFavorite = false,
             children = new List<ITileViewContent>(16),
         };
@@ -100,6 +110,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public enum LoadState
         {
             None,
+            LoadOfficialBgObjectItems,
             LoadModItems,
             CollectVariationMenu,
         }
@@ -124,6 +135,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity);
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
 
+        /// <summary>公式の小道具の配置名 (officialAssetName) -> 情報。配置中アイテムの表示名に使う</summary>
+        private Dictionary<string, BgObjectInfo> _officialBgObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>公式の小道具を置く Official 直下のフォルダー名</summary>
+        public static readonly string OfficialBgObjectDirName = "背景オブジェクト";
+
         public static Config config => ConfigManager.instance.config;
 
         private ModItemManager()
@@ -132,6 +149,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public override void Init()
         {
+            rootItem.AddChild(officialRootItem);
             rootItem.AddChild(modRootItem);
             rootItem.AddChild(modelRootItem);
             rootItem.AddChild(searchRootItem);
@@ -180,6 +198,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _variationMenuPathMap.Clear();
             _variationMenuMap.Clear();
 
+            OfficialBgObjectLoader.PrepareOnMainThread();
+
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
@@ -200,6 +220,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         LoadMenuCache();
                     }
+
+                    LoadOfficialBgObjectItems();
+                    ValidateItemChildren(officialRootItem);
+                    SortItemChildren(officialRootItem);
 
                     LoadModItems(".menu");
                     ValidateItemChildren(modRootItem);
@@ -287,7 +311,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var created = false;
-            if (item is MenuItem menuItem)
+            if (item is BgObjectItem bgObjectItem)
+            {
+                created = CreateBgObjectModel(bgObjectItem);
+            }
+            else if (item is MenuItem menuItem)
             {
                 created = CreateMenuModel(menuItem);
             }
@@ -295,6 +323,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (created)
             {
                 AddItemHistory(item);
+            }
+        }
+
+        private bool CreateBgObjectModel(BgObjectItem item)
+        {
+            if (item.info == null)
+            {
+                MTEUtils.LogWarning("背景オブジェクトの情報がありません。" + item.itemPath);
+                return false;
+            }
+
+            try
+            {
+                if (modelPlacerManager.CreateOfficialBgObject(item.info.officialAssetName, 0, true) == null)
+                {
+                    return false;
+                }
+
+                UpdateModelItems();
+                return true;
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogException(e);
+                return false;
             }
         }
 
@@ -474,6 +527,51 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
+        private void LoadOfficialBgObjectItems()
+        {
+            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialBgObjectItems");
+            loadState = LoadState.LoadOfficialBgObjectItems;
+
+            _officialBgObjectInfoMap = RegisterOfficialBgObjectItems(
+                OfficialBgObjectDirName, OfficialBgObjectLoader.LoadAll());
+        }
+
+        /// <summary>
+        /// Official/&lt;dirName&gt;/&lt;カテゴリ&gt;/ に登録し、配置名 -> 情報 の辞書を返す。
+        /// 配置中一覧の描画 (メインスレッド) が毎フレーム引くため、呼び出し側は辞書を参照ごと差し替える
+        /// </summary>
+        private Dictionary<string, BgObjectInfo> RegisterOfficialBgObjectItems(
+            string dirName, List<BgObjectInfo> infoList)
+        {
+            var infoMap = new Dictionary<string, BgObjectInfo>(infoList.Count, StringComparer.OrdinalIgnoreCase);
+            var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var info in infoList)
+            {
+                try
+                {
+                    infoMap[info.officialAssetName] = info;
+
+                    var itemPath = MTEUtils.CombinePaths(OfficialDirName, dirName, info.category, info.name);
+                    if (!usedPaths.Add(itemPath))
+                    {
+                        itemPath = MTEUtils.CombinePaths(
+                            OfficialDirName, dirName, info.category,
+                            info.name + "_" + info.officialAssetName);
+                        usedPaths.Add(itemPath);
+                    }
+
+                    GetOrCreateBgObjectItem(itemPath, info);
+                }
+                catch (Exception e)
+                {
+                    MTEUtils.LogException(e);
+                }
+            }
+
+            return infoMap;
+        }
+
         private bool IsVisibleMenu(MenuInfo menu)
         {
             if (menu.isHidden || menu.isMan)
@@ -622,6 +720,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _menuMap.GetOrDefault(menuFileName);
         }
 
+        /// <summary>一覧から消えている場合は null</summary>
+        public BgObjectInfo GetBgObjectInfo(string fileName)
+        {
+            if (!IsBgObjectModelFileName(fileName))
+            {
+                return null;
+            }
+            return _officialBgObjectInfoMap.GetOrDefault(fileName);
+        }
+
+        private static bool IsBgObjectModelFileName(string fileName)
+        {
+            return SelfModelPlacer.ResolvePlacementType(fileName) == ModelPlacementType.Prefab;
+        }
+
         public string GetModelBaseName(StudioModelStatWrapper model)
         {
             var fileName = model?.infoWrapper?.fileName;
@@ -630,6 +743,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (!string.IsNullOrEmpty(menuName))
             {
                 return menuName;
+            }
+
+            var bgObjectName = GetBgObjectInfo(fileName)?.name;
+            if (!string.IsNullOrEmpty(bgObjectName))
+            {
+                return bgObjectName;
             }
 
             return null;
@@ -663,6 +782,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     return thum;
                 }
+            }
+
+            if (IsBgObjectModelFileName(fileName))
+            {
+                return PluginInfo.BgObjectIconTexture;
             }
 
             return null;
@@ -1032,6 +1156,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var itemPath = MTEUtils.CombinePaths(ModelDirName, itemName);
                 var fileName = model.infoWrapper?.fileName;
 
+                if (IsBgObjectModelFileName(fileName))
+                {
+                    GetOrCreateModelBgObjectItem(itemPath, fileName, model);
+                    return;
+                }
+
                 var menu = GetMenu(fileName);
                 if (menu == null)
                 {
@@ -1208,6 +1338,90 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 itemType = itemType,
                 itemName = itemName,
                 itemPath = itemPath,
+            };
+
+            parentItem.AddChild(item);
+            _itemPathMap[itemPath] = item;
+            _itemNameMap[itemName] = item;
+
+            return item;
+        }
+
+        private ModelBgObjectItem GetOrCreateModelBgObjectItem(
+            string itemPath,
+            string fileName,
+            StudioModelStatWrapper model)
+        {
+            var info = GetBgObjectInfo(fileName);
+            var name = GetModelDisplayName(model);
+
+            var item = GetItemByPath<ModelBgObjectItem>(itemPath);
+            if (item != null)
+            {
+                item.info = info;
+                item.model = model;
+                SetItemName(item, name);
+                return item;
+            }
+
+            var parentPath = Path.GetDirectoryName(itemPath);
+            var parentItem = GetOrCreateDirItem(parentPath);
+            if (parentItem == null)
+            {
+                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
+                return null;
+            }
+
+            var itemName = Path.GetFileName(itemPath);
+
+            item = new ModelBgObjectItem
+            {
+                name = name,
+                itemName = itemName,
+                itemPath = itemPath,
+                itemType = ModItemType.Model,
+                info = info,
+                model = model,
+            };
+
+            parentItem.AddChild(item);
+            _itemPathMap[itemPath] = item;
+            _itemNameMap[itemName] = item;
+
+            return item;
+        }
+
+        private BgObjectItem GetOrCreateBgObjectItem(string itemPath, BgObjectInfo info)
+        {
+            if (string.IsNullOrEmpty(itemPath) || info == null)
+            {
+                return null;
+            }
+
+            var item = GetItemByPath<BgObjectItem>(itemPath);
+            if (item != null)
+            {
+                item.info = info;
+                return item;
+            }
+
+            var parentPath = Path.GetDirectoryName(itemPath);
+            var parentItem = GetOrCreateDirItem(parentPath);
+            if (parentItem == null)
+            {
+                MTEUtils.LogWarning("親ディレクトリが見つかりません。" + parentPath);
+                return null;
+            }
+
+            var itemName = Path.GetFileName(itemPath);
+
+            item = new BgObjectItem
+            {
+                name = info.name,
+                itemName = itemName,
+                itemPath = itemPath,
+                itemType = ModItemType.BgObject,
+                info = info,
             };
 
             parentItem.AddChild(item);

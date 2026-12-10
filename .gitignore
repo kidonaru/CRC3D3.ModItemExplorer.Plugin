@@ -5,3 +5,6 @@ obj/
 output/
 *.user
 .vs/
+
+# アイコン生成用。assets/icons/generate.js の依存
+assets/icons/node_modules/
