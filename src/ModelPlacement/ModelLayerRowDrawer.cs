@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>レイヤー切替行の設定。状態は持たず、取得・変更はデリゲートで注入する</summary>
     public struct ModelLayerRowOption
     {
         /// <summary>行頭のラベル。null なら「レイヤー」</summary>
@@ -18,10 +17,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public Action<ModelLayerType> setLayerType;
     }
 
-    /// <summary>
-    /// 配置モデルのレイヤー (Default/Charactor) の切替行。
-    /// モデル操作ウィンドウ・SceneEditor Inspector への委譲描画・設定タブで共通に使う
-    /// </summary>
     public static class ModelLayerRowDrawer
     {
         private static readonly ModelLayerType[] Types =
@@ -29,7 +24,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static readonly string[] Names = { "Default", "Charactor" };
 
-        /// <summary>切替ボタンの幅。最長の「Charactor」が収まる幅にする</summary>
         public static readonly float ButtonWidth = 80f;
 
         public static void Draw(GUIView view, ModelLayerRowOption option)
@@ -46,7 +40,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     var layerType = Types[i];
                     view.DrawToggle(Names[i], current == layerType, ButtonWidth, height,
-                        // 選択中の項目を再度押しても解除しない (表示対象行と同じ規約)
                         on => { if (on) option.setLayerType(layerType); });
                 }
             }

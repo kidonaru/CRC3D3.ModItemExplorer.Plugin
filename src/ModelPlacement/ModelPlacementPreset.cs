@@ -2,14 +2,11 @@
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 自前配置モデル1体分の保存データ。Transform は復元時にラッパー GameObject へ適用する
-    /// </summary>
     public class ModelPlacementPresetItem
     {
         public string fileName;
 
-        /// <summary>.menu のフルパス。要素の無い旧 XML は null として読み、fileName で Mod フォルダーから探す</summary>
+        /// <summary>.menu のフルパス。null なら fileName で Mod フォルダーから探す</summary>
         public string filePath;
 
         public int group;
@@ -19,10 +16,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public float rotX, rotY, rotZ;
         public float sclX = 1f, sclY = 1f, sclZ = 1f;
 
-        /// <summary>
-        /// アタッチ先メイドの guid。null/空 は未アタッチ。
-        /// スロット番号はシーンをまたぐと変わるため、SceneEditor のシーンプリセット本体に合わせて guid で持つ
-        /// </summary>
+        /// <summary>アタッチ先メイドの guid。null か空なら未アタッチ</summary>
         public string attachMaidGuid = null;
 
         /// <summary>アタッチ先ボーン名。null/空 は未アタッチ</summary>
@@ -34,33 +28,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// </summary>
         public string attachModelName = null;
 
-        /// <summary>
-        /// モデルを載せるレイヤー番号。要素の無い旧 XML は -1 (未指定) として読み、
-        /// 設定の既定レイヤーのまま復元する
-        /// </summary>
+        /// <summary>UnspecifiedLayer なら設定の既定レイヤーで復元する</summary>
         public int layer = UnspecifiedLayer;
 
-        /// <summary>layer が保存されていないことを表す値</summary>
         public const int UnspecifiedLayer = -1;
     }
 
-    /// <summary>
-    /// 自前配置モデルの配置内容一式。XmlSerializer でそのまま永続化する
-    /// </summary>
+    /// <summary>XmlSerializer でそのまま保存する</summary>
     public class ModelPlacementPreset
     {
-        /// <summary>
-        /// 現行フォーマットのバージョン。
-        /// version 2: アタッチ先の識別子がスロット番号から guid になった
-        /// version 3: モデルごとのレイヤーを保存するようになった
-        /// version 4: アタッチ先にモデルを指定できるようになった
-        /// </summary>
         public const int CurrentVersion = 4;
 
-        /// <summary>アタッチ先が guid になった version。これ未満は復元できない</summary>
+        /// <summary>これ未満の version はアタッチ先を復元できない</summary>
         public const int AttachGuidVersion = 2;
 
-        /// <summary>フォーマットの互換判定用。旧形式の読み込み時に警告を出すために使う</summary>
         public int version = CurrentVersion;
         public List<ModelPlacementPresetItem> items = new List<ModelPlacementPresetItem>();
     }

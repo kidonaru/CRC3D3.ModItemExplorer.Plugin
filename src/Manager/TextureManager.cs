@@ -33,13 +33,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
 
-            // テクスチャ生成済みの場合はキャッシュから取得
             if (_textureCache.TryGetValue(fileName, out var texture))
             {
                 return texture;
             }
 
-            // テクスチャデータがある場合はテクスチャ生成
             if (textureData != null && textureData.Length > 0)
             {
                 texture = new Texture2D(1, 1);
@@ -52,7 +50,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             TexData textureFile = null;
             bool fileLoaded = false;
 
-            // テクスチャファイルがロード済みか確認
             lock (_textureFileCache)
             {
                 if (_textureFileCache.TryGetValue(fileName, out textureFile))
@@ -62,7 +59,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
             }
 
-            // テクスチャファイルがロード済みの場合はテクスチャ生成
             if (fileLoaded)
             {
                 if (textureFile != null)
@@ -78,7 +74,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return texture;
             }
 
-            // テクスチャファイルがロードされていない場合はロードリクエスト
             lock (_requestTextureFileNameSet)
             {
                 _requestTextureFileNameSet.Add(fileName);

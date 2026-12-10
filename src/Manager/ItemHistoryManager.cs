@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>選択履歴の保存フォーマット。件数が多くなるため設定XMLとは別ファイルに置く</summary>
     [XmlRoot("ItemHistory")]
     public class ItemHistory
     {
@@ -22,10 +21,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public List<string> itemPaths = new List<string>();
     }
 
-    /// <summary>
-    /// 適用したアイテムの選択履歴を保持する。
-    /// undo/redo の操作履歴（HistoryClient）とは無関係で、こちらは一覧表示用の記録
-    /// </summary>
     public class ItemHistoryManager : ManagerBase
     {
         private ItemHistory _history = new ItemHistory();
@@ -154,7 +149,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     serializer.Serialize(stream, _history);
                 }
 
-                // 書き込み途中で落ちても既存の履歴を壊さないよう、書き上げてから差し替える
                 if (File.Exists(path))
                 {
                     File.Delete(path);

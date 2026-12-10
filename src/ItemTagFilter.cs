@@ -3,10 +3,7 @@ using COM3D2.MotionTimelineEditor;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 表示中の一覧をタグで絞り込む。フォルダは配下のアイテムのタグも選択肢にし、
-    /// 絞り込み中は該当するアイテム (またはタグ未確定のアイテム) を配下に含むものだけ残す
-    /// </summary>
+    /// <summary>表示中の一覧をタグで絞り込む。フォルダは配下のアイテムのタグも選択肢にし、絞り込み中は該当するアイテムを配下に含むものだけ残す</summary>
     public class ItemTagFilter
     {
         /// <summary>絞り込まない (「すべて」) ことを表すタグ</summary>
@@ -27,36 +24,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public TempDirItem filteredItem { get; } = new TempDirItem
         {
             children = new List<ITileViewContent>(1024),
-            // 作り直しのたびにツリーの更新を通知すると、自分の作り直しが止まらなくなる
             notifiesTreeChange = false,
         };
 
-        /// <summary>フォルダ配下のタグ。表示順を保つ一覧と、一致判定用の集合を持つ</summary>
         private class DescendantTags
         {
             public readonly List<string> orderedTags = new List<string>();
             public readonly HashSet<string> tagSet = new HashSet<string>();
 
-            /// <summary>タグ未確定 (読み込み前のプリセット) のアイテムを含むか</summary>
             public bool hasUnknown;
         }
 
-        // 前回作ったときの条件。すべて一致する間は作り直さない。
-        // 直下の子は検索結果などで件数が同じまま入れ替わるため参照を並び順ごと比べ、
-        // それより深い変化はツリーの更新番号で拾う
         private DirItem _builtSource = null;
         private string _builtTag = null;
         private int _builtTreeVersion = -1;
         private readonly List<ITileViewContent> _builtSourceChildren = new List<ITileViewContent>(1024);
 
-        /// <summary>フォルダ -> 配下のタグ。フォルダを行き来するたびに配下を数え直さないよう覚えておく</summary>
         private readonly Dictionary<ITileViewContent, DescendantTags> _descendantTagsCache
             = new Dictionary<ITileViewContent, DescendantTags>();
         private int _cacheTreeVersion = -1;
 
         private readonly HashSet<string> _seenTags = new HashSet<string>();
 
-        /// <summary>フォルダ配下のアイテムを集める作業用。毎回の割り当てを避けるため使い回す</summary>
         private readonly List<ITileViewContent> _workFiles = new List<ITileViewContent>(1024);
 
         /// <summary>次の Refresh で必ず作り直させる</summary>
@@ -117,11 +106,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         var tag = PeekTag(child);
                         AddTagOption(tag, tagOptions);
-                        // 未確定のものは隠さない。読み込みが終われば作り直して正しく絞られる
                         matches = tag == null || tag == _selectedTag;
                     }
 
-                    // フラットビューと同じく、親を書き換えずに children へ直接積む
                     if (isActive && matches)
                     {
                         filteredItem.children.Add(child);
@@ -129,7 +116,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
             }
 
-            // 移動先に無いタグでも、選択中であることが見えるよう選択肢に残す
             if (!tagOptions.Contains(_selectedTag))
             {
                 tagOptions.Add(_selectedTag);
@@ -187,14 +173,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
             }
 
-            // 使い回しのリストにアイテムへの参照を残さない
             _workFiles.Clear();
 
             _descendantTagsCache[dir] = result;
             return result;
         }
 
-        /// <summary>まだ選択肢に無いタグを足す</summary>
         private void AddTagOption(string tag, List<string> tagOptions)
         {
             if (!string.IsNullOrEmpty(tag) && _seenTags.Add(tag))
@@ -203,10 +187,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 絞り込み用のタグ。プリセットは読み込み済みのときだけ返し、絞り込みのために
-        /// 読み込みやサムネ生成を起こさない (配下の全件を読むと重く、メモリも食う)。未確定なら null
-        /// </summary>
         private static string PeekTag(ITileViewContent item)
         {
             return item.tag ?? "";

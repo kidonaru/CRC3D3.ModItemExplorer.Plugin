@@ -5,7 +5,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         /// <summary>配置したモデルの GameObject・Mesh・Material・Texture2D</summary>
         public const string Model = "MIE:";
-        /// <summary>アイテムの一覧のアイコン。Model で始めないので、配置のものとは別に数える</summary>
+        /// <summary>アイテムの一覧のアイコン。Model で始めない</summary>
         public const string Icon = "MIE-icon:";
     }
 }

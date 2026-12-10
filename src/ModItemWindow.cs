@@ -8,7 +8,6 @@ using UnityEngine.SceneManagement;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>ウィンドウの編集モード。設定へ保存するため公開型にしている</summary>
     public enum ContentMode
     {
         モデル,
@@ -19,14 +18,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582870;
         public readonly static int VARIATION_WINDOW_ID = 4474065;
-        /// <summary>
-        /// ウィンドウの最小サイズ。
-        /// 幅は「ナビ最小 100 + 情報エリア1行目 (編集モード80 + モード切替60x3 + 表示40 +
-        /// 表示カテゴリ140 + 余白) が折り返さない幅」、高さは「ヘッダー26 + 情報エリア110
-        /// (メイド選択時) + フッター20」に内容領域を確保できる値を下限とする
-        /// </summary>
         public readonly static int MIN_WINDOW_WIDTH = 480;
-        public readonly static int DRAG_EDGE_WIDTH = 5; // 右端に確保するウィンドウドラッグ用余白
+        public readonly static int DRAG_EDGE_WIDTH = 5;
         public readonly static int MIN_WINDOW_HEIGHT = 320;
         public readonly static int INFO_HEIGHT = (20 + 5) * 3 + 10;
         public readonly static int MIN_NAVI_WIDTH = 100;
@@ -83,20 +76,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>検索バーの入力が止まってから自動検索するまでの待ち時間（秒）</summary>
         private readonly static float SEARCH_DEBOUNCE_SECONDS = 0.5f;
 
-        /// <summary>フォーカスが戻らないまま復帰処理を諦めるまでの猶予（秒）</summary>
         private readonly static float SEARCH_FOCUS_RESTORE_TIMEOUT = 1f;
 
         // IMGUI のコントロール名は Unity 全体で共有されるため、他プラグインと衝突しないよう修飾する
         private readonly static string SEARCH_FIELD_CONTROL_NAME =
             "COM3D2.ModItemExplorer.SearchField";
 
-        /// <summary>自動検索を実行する予定時刻。負値なら予約なし</summary>
         private float _searchScheduledTime = -1f;
 
-        /// <summary>検索バーのフォーカス復帰の進行状態</summary>
         private enum SearchFocusRestoreStep
         {
             None,
@@ -106,7 +95,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private SearchFocusRestoreStep _searchFocusRestoreStep = SearchFocusRestoreStep.None;
 
-        /// <summary>フォーカス復帰を諦める時刻</summary>
         private float _searchFocusRestoreLimitTime = 0f;
 
         private MenuInfo _mouseOverMenu = null;
@@ -125,8 +113,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public GUIStyle gsWin => GUIView.gsWin;
 
-        // 組み込みスタイルの複製は OnGUI 内でしか行えないため遅延生成する (GUIView.InitStyles 参照)。
-        // 参照箇所はすべて OnGUI 経由の描画パスなので GUIView.InitStyles のような OnGUI 外ガードは持たない
+        // 組み込みスタイルの複製は OnGUI 内でしかできないため遅延生成する
         private GUIStyle _gsHiddenButton = null;
         private GUIStyle gsHiddenButton
         {
@@ -163,11 +150,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
-        /// <summary>配置できるアイテムが選択されているか。menu アイテムが対象</summary>
         private bool canCreateSelectedModel
             => selectedItem is MenuItem;
 
-        /// <summary>モデル操作ウィンドウの表示条件。編集モードがモデルのときのみ</summary>
         public bool isModelMode => _contentMode == ContentMode.モデル;
 
         private bool isVariationVisible
@@ -224,7 +209,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var contentHeight = _windowHeight - headerHeight - infoHeight - FOOTER_HEIGHT;
             _naviView.Init(0, headerHeight + infoHeight, _naviWidth, contentHeight);
-            // アイテム一覧のスクロールビューだけ右端をドラッグ用に空けておく
             _contentView.Init(_naviWidth, headerHeight + infoHeight, _windowWidth - _naviWidth - DRAG_EDGE_WIDTH, contentHeight);
             _contentSettingView.Init(_naviWidth, headerHeight + infoHeight, _windowWidth - _naviWidth, contentHeight);
             _footerView.Init(0, _windowHeight - FOOTER_HEIGHT, _windowWidth, FOOTER_HEIGHT);
@@ -250,16 +234,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _tagFilterComboBox.onSelected = (tag, _) =>
             {
                 _tagFilter.selectedTag = tag;
-                // 絞り込み結果は別の一覧なので、前の位置のままだと項目が見えないことがある
                 _contentView.scrollPosition = Vector2.zero;
             };
-
-            // ここで isShowWnd を立ててはいけない。Init() はプラグイン無効のまま
-            // 起動時に呼ばれるため、描画されない窓をドッキングホストへ
-            // 「表示中」として登録してしまう（初期表示は OnLoad が担う）
         }
 
-        /// <summary>閉じるとプラグイン自体を無効化する（メイン窓のみの特別な挙動）</summary>
         public override void Close()
         {
             base.Close();
@@ -268,17 +246,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             plugin.isEnable = false;
         }
 
-        // 描かれない間は操作の終わりを判定できないため、保留中の UI 倍率は反映せず捨てる
         protected override void OnTabVisibleChanged(bool visible)
         {
             _uiScaleRow.Discard();
         }
 
-        /// <summary>
-        /// メイン窓はプラグインが有効な間は常に開いている前提のため、有効化のたびに表示へ戻す。
-        /// 無効化時の Close() で isShowWnd が落ちるので、ここで戻さないと再有効化しても
-        /// 窓が出てこなくなる（初期表示もここが担う。理由は Init() 側のコメント参照）
-        /// </summary>
         public override void OnLoad()
         {
             base.OnLoad();
@@ -334,17 +306,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             base.OnGUI();
 
-            // 非アクティブタブのときは本体窓が描かれないため、従属窓も描いてはいけない
-            // （描くと本体が見えないまま別タブの脇に取り残される）
             if (!isShowWnd || !isTabVisible)
             {
                 return;
             }
 
-            // variation は本体窓と同階層の兄弟ウィンドウとして描く。
-            // DrawContent 内 (= 本体窓のコールバック内) へ移すと GUI.Window の入れ子になり
-            // 入力と重なり順が壊れるため、必ずここで呼ぶこと。
-            // 従属窓も UI 倍率で拡大し、本体窓の実矩形の右隣へ並べる (窓矩形のサイズは論理サイズ)
+            // GUI.Window は入れ子にできないため、variation は本体窓のコールバックの外で兄弟ウィンドウとして描く
             var scale = GUIScale.scale;
             Vector2 offset;
             offset.x = windowRect.x + windowRect.width;
@@ -521,34 +488,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             contentSize = new Vector2(100, 300),
         };
 
-        /// <summary>
-        /// 表示カテゴリの切り替え。カテゴリが増えてタブでは収まらなくなったためドロップダウンで出す。
-        /// タブ時代と違い、検索バーからのみ遷移する「検索結果」も選択中の表示のために一覧へ含める
-        /// </summary>
         private void DrawCategoryComboBox(GUIView view)
         {
             var items = _categoryComboBox.items;
             items.Clear();
 
-            // 全カテゴリを並べるルート自身も選択肢に含める
             items.Add(rootItem);
             foreach (var child in rootItem.children)
             {
                 items.Add(child as DirItem);
             }
 
-            // ナビツリーやパンくずからの移動にも追従させる。
-            // currentItem 経由だと onSelected へ回り込んで SetCurrentDirItem を
-            // 押し返すことになるため index を直接入れる
             _categoryComboBox.currentIndex = items.IndexOf(GetCategoryItem(currentDirItem));
 
             _categoryComboBox.DrawButton(view);
         }
 
-        /// <summary>
-        /// 指定アイテムが属する表示カテゴリ（rootItem 直下のディレクトリ）を返す。
-        /// ルート自身や未選択はどのカテゴリにも属さないため rootItem を返す
-        /// </summary>
         private static DirItem GetCategoryItem(DirItem item)
         {
             var current = item;
@@ -591,7 +546,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private GUIView.DragInfo _naviWidthDragInfo = new GUIView.DragInfo();
 
-        /// <summary>編集モードは設定へ保存し、次回起動時に復元する</summary>
         private ContentMode _contentMode
         {
             get => config.contentMode;
@@ -610,7 +564,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             InitGUI();
 
-            // 設定タブ以外へ切り替えても保留が残らないよう、タブに関係なく毎回判定する
             float newScale;
             if (_uiScaleRow.TryCommit(GUIScale.ClampScale(config.uiScale), out newScale))
             {
@@ -695,16 +648,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             DrawModelPlacementRow(view);
         }
 
-        /// <summary>
-        /// 配置プラグインの選択・「配置」ボタン・操作ウィンドウの開閉ボタンの行を描画
-        /// </summary>
         private void DrawModelPlacementRow(GUIView view)
         {
             view.BeginHorizontal();
 
             try
             {
-                // 配置対象が決まらないため、アイテム未選択時は押せないようにする
                 if (view.DrawButton("配置", 50, 20, canCreateSelectedModel))
                 {
                     CreateSelectedModel();
@@ -715,7 +664,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     windowManager.modelOperationWindow.ToggleVisible();
                 }
 
-                // モデル操作ウィンドウを開かずに読み直せるよう、同じ処理をここにも置く。
                 var placer = SelfModelPlacer.instance;
                 if (view.DrawButton(
                     "モデル再読込",
@@ -773,7 +721,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var pathWidth = _windowWidth - view.padding.x * 2 - view.currentPos.x - searchWidth;
                 var pathButtonWidth = 20 * 3 + 10 + TAG_FILTER_WIDTH;
 
-                // パスバー
                 {
                     view.DrawBox(pathWidth - pathButtonWidth, 20);
 
@@ -821,7 +768,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                 }
 
-                // パスボタン
                 {
                     view.currentPos.x = _windowWidth - view.padding.x * 2 - searchWidth - pathButtonWidth;
 
@@ -831,7 +777,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         MTEUtils.OpenDirectory(fullPath);
                     }
 
-                    // フラット表示中は塗りつぶし、非表示中は輪郭のみのアイコンで状態を示す
                     var flatViewIcon = currentDirItem.isFlatView
                         ? PluginInfo.FlatViewOnIconTexture
                         : PluginInfo.FlatViewOffIconTexture;
@@ -850,10 +795,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     };
                     _itemSortTypeComboBox.DrawTextureButton(view);
 
-                    // ロード中はワーカーがツリーを書き換えるため走査しない
                     if (modItemManager.isLoading)
                     {
-                        // フォルダ配下の入れ替わりは直下の参照比較では拾えないため、ロード後に必ず作り直す
                         _tagFilter.Invalidate();
                     }
                     else
@@ -868,7 +811,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                 }
 
-                // 検索バー
                 {
                     view.currentPos.x = _windowWidth - view.padding.x * 2 - searchWidth;
 
@@ -879,7 +821,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         onChanged = value =>
                         {
                             modItemManager.searchPattern = value;
-                            // 1文字ごとに全アイテムを走査すると重いので入力が落ち着くまで遅延させる
                             _searchScheduledTime = Time.realtimeSinceStartup + SEARCH_DEBOUNCE_SECONDS;
                         },
                         hiddenButton = true,
@@ -901,15 +842,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.margin = GUIView.defaultMargin;
         }
 
-        /// <summary>検索を実行し、検索結果へ遷移する。検索文字列が空なら検索元へ戻る。保留中の自動検索予約も解除する</summary>
         private void ExecuteSearch()
         {
             _searchScheduledTime = -1f;
 
             if (string.IsNullOrEmpty(modItemManager.searchPattern))
             {
-                // 検索文字列が消されたら古い検索結果を見せ続けずに検索元へ戻す。
-                // 一度も検索していない状態で検索結果を開いていた場合は検索元が無いのでルートへ戻す
                 if (currentDirItem == modItemManager.searchRootItem)
                 {
                     SetCurrentDirItem(modItemManager.searchTargetDirItem ?? rootItem);
@@ -921,11 +859,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             SetCurrentDirItem(modItemManager.searchRootItem);
         }
 
-        /// <summary>
-        /// 検索バーのフォーカスとキャレットを復帰させる。
-        /// 自動検索でパスバーのボタン数が変わると IMGUI のコントロール ID がずれ、
-        /// 入力中のフォーカスが外れてしまうため、コントロール名を頼りに取り戻す
-        /// </summary>
+        /// <summary>パスバーのボタン数が変わると IMGUI のコントロール ID がずれて検索バーのフォーカスが外れるため、コントロール名で取り戻す</summary>
         private void RestoreSearchFieldFocus()
         {
             if (_searchFocusRestoreStep == SearchFocusRestoreStep.RequestFocus)
@@ -940,8 +874,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // GUI.FocusControl は次に同名コントロールが描画された時点で反映されるため、
-            // 実際にフォーカスが戻るまで待つ。戻らないまま猶予を過ぎたら諦める
+            // GUI.FocusControl は次に同名コントロールを描いたときに反映される
             if (GUI.GetNameOfFocusedControl() != SEARCH_FIELD_CONTROL_NAME ||
                 GUIUtility.keyboardControl == 0)
             {
@@ -952,8 +885,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // フォーカス復帰時は新しいコントロール ID の TextEditor が生成されて
-            // キャレットが先頭に戻るので、続けて入力できるよう末尾へ送る
+            // フォーカスが戻ると TextEditor が作り直され、キャレットが先頭に戻る
             var editor = GUIUtility.GetStateObject(
                 typeof(TextEditor), GUIUtility.keyboardControl) as TextEditor;
             if (editor != null)
@@ -968,8 +900,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             base.Update();
 
-            // 非表示中は自動検索を走らせない。予約を持ち越すと次に開いた瞬間に
-            // 古い検索文字列で画面が飛ぶため、予約ごと破棄する
             if (!isShowWnd || !isTabVisible)
             {
                 _searchScheduledTime = -1f;
@@ -986,8 +916,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var prevDirItem = currentDirItem;
             ExecuteSearch();
 
-            // 表示ディレクトリが変わったときだけパスバーのボタン数が変化する。
-            // 変わっていなければコントロール ID はずれないので余計なキャレット移動を避ける
             if (currentDirItem != prevDirItem)
             {
                 _searchFocusRestoreStep = SearchFocusRestoreStep.RequestFocus;
@@ -1137,18 +1065,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             getName = (tag, _) => string.IsNullOrEmpty(tag) ? AllTagsLabel : tag,
             buttonSize = new Vector2(TAG_FILTER_WIDTH, 20),
             contentSize = new Vector2(TAG_FILTER_WIDTH + 30, 300),
-            // パスバーの右端に固定幅で並べるため、ソートと同じく矢印を出さない
             showArrow = false,
         };
 
-        /// <summary>フラットビューの展開結果とタグ絞り込みの結果を捨て、次の描画で作り直させる</summary>
         private void InvalidateViewCache()
         {
             _flatViewItem.itemPath = "";
             _tagFilter.Invalidate();
         }
 
-        /// <summary>今の一覧の元になるアイテム (フラットビュー時は展開済みの一時フォルダ)。ロード中は呼ばない</summary>
         private DirItem GetViewSourceItem()
         {
             if (currentDirItem == null || !currentDirItem.isFlatView)
@@ -1173,8 +1098,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.ResetLayout();
             view.SetEnabled(!ComboBoxPopupWindow.instance.IsOpenFor(this));
 
-            // アイテム一覧上の右クリックで履歴を1つ戻る（「<」ボタンと同じ挙動）。
-            // 描画途中で currentDirItem を差し替えると IMGUI のコントロールIDがずれるため次フレームに回す
+            // 描画中に currentDirItem を差し替えると IMGUI のコントロール ID がずれるため次フレームに回す
             if (view.ConsumeRightClickInView())
             {
                 MTEUtils.ExecuteNextFrame(PrevCurrentDirItem);
@@ -1190,7 +1114,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             else
             {
-                // 絞り込み結果はパスバー描画時 (Layout) に ItemTagFilter.Refresh が作っている
                 DirItem targetItem = _tagFilter.isActive
                     ? _tagFilter.filteredItem
                     : GetViewSourceItem();
@@ -1203,10 +1126,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     110,
                     item =>
                     {
-                        // 選択処理はアイテム一覧を作り直すことがあり（適用→履歴、配置→モデル）、
-                        // 描画中に実行すると DrawTileView が列挙中の children を壊して例外になる。
-                        // フォルダ移動による currentDirItem の差し替えも描画途中では行えないため、
-                        // 削除・右クリック戻ると同様に次フレームへ回す
+                        // 選択処理は一覧の children を書き換えることがあり、描画中に行うと DrawTileView の列挙が壊れるため次フレームに回す
                         MTEUtils.ExecuteNextFrame(() =>
                         {
                             selectedItem = item as ModItemBase;
@@ -1340,7 +1260,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                             config.maxItemHistoryCount = (int) newValue;
                             config.dirty = true;
 
-                            // 上限を下げた場合はその場で古い履歴を捨てる
                             itemHistoryManager.Trim();
                             modItemManager.UpdateHistoryItems();
                         },
@@ -1354,7 +1273,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 view.EndLayout();
 
-                // 既定値のため配置済みモデルには遡及しない。個別の変更はモデル操作ウィンドウ側で行う
                 ModelLayerRowDrawer.Draw(view, new ModelLayerRowOption
                 {
                     label = "配置モデルの既定レイヤー",
@@ -1373,7 +1291,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     config.modelSelectHighlight = newValue;
                     config.dirty = true;
 
-                    // 選択中モデルの色を即座に戻す/掛け直す
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
 
@@ -1514,9 +1431,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                 }
 
-                // 「配置中」のアイテムはモデルの実体を指すため、
-                // 選択をモデル操作ウィンドウ・ギズモ側の選択と一致させる。
-                // 「配置中」はメイドモードからも開けるので、上の適用分岐とは排他にしない
                 if (item is IModelItem modelItem)
                 {
                     modelPlacerManager.SelectModel(modelItem.model);
@@ -1563,24 +1477,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.EndScrollView();
         }
 
-        /// <summary>ダブルクリックとみなす連続クリックの間隔（秒）</summary>
         private readonly static float DOUBLE_CLICK_INTERVAL = 0.3f;
 
-        /// <summary>
-        /// ダブルクリック判定の状態。バリエーションと一覧はクリックが互いを巻き込むため
-        /// （バリエーションのクリックは一覧向けの OnItemSelected も呼ぶ）、
-        /// 判定する場所ごとに1つ持って状態を混ぜないこと
-        /// </summary>
         private class DoubleClickTracker
         {
             private object _lastTarget = null;
             private float _lastTime = 0f;
 
-            /// <summary>
-            /// 同一の対象が短時間に2回押されたかを判定する。
-            /// 呼び出すたびにクリック履歴を更新するため、1クリックにつき1回だけ呼ぶこと。
-            /// 成立時は履歴を捨て、3回目以降のクリックを続けて成立させない
-            /// </summary>
             public bool TryConsume(object target)
             {
                 var now = Time.realtimeSinceStartup;
@@ -1597,10 +1500,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private DoubleClickTracker _variationDoubleClick = new DoubleClickTracker();
         private DoubleClickTracker _itemDoubleClick = new DoubleClickTracker();
 
-        /// <summary>
-        /// バリエーションのダブルクリックで配置する。選択中の項目はボタンが無効化され
-        /// GUI.Button が反応しないため、クリックはイベントから直接拾う
-        /// </summary>
         private void CheckVariationDoubleClick(MenuInfo menu, Rect drawRect)
         {
             var view = _variationView;
@@ -1617,17 +1516,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // 配置済みのクリックはボタン側の選択処理へ渡さない
             e.Use();
 
             selectedMenuItem.variationMenu = menu;
             CreateSelectedModel();
         }
 
-        /// <summary>
-        /// アイテム一覧のダブルクリックで配置する。バリエーションと違い一覧のボタンは
-        /// 常に有効なため、クリックで呼ばれるこの経路で判定できる
-        /// </summary>
         private void CheckItemDoubleClick(ModItemBase item)
         {
             if (item == null || item.isDir || !isModelMode || !canCreateSelectedModel)
@@ -1635,19 +1529,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // バリエーションと揃えて、単発クリックは選択に留めダブルクリックで配置する
             if (_itemDoubleClick.TryConsume(item))
             {
                 CreateSelectedModel();
             }
         }
 
-        /// <summary>選択中アイテムを、選択中の配置プラグインへ配置する</summary>
         private void CreateSelectedModel()
         {
             modItemManager.CreateModel(selectedItem);
 
-            // 配置したモデルをすぐ操作できるよう操作ウィンドウを前面へ出す。
             windowManager.modelOperationWindow.Activate();
         }
 
@@ -1670,7 +1561,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // モデル編集モードのみダブルクリックで配置（単発クリックは選択に留める）
             if (isModelMode)
             {
                 CheckVariationDoubleClick(menu, drawRect);

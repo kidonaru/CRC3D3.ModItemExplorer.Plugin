@@ -5,46 +5,25 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 自前配置モデルの操作を Undo/Redo の積み場 (undoStack) へ積む。
-    /// 状態のスナップショットと復元はプリセットと同じ経路（ModelPlacementPresetItem）を使う
-    /// </summary>
     public class ModelPlacementHistory
     {
-        /// <summary>Transform の変化とみなす最小差。GUI の数値入力の丸め誤差を拾わない程度に取る</summary>
         private const float TransformEpsilon = 1e-4f;
 
-        /// <summary>積める項目の数の上限</summary>
         private const int UndoCapacity = 100;
 
         private readonly SelfModelPlacer _placer;
 
         public readonly ModelPlacementUndoStack undoStack = new ModelPlacementUndoStack(UndoCapacity);
 
-        /// <summary>
-        /// 一括復元や undo/redo の適用中に個別操作を再登録しないための抑止フラグ。
-        /// undo/redo の適用中に積むと、積み場の Redo の分が消えてしまうため、ここで止めておく
-        /// </summary>
         private bool _suppressed;
 
-        /// <summary>
-        /// 配置全体の世代。プリセット読込などで全モデルを入れ替えるたびに進める。
-        /// 生成/削除エントリはこの値を canApply で照合し、世代をまたいだ適用を防ぐ
-        /// （入れ替え前のモデルを現在の配置へ復活させてしまうため）
-        /// </summary>
         private int _generation;
 
-        /// <summary>
-        /// モデルごとの「最後に履歴へ積んだ状態」。ドラッグ中はここを更新せずに
-        /// 差分を溜め込み、マウス解放時に 1 件へまとめて登録する
-        /// </summary>
         private readonly Dictionary<StudioModelStatWrapper, ModelPlacementPresetItem> _baselines
             = new Dictionary<StudioModelStatWrapper, ModelPlacementPresetItem>();
 
-        /// <summary>前フレームの編集モード。モード復帰時に基準を取り直すために持つ</summary>
         private bool _wasEditing;
 
-        /// <summary>Undo と Redo で作り直した配置の、前のラッパーから今のラッパーを引く表。項目は登録時のラッパーで配置を指す</summary>
         private readonly ReplacementTable<StudioModelStatWrapper> _replacements
             = new ReplacementTable<StudioModelStatWrapper>();
 
@@ -53,7 +32,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _placer = placer;
         }
 
-        /// <summary>履歴登録を止めて処理を実行する（一括復元・undo/redo の適用用）</summary>
         public void RunSuppressed(Action action)
         {
             var previous = _suppressed;
@@ -68,10 +46,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 履歴に積む価値のある操作なら現在状態を控えて返す。
-        /// 抑止中・破棄済みモデルなら null（呼び出し側は登録を諦める）
-        /// </summary>
+        /// <summary>抑止中か破棄済みなら null</summary>
         public ModelPlacementPresetItem TryCaptureState(StudioModelStatWrapper model)
         {
             if (_suppressed)
@@ -82,7 +57,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _placer.BuildPresetItem(model);
         }
 
-        /// <summary>操作を 1 件元に戻す</summary>
         public void Undo()
         {
             var description = undoStack.Undo();
@@ -92,7 +66,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>元に戻した操作を 1 件やり直す</summary>
         public void Redo()
         {
             var description = undoStack.Redo();
@@ -102,7 +75,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>モデルの現在状態を基準として控え直す（以後の差分検出の起点になる）</summary>
         public void Rebase(StudioModelStatWrapper model)
         {
             if (model == null)
@@ -128,10 +100,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 配置全体を入れ替えたことを通知する。世代が進むため、
-        /// これ以前に積んだ生成/削除エントリは canApply が false になって適用されなくなる
-        /// </summary>
+        /// <summary>配置全体を入れ替えたあとに呼ぶ。それより前に積んだ生成と削除は戻せなくなる</summary>
         public void InvalidateAll()
         {
             _generation++;
@@ -139,15 +108,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _replacements.Clear();
         }
 
-        /// <summary>
-        /// 毎フレーム呼ぶ。ギズモ・スライダー・数値入力いずれの Transform 変更も、
-        /// 操作が確定した（マウスを離した）時点で 1 件の履歴にまとめる
-        /// </summary>
+        /// <summary>毎フレーム呼ぶ。Transform の変更はマウスを離した時点で 1 件の履歴にまとめる</summary>
         public void UpdateTransformAggregation(
             List<StudioModelStatWrapper> models, bool isEditing)
         {
-            // 編集モード外はギズモも編集 UI も動かないため、毎フレームの状態生成ごと省く。
-            // 復帰時は基準を取り直し、モード外での変化（履歴・プリセット適用分）を拾わない
             if (!isEditing)
             {
                 _wasEditing = false;
@@ -161,7 +125,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // ドラッグ中は確定していないため、差分を溜めたまま次フレームへ持ち越す
             var settled = !Input.GetMouseButton(0) && !ModelGizmoManager.instance.isDragging;
 
             foreach (var model in models)
@@ -201,10 +164,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 一覧から消えたモデルの基準を捨てる。undo/redo の再生成では件数が変わらないまま
-        /// インスタンスだけ入れ替わるため、件数比較では判定できない
-        /// </summary>
         private void RemoveStaleBaselines(List<StudioModelStatWrapper> models)
         {
             List<StudioModelStatWrapper> stale = null;
@@ -231,9 +190,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 配置したモデルを履歴に積む。state は TryCaptureState で控えたもの
-        /// </summary>
+        /// <summary>state は TryCaptureState で控えたもの</summary>
         public void RegisterCreate(StudioModelStatWrapper model, ModelPlacementPresetItem state)
         {
             if (state == null)
@@ -245,10 +202,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             RegisterExistence("モデル配置: " + ResolveDisplayName(state, model?.displayName), state, model, true);
         }
 
-        /// <summary>
-        /// state と fallbackName は削除前に控えておくこと
-        /// （破棄後は BuildPresetItem も displayName も読めないため）
-        /// </summary>
+        /// <summary>state と fallbackName は削除の前に控えておく</summary>
         public void RegisterDelete(StudioModelStatWrapper model, ModelPlacementPresetItem state, string fallbackName)
         {
             if (state == null)
@@ -259,7 +213,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             RegisterExistence("モデル削除: " + ResolveDisplayName(state, fallbackName), state, model, false);
         }
 
-        /// <summary>生成/削除の履歴。作り直したラッパーは _replacements に載せ、ほかの項目からも引けるようにする</summary>
         private void RegisterExistence(
             string description, ModelPlacementPresetItem state, StudioModelStatWrapper model, bool created)
         {
@@ -307,9 +260,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 () => generation == _generation);
         }
 
-        /// <summary>
-        /// 表示状態の変化を 1 件登録する（呼び出し元が無変化時は呼ばない）
-        /// </summary>
+        /// <summary>変化があったときだけ呼ぶ</summary>
         public void RegisterVisible(
             StudioModelStatWrapper model, ModelPlacementPresetItem state, bool visible)
         {
@@ -329,9 +280,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 () => IsAlive(model));
         }
 
-        /// <summary>
-        /// レイヤーの変化を 1 件登録する（呼び出し元が無変化時は呼ばない）
-        /// </summary>
+        /// <summary>変化があったときだけ呼ぶ</summary>
         public void RegisterLayer(
             StudioModelStatWrapper model, ModelPlacementPresetItem state, ModelLayerType layerType)
         {
@@ -340,8 +289,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // 種別ではなくレイヤー番号で往復させ、Default/Charactor 以外の番号
-            // （外部連携 XML 経由で載った値）から切り替えた場合も元の番号へ戻す
             var beforeLayer = state.layer;
             var afterLayer = SelfModelPlacer.ToLayer(layerType);
 
@@ -356,10 +303,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 () => IsAlive(model));
         }
 
-        /// <summary>
-        /// アタッチ先の変更。付け替えでローカル位置・回転・拡縮が変わるため、
-        /// before/after とも Transform ごと復元する
-        /// </summary>
         public void RegisterAttach(StudioModelStatWrapper model, ModelPlacementPresetItem before)
         {
             if (before == null)
@@ -420,14 +363,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             RunSuppressed(() =>
             {
                 _placer.ApplyTransform(model, state);
-                // 戻した状態を基準にし直さないと、次フレームの差分検出が逆方向の履歴を積んでしまう
                 Rebase(model);
             });
         }
 
-        /// <summary>
-        /// Transform に変化があれば true を返し、label に変化した成分名を組み立てる
-        /// </summary>
         private static bool TryBuildTransformChangeLabel(
             ModelPlacementPresetItem a, ModelPlacementPresetItem b, out string label)
         {
@@ -459,13 +398,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _replacements.Resolve(model);
         }
 
-        /// <summary>履歴エントリの canApply 用。破棄済みモデルへの適用を飛ばす</summary>
         private bool IsAlive(StudioModelStatWrapper model)
         {
             return Resolve(model)?.obj as GameObject != null;
         }
 
-        /// <summary>アイテム名を優先し、menu が引けないときはモデル名にフォールバックする</summary>
         private static string ResolveDisplayName(ModelPlacementPresetItem state, string fallbackName)
         {
             var menu = ModItemManager.instance.GetMenu(state.fileName);
@@ -480,7 +417,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (!string.IsNullOrEmpty(state.attachModelName))
             {
-                // attachModelName はファイル名ベースなので、一覧と同じ表示名へ引き直す
                 var parent = _placer.FindModelByName(state.attachModelName);
                 var parentName = ModItemManager.instance.GetModelDisplayName(parent);
                 return "モデル: " + (parentName ?? state.attachModelName);
@@ -491,7 +427,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return "なし";
             }
 
-            // メイドを選べるため、同じ部位のままのメイドの付け替えも見分けられるよう名前を添える
             var maid = string.IsNullOrEmpty(state.attachMaidGuid)
                 ? null : MTEUtils.GetMaidByGuid(state.attachMaidGuid);
             return maid != null ? MTEUtils.GetMaidName(maid) + " / " + point.displayName : point.displayName;

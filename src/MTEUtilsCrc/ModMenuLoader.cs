@@ -229,7 +229,6 @@ namespace COM3D2.MotionTimelineEditor
                             }
                             else if (stringCom == "アイテム")
                             {
-                                // セット系メニューは子メニューを列挙する
                                 if (stringList.Length > 1 && !string.IsNullOrEmpty(stringList[1]))
                                 {
                                     if (menu.setItemMenuNames == null)
@@ -271,22 +270,18 @@ namespace COM3D2.MotionTimelineEditor
 
         private static void FixMenu(MenuInfo menu, string menuFileName)
         {
-            // メニュー名がない場合はファイル名を使用
             if (string.IsNullOrEmpty(menu.name))
             {
                 menu.name = Path.GetFileNameWithoutExtension(menuFileName);
             }
 
-            // パス修正
             menu.path = FixMenuPath(menu.path, menuFileName);
 
-            // 説明の改行
             if (!string.IsNullOrEmpty(menu.setumei))
             {
                 menu.setumei = menu.setumei.Replace("《改行》", "\n");
             }
 
-            // バリデーション元メニュー名検索
             if (_variationRegex.IsMatch(menu.fileName))
             {
                 var baseFileName = _variationRegex.Replace(menu.fileName, "");
@@ -294,7 +289,6 @@ namespace COM3D2.MotionTimelineEditor
                 menu.variationBaseFileName = baseFileName;
             }
 
-            // 非表示メニュー
             if (!MaidPartUtils.IsEditableType(menu.maidPartType) ||
                 menu.fileName.Contains("_zurashi") ||
                 menu.fileName.Contains("_mekure") ||

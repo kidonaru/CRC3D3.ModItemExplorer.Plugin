@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 配置モデルの位置・回転・拡縮の 3 行。モデル操作ウィンドウと
-    /// SceneEditor Inspector への委譲描画で同じ見た目・同じ感度を使うために共通化している
-    /// </summary>
     public static class ModelTransformRowDrawer
     {
         /// <summary>ドラッグラベルの感度 (1px あたりの増減量)</summary>
@@ -14,21 +10,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public const float RotationSensitivity = 1f;
         public const float ScaleSensitivity = 0.01f;
 
-        /// <summary>連動時に比率計算をあきらめる拡縮値のしきい値</summary>
         private const float ScaleLinkEpsilon = 0.0001f;
 
-        /// <summary>
-        /// 拡縮の XYZ を連動させるか。操作ウィンドウと SceneEditor Inspector のどちらから
-        /// 切り替えても同じ状態を見せるため共有する。設定には保存せずセッション内のみ保持する。
-        /// 書き換えを連動トグルの操作だけに限るため外部へは公開しない
-        /// </summary>
         private static bool _scaleLinked = false;
 
         private static SelfModelPlacer placer => SelfModelPlacer.instance;
 
-        /// <summary>
-        /// 3 行をまとめて描画する。拡縮行の末尾には常に XYZ 連動トグルを出す
-        /// </summary>
         public static void Draw(
             GUIView view,
             StudioModelStatWrapper model,
@@ -51,8 +38,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 onReset = () => { cache.position = Vector3.zero; cache.Apply(); },
             });
 
-            // 回転は SelfModelPlacer のオイラー角キャッシュを使う。
-            // ギズモ操作分も軸単位で足し込まれるため、ハンドル操作が該当軸の数値だけを動かす
             view.DrawVector3Row(new GUIView.Vector3RowOption
             {
                 label = "回転",
@@ -81,9 +66,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
-        /// <summary>
-        /// 拡縮を適用する。連動中は変更軸の変化率を全軸に掛けて、元の比率を保ったまま拡縮する
-        /// </summary>
         private static void ApplyScale(TransformCache cache, Vector3 value, int index)
         {
             if (_scaleLinked)
@@ -95,7 +77,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 else
                 {
-                    // 0 付近は比率が求まらないため、このときだけ全軸を同じ値にそろえる
                     value = Vector3.one * value[index];
                 }
             }

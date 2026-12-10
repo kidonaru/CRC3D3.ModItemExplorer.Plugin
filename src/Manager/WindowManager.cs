@@ -18,10 +18,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private bool _clickToRotateBeforeUnlock = false;
         private bool _isMouseOverWindow = false;
 
-        /// <summary>
-        /// 自プラグインのウィンドウ上にカーソルがあるか（UpdateInputBlock が毎フレーム更新）。
-        /// 窓上の押下を掴み判定から除外したい箇所（配置モデルギズモ等）で参照する
-        /// </summary>
+        /// <summary>自プラグインのウィンドウ上にカーソルがあるか</summary>
         public bool isMouseOverWindow => _isMouseOverWindow;
 
         private bool _isCameraPressInProgress = false;
@@ -31,10 +28,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>自プラグインのウィンドウの入力欄にキーボードのフォーカスがあるか</summary>
         public bool isTyping => _focusInWindow && GUIUtility.keyboardControl != 0;
 
-        /// <summary>
-        /// カーソル位置以外の理由（サムネ撮影中など）でゲーム UI 入力を止めたいときに立てる。
-        /// EventSystem.enabled を直接書き換えると毎フレームの UpdateUIInput と取り合いになるため、必ずこのフラグ経由にすること
-        /// </summary>
+        /// <summary>カーソルの位置と別にゲーム UI の入力を止める。EventSystem.enabled を直接書き換えず、これを立てる</summary>
         public bool isExternalUIInputBlocked { get; set; }
 
         private static WindowManager _instance = null;
@@ -64,16 +58,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             modelOperationWindow = new ModelOperationWindow();
             AddWindow(modelOperationWindow);
 
-            // コンボボックスのポップアップは他の窓より前面に出す必要があるため最後に登録する
+            // 各ポップアップは描くときに BringWindowToFront するので、後に登録した窓が前面になる
             AddWindow(ComboBoxPopupWindow.instance);
 
-            // モーダルダイアログはコンボのポップアップよりさらに前面に出す
             AddWindow(DialogPopupWindow.instance);
         }
 
         public override void Update()
         {
-            // 窓の Update が倍率の変化を拾ってビューを組み直すため、それより前に入れる (同フレームの描画に間に合わせる)
+            // 窓の Update が倍率の変化を拾うので、その前に設定する
             GUIScale.scale = GUIScale.ClampScale(ConfigManager.instance.config.uiScale);
 
             base.Update();
@@ -85,17 +78,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateFieldCursor(modItemWindow.isShowWnd);
         }
 
-        /// <summary>
-        /// ウィンドウ上にカーソルがある間はゲーム側のマウス入力を止める。
-        /// 止めないと右クリック（履歴を戻る）や左ドラッグでカメラが動き、
-        /// またウィンドウ裏に隠れたゲーム UI のボタンまで押されてしまう
-        /// </summary>
         private void UpdateInputBlock()
         {
             var isMouseOverWindow = false;
             foreach (var window in windows)
             {
-                // 非アクティブタブの窓は描かれていないので入力ブロックの根拠にしない
                 var tabWindow = window as ITabVisibleWindow;
                 if (tabWindow != null && !tabWindow.isTabVisible)
                 {
@@ -114,18 +101,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateTextFocus(isMouseOverWindow);
             UpdateCameraDragFromOutside(isMouseOverWindow);
 
-            // ウィンドウ外から始まったドラッグを逃がすのはカメラ操作だけ。
-            // UI 入力は誤操作防止を優先し、カーソルがウィンドウに乗った時点で従来どおり塞ぐ。
-            // CRC のカメラは左ドラッグで回るので、ギズモを掴んでいる間も止める
             var isGizmoDragging = ModelGizmoManager.instance.isDragging;
             UpdateCameraControl((isMouseOverWindow && !_isCameraDragFromOutside) || isGizmoDragging);
             UpdateUIInput(isMouseOverWindow || isExternalUIInputBlocked || isGizmoDragging);
         }
 
-        /// <summary>
-        /// ウィンドウ外で押し始めたドラッグは、途中でカーソルがウィンドウ内へ入ってもカメラ操作を続けさせる。
-        /// 判定は押下フレームのカーソル位置だけで行い、以降はボタンをすべて離すまで維持する
-        /// </summary>
         private void UpdateCameraDragFromOutside(bool isMouseOverWindow)
         {
             if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1) && !Input.GetMouseButton(2))
@@ -144,10 +124,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _isCameraDragFromOutside = !isMouseOverWindow;
         }
 
-        /// <summary>
-        /// 入力欄のフォーカスが自プラグインのウィンドウのものかを、最後に押した場所で決める。
-        /// ウィンドウの外を押したら入力欄のフォーカスを外す
-        /// </summary>
         private void UpdateTextFocus(bool isMouseOverWindow)
         {
             if (!Input.GetMouseButtonDown(0) && !Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))
@@ -181,8 +157,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             if (shouldBlock)
             {
-                // 自分が無効化する前から無効なら他プラグイン等の管理下なので触らない（復帰時に誤って有効化しないため）。
-                // 無効化後に外部から有効へ戻された場合は毎フレーム無効化し直す
                 if (_isCameraControlDisabled || mainCamera.inputEnabled)
                 {
                     mainCamera.inputEnabled = false;
@@ -196,11 +170,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// ゲーム UI（uGUI）のイベント処理を止める。
-        /// EventSystem は止めると EventSystem.current から外れるので、止めたものを覚えて戻す。
-        /// カメラ操作と同様に「自分が無効化したときだけ戻す」ガードを入れている
-        /// </summary>
+        /// <summary>EventSystem は無効にすると EventSystem.current から外れるので、無効にしたものを覚えて戻す</summary>
         private void UpdateUIInput(bool shouldBlock)
         {
             if (shouldBlock)
@@ -219,10 +189,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// フィールドの移動中にゲームがロックして隠すカーソルを、ウィンドウの表示中だけ出す。
-        /// 外し方と掛け直し方は、ゲームの F1 キー（カーソルのロックの切り替え）と同じ
-        /// </summary>
+        /// <summary>ウィンドウの表示中だけ、フィールドの移動でゲームがロックするカーソルを外す。ゲームの F1 キーと同じく clickToRotate も切り替える</summary>
         private void UpdateFieldCursor(bool isWindowShown)
         {
             var isUnlockedByPlugin = _cursorUnlockedCamera != null;

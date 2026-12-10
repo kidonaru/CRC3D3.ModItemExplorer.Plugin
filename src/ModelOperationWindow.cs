@@ -5,17 +5,12 @@ using UnityEngine.SceneManagement;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 配置モデルの操作ウィンドウ。編集モードがモデルのときのみ表示される
-    /// </summary>
     public class ModelOperationWindow : DockableWindowBase
     {
         public readonly static int WINDOW_ID = 582880;
 
-        /// <summary>ウィンドウの最小サイズ。タブの行のボタンが重ならない幅を下限にする</summary>
         public readonly static int MIN_WINDOW_WIDTH = 510;
 
-        /// <summary>タブの行、最小の高さのモデル一覧、区切り線、下の行がすべて収まる高さ</summary>
         public static int MIN_WINDOW_HEIGHT =>
             HEADER_HEIGHT + (int)(GUIView.defaultPadding.y * 2 + GUIView.defaultMargin * 3)
             + ROW_HEIGHT + MIN_MODEL_LIST_HEIGHT + HORIZONTAL_LINE_HEIGHT
@@ -23,29 +18,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public readonly static int ROW_HEIGHT = 20;
 
-        /// <summary>モデル一覧の行の高さ。サムネを載せるため通常行より大きくする</summary>
         public readonly static int MODEL_ROW_HEIGHT = 36;
 
-        /// <summary>ウィンドウを縮めてもモデル一覧に最低限残す高さ</summary>
         public readonly static int MIN_MODEL_LIST_HEIGHT = MODEL_ROW_HEIGHT * 2;
 
-        /// <summary>
-        /// モデル一覧より下に確保する行数（ギズモ、表示対象、位置、回転、拡縮、親メイド、親モデル、レイヤー）。
-        /// モデル未選択時は Transform が案内ラベル1行に縮むが、選択のたびに一覧の高さが
-        /// 変わると操作しづらいため、常に最大の行数分を確保する
-        /// </summary>
         private readonly static int BOTTOM_ROW_COUNT = 8;
 
         /// <summary>GUIView.DrawHorizontalLine が描く区切り線の高さ</summary>
         private readonly static int HORIZONTAL_LINE_HEIGHT = 1;
 
-        /// <summary>アイコン相当の小さなボタン（表示トグル・削除）の幅</summary>
         public readonly static int BUTTON_WIDTH = 20;
 
-        /// <summary>全行共通のラベル幅。列を揃えるためどの行もこの幅を使う</summary>
         public readonly static int LABEL_WIDTH = 70;
 
-        /// <summary>ウィンドウ内のタブ</summary>
         private enum TabType
         {
             操作,
@@ -54,10 +39,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private TabType _tabType = TabType.操作;
 
-        /// <summary>ユーザーによる表示切替。設定には保存せずセッション内のみ保持する</summary>
         private bool _userVisible = true;
 
-        /// <summary>前フレームの編集モードがモデルだったか</summary>
         private bool _prevIsModelMode = false;
 
         public void ToggleVisible()
@@ -65,12 +48,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _userVisible = !_userVisible;
         }
 
-        /// <summary>
-        /// 配置直後など外部から前面に呼び出すとき用。
-        /// isShowWnd は Update() が _userVisible から計算し直すため、こちらも立てる
-        /// (ユーザーが「操作」ボタンで閉じていた場合も再表示する)。
-        /// 表示条件に編集モードを含むため、呼び出し側はモデル編集モード中であること
-        /// </summary>
+        /// <summary>モデル編集モード中に呼ぶ</summary>
         public override void Activate()
         {
             _userVisible = true;
@@ -87,7 +65,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         protected override int minWidth => MIN_WINDOW_WIDTH;
         protected override int minHeight => MIN_WINDOW_HEIGHT;
 
-        /// <summary>操作対象のモデル。実体は SelfModelPlacer が持つ</summary>
         public StudioModelStatWrapper selectedModel
         {
             get => placer.selectedModel;
@@ -102,7 +79,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private List<string> _presetNames = new List<string>();
 
-        /// <summary>プリセット一覧の再読込が必要か。毎フレームのディレクトリ走査を避けるためのフラグ</summary>
         private bool _presetNamesDirty = true;
 
         private GUIView _rootView = new GUIView();
@@ -163,8 +139,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             base.Update();
 
-            // ギズモ回転のオイラー角正規化はウィンドウ非表示中も回す
-            // （他の編集モードでもギズモ自体は操作できるため）
             placer.Update();
 
             if (isShowWnd && !windowManager.isTyping)
@@ -182,10 +156,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var isModelMode = windowManager.modItemWindow != null
                 && windowManager.modItemWindow.isModelMode;
 
-            // ギズモはウィンドウの開閉と独立。編集モード中は出しっぱなしにする
             placer.isModelEditMode = isModelMode;
 
-            // 閉じたまま別モードへ移っても、モデルへ戻ってきたら表示を復帰させる
             if (isModelMode && !_prevIsModelMode)
             {
                 _userVisible = true;
@@ -194,7 +166,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var showWnd = isModelMode && _userVisible;
 
-            // 表示のたびに一覧を取り直す（外部でファイルが増減していても追従させる）
             if (showWnd && !isShowWnd)
             {
                 _presetNamesDirty = true;
@@ -203,7 +174,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             isShowWnd = showWnd;
         }
 
-        /// <summary>プラグイン再有効化時は閉じた状態を引き継がない（無効化時の Close で落ちているため）</summary>
         public override void OnLoad()
         {
             base.OnLoad();
@@ -215,10 +185,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             base.Close();
 
-            // isShowWnd は Update() が毎フレーム計算し直すため、こちらも落とす
             _userVisible = false;
 
-            // プラグイン無効化時にも呼ばれるため、ギズモとハイライトをここで片付ける
             placer.isModelEditMode = false;
         }
 
@@ -261,26 +229,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// タブ1つ分の幅。元に戻す・やり直す・リセットのボタンはウィンドウ右端に固定で置くため、
-        /// TAB_WIDTH * タブ数 + RELOAD_BUTTON_WIDTH + UNDO_BUTTON_WIDTH * 2 + RESET_BUTTON_WIDTH が
-        /// MIN_WINDOW_WIDTH に収まる範囲でタブを増やすこと
-        /// </summary>
         private readonly static int TAB_WIDTH = 80;
 
-        /// <summary>リセット（全削除）ボタンの幅</summary>
         private readonly static int RESET_BUTTON_WIDTH = 60;
 
-        /// <summary>操作タブの再読込ボタンの幅</summary>
         public readonly static int RELOAD_BUTTON_WIDTH = 100;
 
-        /// <summary>元に戻す・やり直すボタンの幅</summary>
         private readonly static int UNDO_BUTTON_WIDTH = 60;
 
-        /// <summary>
-        /// タブ行。右端にはタブと関係なく効くリセット（全削除）ボタンを寄せて置く。
-        /// 操作タブの再読込は行を増やさないよう、タブとリセットの間の余白へ置く
-        /// </summary>
         private void DrawTabRow(GUIView view)
         {
             view.BeginHorizontal();
@@ -310,15 +266,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             view.EndLayout();
 
-            // DrawTabs が単独行のときに末尾へ入れる余白（GUIView.DrawTabs 内の AddSpace(5) と同値）。
-            // 横並びにすると x 方向へ消えるため縦に入れ直す
+            // GUIView.DrawTabs は単独行では末尾に AddSpace(5) を入れるが、横並びでは x 方向に入るため縦に入れ直す
             view.AddSpace(5);
         }
 
-        /// <summary>
-        /// 配置モデルを全削除するボタン。DeleteAll は履歴ごと捨てて取り消せないため、
-        /// 誤クリックを弾くよう確認ダイアログを挟む
-        /// </summary>
         private void DrawResetButton(GUIView view)
         {
             if (!view.DrawButton("リセット", RESET_BUTTON_WIDTH, ROW_HEIGHT, placer.modelCount > 0))
@@ -330,15 +281,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 "配置したモデルを全て削除します。\nよろしいですか?",
                 () =>
                 {
-                    // 選択の解除は SelfModelPlacer.DeleteAll が行う
                     placer.DeleteAll();
                     modItemManager.UpdateModelItems();
                 });
         }
 
-        /// <summary>
-        /// 名前付きプリセットの保存・読込・削除。対象は自前配置分のモデル全体
-        /// </summary>
         private void DrawPreset(GUIView view)
         {
             if (_presetNamesDirty)
@@ -369,7 +316,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             view.DrawHorizontalLine();
 
-            // 最後の要素なので高さ -1（残り全部）でウィンドウの伸縮に追従させる
+            // 高さ -1 は残りすべて
             view.BeginScrollView(-1, -1, GUIView.AutoScrollViewRect, false, true);
 
             if (_presetNames.Count == 0)
@@ -381,13 +328,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 view.BeginHorizontal();
                 {
-                    // クリックで名前欄に反映し、同名上書き保存をしやすくする
                     view.DrawLabel(name, 200, ROW_HEIGHT,
                         onClickAction: () => _presetName = name);
 
                     if (view.DrawButton("読込", 50, ROW_HEIGHT))
                     {
-                        // 選択の解除は SelfModelPlacer.LoadPreset が行う
                         placer.LoadPreset(name);
                         modItemManager.UpdateModelItems();
                     }
@@ -402,7 +347,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 if (_presetNamesDirty)
                 {
-                    // 削除で一覧が変わったため、このフレームの列挙を打ち切る
                     break;
                 }
             }
@@ -410,25 +354,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.EndScrollView();
         }
 
-        /// <summary>
-        /// モデル一覧に割り当てる高さ。下に並ぶ固定行を残して余りを全部与える
-        /// </summary>
         private float GetModelListHeight(GUIView view)
         {
-            // 区切り線 + ギズモ行 + 表示対象行 + Transform 各行。いずれも後ろに margin が付く。
             var bottomHeight = HORIZONTAL_LINE_HEIGHT + view.margin
                 + (ROW_HEIGHT + view.margin) * BOTTOM_ROW_COUNT;
 
-            // padding.y は上下2回分引く（GetDrawRect の高さ自動計算と同じ規約に合わせる）
             var height = view.viewRect.height - view.currentPos.y
                 - view.padding.y * 2 - view.margin - bottomHeight;
 
             return Mathf.Max(height, MIN_MODEL_LIST_HEIGHT);
         }
 
-        /// <summary>
-        /// 配置中のモデル一覧。表示切替・選択・削除を行う
-        /// </summary>
         private void DrawModelList(GUIView view)
         {
             var models = placer.modelList;
@@ -436,8 +372,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var listTop = view.currentPos.y;
             var listHeight = GetModelListHeight(view);
 
-            // BeginScrollView は padding を無視して currentPos をそのまま絶対座標に使うため、
-            // 通常の縦フローに合わせるには padding.y 分を自前で足しておく必要がある
+            // BeginScrollView は padding を無視するため、padding.y を自前で足す
             view.currentPos.y += view.padding.y;
 
             view.BeginScrollView(-1, listHeight, GUIView.AutoScrollViewRect, false, true);
@@ -447,7 +382,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 view.DrawLabel("配置モデルがありません", -1, ROW_HEIGHT);
             }
 
-            // 削除ボタンを右端に寄せるため、名前ラベルで行の余りを埋める
             var rowWidth = view.viewRect.width - view.padding.x * 2;
             var nameWidth = rowWidth
                 - (BUTTON_WIDTH + view.margin) * 2
@@ -457,7 +391,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 view.BeginHorizontal();
                 {
-                    // ボタン類は行の高さまで引き伸ばさず、通常の高さのまま縦中央に置く
                     var buttonOffsetY = (MODEL_ROW_HEIGHT - ROW_HEIGHT) * 0.5f;
 
                     view.currentPos.y += buttonOffsetY;
@@ -467,11 +400,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     DrawModelThumb(view, model);
 
-                    // 選択状態は文字色で表す（トグルを2つ並べると視覚ノイズになるため）
                     var selected = model == selectedModel;
                     view.DrawLabel(modItemManager.GetModelDisplayName(model), nameWidth, MODEL_ROW_HEIGHT,
                         textColor: selected ? GUIView.option.accentColor : Color.white,
-                        // 選択済みのモデルを再度押したときは選択を解除する
                         onClickAction: () => selectedModel = selected ? null : model);
 
                     view.currentPos.y += buttonOffsetY;
@@ -480,7 +411,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     if (deleted)
                     {
-                        // 選択の解除は SelfModelPlacer.DeleteModel が行う
                         placer.DeleteModel(model);
                         modItemManager.UpdateModelItems();
                     }
@@ -490,15 +420,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             view.EndScrollView();
 
-            // EndScrollView は currentPos にビュー絶対座標を書き戻すため、
-            // そのままだと後続の描画が viewRect.y + padding.y 分だけ下にずれる。
-            // 一覧の直下（次の縦フロー位置）へ戻す
+            // EndScrollView は currentPos を絶対座標で書き戻すため、一覧の直下へ戻す
             view.currentPos.y = listTop + listHeight + view.margin;
         }
 
-        /// <summary>
-        /// モデルのサムネ。menu 未解決やアイコン未設定でも列がずれないよう領域だけは必ず消費する
-        /// </summary>
         private void DrawModelThumb(GUIView view, StudioModelStatWrapper model)
         {
             var thumb = modItemManager.GetModelThum(model);
@@ -511,9 +436,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT);
         }
 
-        /// <summary>
-        /// ギズモの操作種別と軸空間。dragType は配置モデル全体で共有される
-        /// </summary>
         private void DrawGizmoRow(GUIView view)
         {
             GizmoToolRowDrawer.Draw(view, new GizmoToolRowOption
@@ -528,9 +450,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
-        /// <summary>
-        /// ギズモを表示する対象の切替行
-        /// </summary>
         private void DrawGizmoTargetRow(GUIView view)
         {
             var placer = SelfModelPlacer.instance;
@@ -545,9 +464,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
-        /// <summary>
-        /// 選択中モデルの位置・回転・拡縮を編集する行
-        /// </summary>
         private void DrawTransform(GUIView view)
         {
             var model = selectedModel;
@@ -566,9 +482,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             DrawLayerRow(view, model);
         }
 
-        /// <summary>
-        /// 選択中モデルを載せるレイヤーの切替行
-        /// </summary>
         private void DrawLayerRow(GUIView view, StudioModelStatWrapper model)
         {
             ModelLayerRowDrawer.Draw(view, new ModelLayerRowOption

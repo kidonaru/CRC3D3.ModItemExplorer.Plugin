@@ -197,10 +197,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
     }
 
-    /// <summary>
-    /// 「配置中」に並ぶアイテム。menu 由来 (ModelMenuItem) と
-    /// 背景オブジェクト由来 (ModelBgObjectItem) で継承元が違うため、参照はこれで揃える
-    /// </summary>
     public interface IModelItem
     {
         StudioModelStatWrapper model { get; set; }
@@ -210,16 +206,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public StudioModelStatWrapper model { get; set; }
 
-        /// <summary>
-        /// 選択状態はモデル操作ウィンドウ・ギズモと共有する。
-        /// 着用中かどうかを見る MenuItem の実装は「配置中」では意味を持たないため差し替える
-        /// </summary>
         public override bool isSelected => modelPlacerManager.IsSelected(model);
 
-        /// <summary>
-        /// menu 名そのままではなく連番付きの表示名を持たせるため、
-        /// MenuItem の menu 参照ではなく格納した値を返す
-        /// </summary>
         public override string name { get; set; }
 
         public override bool canDelete => true;
@@ -228,7 +216,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
     public class DirItem : ModItemBase
     {
-        // 子の増減はタグ絞り込みの作り直しの合図になる (ItemTagFilter は配下の変化を直接は見ない)
         public override void AddChild(ITileViewContent child)
         {
             base.AddChild(child);
@@ -298,10 +285,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
     public class TempDirItem : DirItem
     {
-        /// <summary>
-        /// 子の増減をツリーの更新として通知するか。表示用に作り直す一時フォルダ
-        /// (フラットビュー・タグ絞り込み) は、通知すると自分の作り直しを誘発するので切る
-        /// </summary>
         public bool notifiesTreeChange { get; set; } = true;
 
         public override void AddChild(ITileViewContent child)

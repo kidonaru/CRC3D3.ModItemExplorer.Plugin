@@ -4,18 +4,13 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// 親メイドの選択行 (メイド + 部位)。操作ウィンドウと Inspector で共用する。
-    /// コンボボックスの開閉状態を持つため、描く場所ごとにインスタンスを分ける
-    /// </summary>
+    /// <summary>コンボボックスの開閉状態を持つため、描く場所ごとにインスタンスを分ける</summary>
     public class ModelMaidAttachRowDrawer
     {
         private static SelfModelPlacer placer => SelfModelPlacer.instance;
 
-        /// <summary>部位のボタン幅。部位名は 2 文字程度なので固定にし、残りはメイド側へ回す</summary>
         private const float PointButtonWidth = 60f;
 
-        /// <summary>狭いウィンドウでもメイドのボタンが潰れて部位が押し出されないための下限</summary>
         private const float MinMaidButtonWidth = 40f;
 
         private readonly GUIComboBox<Maid> _maidComboBox = new GUIComboBox<Maid>
@@ -32,9 +27,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             buttonSize = new Vector2(PointButtonWidth, 20),
         };
 
-        /// <summary>
-        /// 部位が「なし」の間に最後に選んだメイド。アタッチ状態には現れないため、部位を選ぶまでここで覚える
-        /// </summary>
+        /// <summary>部位が「なし」の間に選んだメイド。部位を選ぶとこのメイドに付ける</summary>
         private Maid _pendingMaid;
 
         public void Draw(GUIView view, StudioModelStatWrapper model, string label, float labelWidth, float rowHeight,
@@ -43,7 +36,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var maids = MTEUtils.GetReadyMaidList();
             var attachedMaid = placer.GetAttachedMaid(model);
 
-            // 非表示のメイドに付いたままでも、付け先を一覧に出して表示と実際の付け先をそろえる
             if (attachedMaid != null && !maids.Contains(attachedMaid))
             {
                 maids.Add(attachedMaid);
@@ -60,7 +52,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 view.DrawLabel(label, labelWidth, rowHeight, style: labelStyle);
 
-                // 右端までの残り幅から、両コンボの前後送りボタン 4 個と部位のボタン、両コンボ間の余白 1 個を除く
                 var remainingWidth = view.viewRect.width - view.padding.x * 2 - view.currentPos.x;
                 var maidWidth = remainingWidth - PointButtonWidth - GUIComboBoxBase.ARROW_SIZE * 4 - view.margin;
                 _maidComboBox.buttonSize = new Vector2(Mathf.Max(MinMaidButtonWidth, maidWidth), 20);
@@ -70,14 +61,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     _pendingMaid = selected;
 
-                    // 付け替えは位置・回転をリセットするため、今と同じメイドを選び直しただけなら何もしない
                     var current = placer.GetAttachedMaid(model);
                     if (current == null || current == selected)
                     {
                         return;
                     }
 
-                    // 同じ部位のままメイドだけ付け替える
                     var pointIndex = placer.GetAttachPointIndex(model);
                     placer.AttachFromUI(model, selected, SelfModelPlacer.AttachPoints[pointIndex]);
                 };
@@ -86,7 +75,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _pointComboBox.currentIndex = placer.GetAttachPointIndex(model);
                 _pointComboBox.onSelected = (point, _) =>
                 {
-                    // 「なし」はメイドへのアタッチの解除だけ。モデルへのアタッチは下の行で変える
                     if (point.boneName == null && placer.GetParentModel(model) != null)
                     {
                         return;

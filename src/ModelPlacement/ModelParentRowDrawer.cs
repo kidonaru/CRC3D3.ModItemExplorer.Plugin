@@ -4,21 +4,16 @@ using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// アタッチ先モデルの選択行 (なし / 他の配置モデル)。操作ウィンドウと Inspector で共用する。
-    /// コンボボックスの開閉状態を持つため、描く場所ごとにインスタンスを分ける
-    /// </summary>
+    /// <summary>コンボボックスの開閉状態を持つため、描く場所ごとにインスタンスを分ける</summary>
     public class ModelParentRowDrawer
     {
         private static SelfModelPlacer placer => SelfModelPlacer.instance;
         private static ModItemManager modItemManager => ModItemManager.instance;
 
-        /// <summary>アタッチ先の選択肢 (先頭の null は「なし」)</summary>
         private readonly List<StudioModelStatWrapper> _candidates = new List<StudioModelStatWrapper>();
 
         private readonly GUIComboBox<StudioModelStatWrapper> _comboBox;
 
-        /// <summary>狭いウィンドウでもボタンが潰れないための下限</summary>
         private const float MinButtonWidth = 60f;
 
         public ModelParentRowDrawer()
@@ -49,7 +44,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 view.DrawLabel(label, labelWidth, rowHeight, style: labelStyle);
 
-                // 右端までの残り幅から前後送りボタン 2 個を除いた幅いっぱいに広げる
                 var remainingWidth = view.viewRect.width - view.padding.x * 2 - view.currentPos.x;
                 var buttonWidth = remainingWidth - GUIComboBoxBase.ARROW_SIZE * 2;
                 _comboBox.buttonSize = new Vector2(Mathf.Max(MinButtonWidth, buttonWidth), 20);
@@ -63,7 +57,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                     else if (placer.GetParentModel(model) != null)
                     {
-                        // 「なし」はモデルへのアタッチの解除だけ。メイドへのアタッチは上の行で変える
                         placer.AttachFromUI(model, null, SelfModelPlacer.AttachPoints[0]);
                     }
                 };

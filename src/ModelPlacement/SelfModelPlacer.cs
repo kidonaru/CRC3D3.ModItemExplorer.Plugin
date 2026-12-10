@@ -8,33 +8,22 @@ using UnityEngine.Rendering;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>
-    /// MotionTimelineEditor に頼らず、プラグイン単体で .menu アイテムをシーンに配置する。
-    /// モデルはラッパー GameObject でくるんでギズモを付け、共通の配置親の下にぶら下げる。
-    /// </summary>
     public class SelfModelPlacer
     {
-        /// <summary>配置プラグイン名。UI のコンボボックスと振り分けの両方で使う</summary>
         public const string PluginName = "ModItemExplorer";
 
         private const string ParentObjectName = "ModItemExplorer Model Parent";
 
-        /// <summary>Unity の Default レイヤー番号(0)</summary>
         private const int DefaultLayer = 0;
 
-        /// <summary>Unity のレイヤー番号の上限（cullingMask が 32bit のため 31 まで）</summary>
         private const int MaxLayer = 31;
 
-        /// <summary>Charactor レイヤーの名前解決に失敗したときの番号</summary>
         private const int FallbackCharactorLayer = 10;
 
-        /// <summary>COM3D2.5 のレイヤー名。2.0 と綴りが違う可能性があるため名前解決を挟む</summary>
         private const string CharactorLayerName = "Charactor";
 
-        /// <summary>ギズモの大きさ。既定倍率では配置モデルに対して大きすぎるため縮めている</summary>
         public const float GizmoScale = 0.5f;
 
-        /// <summary>選択中モデルのハイライト色。元色との間を往復させる</summary>
         private static readonly Color HighlightColor = new Color(0.4f, 1f, 0.4f, 1f);
 
         /// <summary>ハイライトの明滅周期(秒)</summary>
@@ -48,20 +37,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public static SelfModelPlacer instance
             => _instance ?? (_instance = new SelfModelPlacer());
 
-        // Config から復元した表示対象をギズモ側の初期状態にも反映しておく。
-        // 復元前の既定値を掴まないよう、初回アクセスは ConfigManager.Init() より後である必要がある
-        // (現状 ModItemExplorer.Initialize が configManager.Init() を最初に呼ぶため満たされている)
         private SelfModelPlacer()
         {
             ApplyGizmoTarget();
             ModelGizmoManager.instance.onGrabbed = OnGizmoGrabbed;
         }
 
-        /// <summary>
-        /// 掴んだギズモのモデルを選択状態へ合わせる。
-        /// 管理外・逆引き不能なモデルでは現在の選択を保つ (掴んだ操作で選択が消えると困るため)。
-        /// カメラは寄せない (掴んだ瞬間に視点が動くと操作が破綻するため)
-        /// </summary>
         private void OnGizmoGrabbed(GameObject go)
         {
             var model = FindModelByGameObject(go);
@@ -75,7 +56,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly List<StudioModelStatWrapper> _models = new List<StudioModelStatWrapper>();
 
-        // 外部から追加された子オブジェクトを再読み込みで巻き込まないよう、生成した中身だけを追跡する。
         private readonly Dictionary<StudioModelStatWrapper, GameObject> _modelContents
             = new Dictionary<StudioModelStatWrapper, GameObject>();
 
@@ -100,7 +80,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModelInstance replacement = null;
             try
             {
-                // 同じパスのテクスチャを古い中身と共有したままだとファイルを読み直さないので、先に共有から外す
                 oldInstance?.DetachTextures();
                 var result = ModelLoader.LoadFromMenu(model.infoWrapper.filePath, modItemManager.modFileIndex, textureStore);
                 if (!result.Ok)
@@ -123,7 +102,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return false;
             }
 
-            // ここまでは元のモデルに触れない。ラッパーを残すため履歴・アタッチ・選択の参照も保たれる。
             EndHighlight();
             var wasActive = oldContent.activeSelf;
             oldContent.SetActive(false);
@@ -138,22 +116,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return true;
         }
 
-        // Mesh / Material は GameObject を Destroy しても解放されないため、モデルごとに追跡して明示破棄する
+        // Mesh と Material は GameObject を Destroy しても解放されない
         private readonly Dictionary<StudioModelStatWrapper, ModelInstance> _disposables
             = new Dictionary<StudioModelStatWrapper, ModelInstance>();
 
-        /// <summary>配置したモデルのテクスチャ。同じ .tex は配置をまたいで 1 枚を共有する</summary>
         internal readonly TextureStore textureStore = new TextureStore();
 
         private GameObject _parentGo = null;
 
         private ModelPlacementHistory _history = null;
 
-        /// <summary>配置操作を Undo/Redo の履歴へ積む窓口</summary>
         public ModelPlacementHistory history
             => _history ?? (_history = new ModelPlacementHistory(this));
 
-        /// <summary>アタッチ先ボーンの定義</summary>
         public class AttachPoint
         {
             public string displayName;
@@ -162,21 +137,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public string boneName;
         }
 
-        /// <summary>アタッチ中のモデルの状態。復元用にメイドの guid とボーン名、またはアタッチ先モデル名を持つ</summary>
         public class AttachState
         {
             public string maidGuid;
 
-            /// <summary>メイドのボーン名。モデルへのアタッチでは親モデル内のボーン名 (空なら原点。今は常に空)</summary>
+            /// <summary>メイドのボーン名。モデルへのアタッチでは空</summary>
             public string boneName;
 
             /// <summary>アタッチ先モデルの名前 (StudioModelStatWrapper.name)。メイドへのアタッチでは null</summary>
             public string parentModelName;
         }
 
-        /// <summary>
-        /// 定番のアタッチポイント。ボーン名は COM3D2.5 実機で GetBone が解決することを確認済み
-        /// </summary>
         public static readonly List<AttachPoint> AttachPoints = new List<AttachPoint>
         {
             new AttachPoint { displayName = "なし", boneName = null },
@@ -205,12 +176,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             = new Dictionary<StudioModelStatWrapper, AttachState>();
 
         /// <summary>
-        /// モデルごとのオイラー角キャッシュ。
-        /// Quaternion.eulerAngles は同じ回転を表す複数の解から 0〜360 の 1 つを返すだけなので、
-        /// そのまま表示すると ±90 跨ぎや 360 周回で数値が飛ぶ。前フレームの値に最も近い解を
-        /// 選び直して保持することで、表示・編集用に連続なオイラー角を得る。
-        /// 回転そのものは Transform を正としこちらから書き戻さない
-        /// (オイラー角の和は回転の合成と一致せず、書き戻すとギズモが決めた姿勢とずれるため)
+        /// Quaternion.eulerAngles は 0〜360 の解を 1 つ返すだけなので、±90 跨ぎや 360 周回で値が飛ぶ。
+        /// 前の値に最も近い解を選び直して、表示と編集に使う連続なオイラー角を持つ
         /// </summary>
         private class RotationCache
         {
@@ -221,7 +188,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private readonly Dictionary<StudioModelStatWrapper, RotationCache> _rotationCaches
             = new Dictionary<StudioModelStatWrapper, RotationCache>();
 
-        /// <summary>ハイライト中のマテリアルと、書き戻し用の元の色</summary>
         private class HighlightTarget
         {
             public Material material;
@@ -241,9 +207,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private GizmoDragType _dragType = GizmoDragType.Move;
 
-        /// <summary>
-        /// ギズモの操作種別。誤操作防止のため移動/回転/拡縮は排他で1つだけ有効にする
-        /// </summary>
         public GizmoDragType dragType
         {
             get => _dragType;
@@ -259,10 +222,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// ギズモを表示する対象。多数配置するとギズモが重なって選びづらくなるため、
-        /// 選択中のモデルだけに絞れるようにしている。設定は Config に永続化する
-        /// </summary>
         public GizmoTargetType gizmoTargetType
         {
             get => config.gizmoTargetType;
@@ -279,7 +238,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>現在の表示対象設定と選択状態をギズモへ反映する</summary>
         private void ApplyGizmoTarget()
         {
             var selectedOnly = gizmoTargetType == GizmoTargetType.Selected;
@@ -289,7 +247,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool _useLocalSpace = true;
 
-        /// <summary>ギズモの軸空間 (true = Local)。SceneEditor 在席時は GizmoToolClient と双方向同期する</summary>
+        /// <summary>true ならローカル軸</summary>
         public bool useLocalSpace
         {
             get => _useLocalSpace;
@@ -307,10 +265,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private StudioModelStatWrapper _selectedModel = null;
 
-        /// <summary>
-        /// 操作対象として選択中のモデル。破棄済みなら null に戻す。
-        /// UI 側（ModelOperationWindow）はこの値を参照するだけにして、選択の実体をここに一元化する
-        /// </summary>
+        /// <summary>操作対象として選択中のモデル。破棄済みなら null</summary>
         public StudioModelStatWrapper selectedModel
         {
             get
@@ -318,9 +273,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var go = _selectedModel?.obj as GameObject;
                 if (go == null && _selectedModel != null)
                 {
-                    // DeleteModel を通らずに破棄された場合もここで検知する。
-                    // ギズモの表示対象は破棄済みの GameObject を持ち続けるため併せて更新する
-                    // (ApplyGizmoTarget から再入するが、この時点で _selectedModel は null なので再帰しない)
                     _selectedModel = null;
                     ApplyGizmoTarget();
                 }
@@ -329,19 +281,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             set => SetSelectedModel(value);
         }
 
-        /// <summary>
-        /// 選択中モデルを切り替える
-        /// </summary>
         private void SetSelectedModel(StudioModelStatWrapper value)
         {
-            // 他プラグイン配置分は対象外。ハイライトでマテリアルを書き換えてしまうため弾く
             if (value != null && !Owns(value))
             {
                 return;
             }
 
-            // 破棄済み判定のある getter ではなくフィールドと比べる。
-            // 破棄済みモデルから null への切替もハイライト解除として通す必要があるため
             if (_selectedModel == value)
             {
                 return;
@@ -354,11 +300,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool _isModelEditMode = false;
 
-        /// <summary>
-        /// モデル編集モード中か。ModelOperationWindow が毎フレーム代入する。
-        /// ギズモの表示条件であり、ハイライトの有効条件も兼ねる。
-        /// 操作ウィンドウの開閉とは独立させる（閉じていてもギズモは操作できるべきなので）
-        /// </summary>
         public bool isModelEditMode
         {
             get => _isModelEditMode;
@@ -375,13 +316,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 選択モデル配下の _Color を持つマテリアルを記録する。
-        /// マテリアルはモデルごとに生成されるため、書き換えても他モデルには波及しない
-        /// </summary>
         private void BeginHighlight(StudioModelStatWrapper model)
         {
-            // ラッパー直下には別モデルがアタッチされうるため、モデルの中身だけを対象にする
             GameObject content;
             if (model == null || !_modelContents.TryGetValue(model, out content) || content == null)
             {
@@ -407,9 +343,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 記録した元の色を書き戻す。モデル破棄が先行してマテリアルが消えている場合はスキップする
-        /// </summary>
         private void EndHighlight()
         {
             foreach (var target in _highlightTargets)
@@ -423,11 +356,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _highlightTargets.Clear();
         }
 
-        /// <summary>
-        /// 選択状態と編集モードからハイライト対象を取り直す。
-        /// 旧対象の色は必ず書き戻してから張り直すので、解除漏れの経路を作らない。
-        /// 設定の即時反映のため public にしている
-        /// </summary>
         public void RefreshHighlight()
         {
             EndHighlight();
@@ -438,10 +366,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// ハイライト色を毎フレーム更新する。
-        /// アルファは元の値のままにする（Lighted_Trans で透明度が明滅するのを避けるため）
-        /// </summary>
         private void UpdateHighlight()
         {
             if (_highlightTargets.Count == 0)
@@ -464,7 +388,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>配置済みモデルを GameObject から逆引きする。管理外なら null</summary>
+        /// <summary>管理外なら null</summary>
         public StudioModelStatWrapper FindModelByGameObject(GameObject go)
         {
             if (go == null)
@@ -482,20 +406,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return null;
         }
 
-        /// <summary>
-        /// 配置中のモデル一覧。呼び出し側の走査中に増減しても壊れないようコピーを返す。
-        /// 要素の Wrapper は配置中ずっと同一インスタンスであること（ツリー側が参照比較で追従するため）
-        /// </summary>
+        /// <summary>配置中のモデルのコピー</summary>
         public List<StudioModelStatWrapper> modelList
             => new List<StudioModelStatWrapper>(_models);
 
-        /// <summary>配置中のモデル数。有無の判定だけならコピーを作らずに済む</summary>
         public int modelCount => _models.Count;
 
-        /// <summary>
-        /// .menu アイテムをシーンに配置し、生成したモデルを返す（失敗時は null）。
-        /// group は呼び出し側の採番をヒントとして受け取るが、名前の一意性は内部で採り直して保証する
-        /// </summary>
+        /// <summary>失敗したら null。group は希望の番号で、使用中なら空いている番号に変える</summary>
         public StudioModelStatWrapper CreateModel(string fileName, string filePath, int group, bool visible)
         {
             ModelInstance instance = null;
@@ -519,17 +436,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", fileName);
                 MTEUtils.LogException(e);
 
-                // 登録前に失敗した分は誰からも参照されず削除もできなくなるため、ここで片付ける
                 instance?.Dispose();
 
                 return null;
             }
         }
 
-        /// <summary>
-        /// 生成済みのモデルをラッパーで包んでシーンへ据え、配置中モデルとして登録する。
-        /// 途中で失敗した場合はラッパーだけ片付けて呼び出し側へ投げ返す (instance の後始末は生成した側の責務)
-        /// </summary>
         private StudioModelStatWrapper RegisterCreatedModel(
             ModelInstance instance,
             string fileName,
@@ -538,7 +450,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             bool visible)
         {
             var modelGo = instance.Root;
-            // ギズモ操作でモデル内部の Transform を壊さないよう、ラッパー越しに動かす
             var resolvedGroup = ResolveGroup(fileName, group);
             var modelName = GetModelName(fileName, resolvedGroup);
             var wrapperGo = new GameObject(modelName);
@@ -574,7 +485,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _disposables[wrapper] = instance;
                 _modelContents[wrapper] = modelGo;
 
-                // 配置直後は操作対象にする（3D 上のハイライトと一覧の選択表示を一致させる）
                 selectedModel = wrapper;
 
                 history.RegisterCreate(wrapper, history.TryCaptureState(wrapper));
@@ -588,7 +498,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>GameObject とその全子孫のレイヤーを設定する</summary>
         private static void SetLayerRecursively(GameObject go, int layer)
         {
             go.layer = layer;
@@ -598,9 +507,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 毎フレーム呼ぶ。ギズモ操作による回転をオイラー角キャッシュへ連続な値として取り込む
-        /// </summary>
+        /// <summary>毎フレーム呼ぶ</summary>
         public void Update()
         {
             UpdateGizmoKeyInput();
@@ -617,7 +524,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var t = go.transform;
                 var cache = GetOrCreateRotationCache(model, t);
 
-                // 前フレームから変わっていなければ何もしない（== は近似比較）
+                // Quaternion の == は近似比較
                 if (t.localRotation == cache.rotation)
                 {
                     continue;
@@ -627,13 +534,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 cache.rotation = t.localRotation;
             }
 
-            // オイラー角の確定後に見ないと、回転の差分を過渡状態のまま拾ってしまう
             history.UpdateTransformAggregation(_models, isModelEditMode);
 
             UpdateHighlight();
         }
 
-        /// <summary>モデルのオイラー角（キャッシュ値）。UI 表示・編集はこれを使う</summary>
+        /// <summary>連続なオイラー角。表示と編集はこれを使う</summary>
         public Vector3 GetEulerAngles(StudioModelStatWrapper model)
         {
             var go = model?.obj as GameObject;
@@ -644,7 +550,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return GetOrCreateRotationCache(model, go.transform).eulerAngles;
         }
 
-        /// <summary>モデルのオイラー角を設定し、Transform に反映する</summary>
         public void SetEulerAngles(StudioModelStatWrapper model, Vector3 eulerAngles)
         {
             var go = model?.obj as GameObject;
@@ -674,15 +579,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return cache;
         }
 
-        /// <summary>
-        /// rotation を表すオイラー角のうち、prev に最も近いものを返す。
-        /// Quaternion.Euler へ戻せば必ず元の回転に一致する (表現を選び直すだけで丸めない)
-        /// </summary>
         private static Vector3 ContinuousEuler(Quaternion rotation, Vector3 prev)
         {
             var euler = rotation.eulerAngles;
-            // 同じ回転を表すもう 1 つの解。Unity の合成順 Z→X→Y では X が中間軸のため、
-            // X だけ 180-x となり Y/Z は +180 する。ジンバル付近ではこちらが前フレームに近い
+            // Unity の回転順 Z→X→Y では (180-x, y+180, z+180) も同じ回転を表す
             var mirrored = new Vector3(180f - euler.x, euler.y + 180f, euler.z + 180f);
 
             var nearestEuler = NearestEuler(euler, prev);
@@ -692,7 +592,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 : nearestMirrored;
         }
 
-        /// <summary>各成分を 360 度単位でずらし、prev に最も近い値へ揃える</summary>
         private static Vector3 NearestEuler(Vector3 euler, Vector3 prev)
         {
             return new Vector3(
@@ -701,18 +600,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 prev.z + Mathf.DeltaAngle(prev.z, euler.z));
         }
 
-        /// <summary>
-        /// モデルのアタッチ状態を返す。未アタッチなら null
-        /// </summary>
+        /// <summary>未アタッチなら null</summary>
         public AttachState GetAttachState(StudioModelStatWrapper model)
         {
             AttachState state;
             return model != null && _attachStates.TryGetValue(model, out state) ? state : null;
         }
 
-        /// <summary>
-        /// 現在のアタッチ先が AttachPoints の何番目か。未アタッチ・該当なしは 0 (なし)
-        /// </summary>
+        /// <summary>AttachPoints の番号。未アタッチや該当なしは 0</summary>
         public int GetAttachPointIndex(StudioModelStatWrapper model)
         {
             var state = GetAttachState(model);
@@ -734,11 +629,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return MTEUtils.GetMaidByGuid(state.maidGuid);
         }
 
-        /// <summary>
-        /// UI からの付け替え。SceneEditor の編集モードへ入ってから付け替える
-        /// (編集モード外はタイムラインが毎フレーム再生値を書き戻し、付け替えが元に戻るため)。
-        /// SceneEditor から来る付け替え (AttachByBoneName) では呼ばないこと
-        /// </summary>
         public void AttachFromUI(StudioModelStatWrapper model, Maid maid, AttachPoint point)
         {
             Attach(model, maid, point);
@@ -762,11 +652,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // 付け替えでローカル値が変わるため、履歴の控えは Transform ごと取る
             var historyState = history.TryCaptureState(model);
 
-            // モデルへのアタッチはワールド姿勢を保って付けるので、外すときも保つ。
-            // 原点へリセットすると付けて外すだけで位置と見た目の大きさが変わってしまう
             var keepWorld = GetParentModel(model) != null;
 
             Transform parent;
@@ -817,7 +704,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return state != null ? FindModelByName(state.parentModelName) : null;
         }
 
-        /// <summary>循環したデータでも止まるよう、親をたどる深さの上限</summary>
         private const int MaxAttachDepth = 64;
 
         /// <summary>model を parent へ付けられるか。自分自身・自分の子孫・管理外のモデルは不可</summary>
@@ -840,15 +726,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return true;
         }
 
-        /// <summary>UI からモデルへ付け替える。AttachFromUI と同じく先に SceneEditor の編集モードへ入る</summary>
         public void AttachToModelFromUI(StudioModelStatWrapper model, StudioModelStatWrapper parent)
         {
             AttachToModel(model, parent, "");
         }
 
         /// <summary>
-        /// モデルを別のモデルへアタッチする。boneName は親モデル内のボーン名だが、今は原点 (空) だけに対応する。
-        /// メイドへのアタッチと違い、ワールド位置・回転・見た目の拡縮を保ったまま付け替える。付けられなければ何もせず false
+        /// ワールド位置・回転・見た目の拡縮を保って別のモデルへ付け替える。boneName は空だけに対応する。
+        /// 付けられなければ何もせず false
         /// </summary>
         public bool AttachToModel(StudioModelStatWrapper model, StudioModelStatWrapper parent, string boneName)
         {
@@ -878,26 +763,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return true;
         }
 
-        /// <summary>付け替え先の直下に置き、ローカル位置・回転をリセットする。拡縮はアタッチ後も見た目を保つため維持する</summary>
         private void ReparentAndReset(StudioModelStatWrapper model, GameObject go, Transform parent)
         {
             go.transform.SetParent(parent, false);
             go.transform.localPosition = Vector3.zero;
-            // 回転はキャッシュ経由でリセットし、UI 表示との整合を保つ
             SetEulerAngles(model, Vector3.zero);
         }
 
-        /// <summary>付け替え先の直下へ、ワールド位置・回転・見た目の拡縮を保ったまま移す</summary>
         private void ReparentKeepingWorld(StudioModelStatWrapper model, GameObject go, Transform parent)
         {
             go.transform.SetParent(parent, true);
-            // ローカル回転が変わるので、古いオイラー角を UI に出さないようキャッシュを捨てる
             _rotationCaches.Remove(model);
         }
 
         /// <summary>
-        /// model に付いている子モデルを、ワールド位置を保ったまま配置ルートへ戻す。
-        /// 親のラッパーを破棄すると子も一緒に破棄されるため、削除の前に呼ぶ。履歴には積まない
+        /// Unity は親を破棄すると子も破棄するため、model に付いた子モデルを削除の前に配置ルートへ戻す。履歴には積まない
         /// </summary>
         private void DetachChildModels(StudioModelStatWrapper model)
         {
@@ -915,27 +795,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (childGo != null)
                 {
                     ReparentKeepingWorld(child, childGo, root);
-                    // ローカル値が変わるので履歴の基準を取り直す
-                    // (取り直さないと、編集モード中は次のフレームで「移動」として履歴に積まれる)
                     history.Rebase(child);
                 }
             }
         }
 
-        /// <summary>
-        /// ボーン名に対応するアタッチポイントを返す。
-        /// 定番一覧に無いボーンは表示名をボーン名で代用した臨時のポイントにする
-        /// </summary>
         private static AttachPoint FindOrCreateAttachPoint(string boneName)
         {
             return AttachPoints.Find(p => p.boneName == boneName)
                 ?? new AttachPoint { displayName = boneName, boneName = boneName };
         }
 
-        /// <summary>
-        /// 保存データのアタッチ状態を復元する。未アタッチならワールド配置へ戻す。
-        /// アタッチ先モデルがまだ無いときは false (呼び出し側で親の復元後に再試行する)
-        /// </summary>
+        /// <summary>アタッチ先モデルがまだ無ければワールド配置に戻して false</summary>
         internal bool RestoreAttachState(StudioModelStatWrapper model, ModelPlacementPresetItem item)
         {
             if (!string.IsNullOrEmpty(item.attachModelName))
@@ -948,7 +819,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 if (!AttachToModel(model, parent, item.attachBoneName))
                 {
-                    // 循環するデータなど。ワールド配置に落として位置だけは入れ直せるようにする
                     Attach(model, null, null);
                 }
                 return true;
@@ -961,8 +831,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var maid = FindAttachTargetMaid(item.attachMaidGuid);
-            // タイムライン経由のアタッチは定番一覧に無いボーンも使うため、
-            // 一覧に無いボーン名は臨時のアタッチポイントとして復元する
             var point = FindOrCreateAttachPoint(item.attachBoneName);
             if (maid == null)
             {
@@ -975,10 +843,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return true;
         }
 
-        /// <summary>
-        /// guid からアタッチ先メイドを引く。別セーブのプリセットなど guid が一致しない場合は
-        /// 親メイドの一覧の先頭のキャラで代替する（見つからなければ null）
-        /// </summary>
         private static Maid FindAttachTargetMaid(string maidGuid)
         {
             var maid = MTEUtils.GetMaidByGuid(maidGuid);
@@ -997,18 +861,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return firstMaid;
         }
 
-        /// <summary>
-        /// 自前で配置したモデルかどうか
-        /// </summary>
         public bool Owns(StudioModelStatWrapper model)
         {
             return model != null && model.pluginName == PluginName;
         }
 
-        /// <summary>
-        /// 配置モデルの表示状態を切り替える。自前配置分でなければ何もしない
-        /// （MTE 側モデルの visible は MTE の管轄のため触らない）
-        /// </summary>
         public void SetVisible(StudioModelStatWrapper model, bool visible)
         {
             if (!Owns(model))
@@ -1034,9 +891,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             history.RegisterVisible(model, historyState, visible);
         }
 
-        /// <summary>
-        /// 配置したモデルを破棄する。自前配置分でなければ何もしない
-        /// </summary>
         public void DeleteModel(StudioModelStatWrapper model)
         {
             if (!Owns(model))
@@ -1044,11 +898,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            // 破棄すると状態を読めなくなるため、履歴用の控えは削除前に取る
             var historyState = history.TryCaptureState(model);
             var historyName = model.displayName;
 
-            // 破棄済みモデルを選択したままにはできないため解除する
             if (selectedModel == model)
             {
                 selectedModel = null;
@@ -1086,10 +938,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             history.RegisterDelete(model, historyState, historyName);
         }
 
-        /// <summary>
-        /// ラッパーが外から破棄された配置 (アタッチ先のキャラが消えたときなど) を一覧から外し、
-        /// Mesh・Material・テクスチャを返す。履歴には積まない。ウィンドウを閉じている間も毎フレーム呼ぶ
-        /// </summary>
+        /// <summary>外から破棄された配置を一覧から外して資源を返す。履歴には積まない。毎フレーム呼ぶ</summary>
         public void ReleaseDestroyedModels()
         {
             List<StudioModelStatWrapper> destroyed = null;
@@ -1121,15 +970,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             modItemManager.UpdateModelItems();
         }
 
-        /// <summary>
-        /// 配置したモデルを全て破棄する。シーンをまたぐと参照が無効になるため遷移時に呼ぶ
-        /// </summary>
         public void DeleteAll()
         {
             selectedModel = null;
 
-            // 一括破棄は 1 体ずつ履歴に積んでも戻せないため登録しない。
-            // 世代を進めて、既存の生成/削除エントリが復活させに来ないようにする
             history.RunSuppressed(() =>
             {
                 foreach (var model in modelList)
@@ -1155,7 +999,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static string GetPresetPath(string name)
             => MTEUtils.CombinePaths(PluginUtils.ModelPresetDirPath, name + ".xml");
 
-        /// <summary>ファイル名に使えない文字を除去する</summary>
         private static string SanitizePresetName(string name)
         {
             if (name == null)
@@ -1171,9 +1014,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return name.Trim();
         }
 
-        /// <summary>
-        /// 保存済みプリセット名の一覧（拡張子なし・名前順）
-        /// </summary>
+        /// <summary>拡張子なし、名前順</summary>
         public List<string> GetPresetNames()
         {
             try
@@ -1194,9 +1035,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 名前付きプリセットを削除する
-        /// </summary>
         public void DeletePreset(string name)
         {
             try
@@ -1221,9 +1059,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 自前配置分の配置内容を名前付きプリセットとして保存する
-        /// </summary>
         public void SavePreset(string name)
         {
             var safeName = SanitizePresetName(name);
@@ -1240,7 +1075,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 var preset = BuildPreset();
 
-                // 書き込み途中の例外で既存ファイルを壊さないよう、一時ファイル経由で置き換える
                 var serializer = new XmlSerializer(typeof(ModelPlacementPreset));
                 using (var stream = new FileStream(tempPath, FileMode.Create))
                 {
@@ -1274,9 +1108,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 名前付きプリセットから配置を復元する。既存の自前配置分は置き換える
-        /// </summary>
+        /// <summary>今の配置をすべて置き換える</summary>
         public bool LoadPreset(string name)
         {
             try
@@ -1298,7 +1130,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 var restored = ApplyPreset(preset);
 
-                // 個別失敗はスキップされるため、実際に復元できた数を報告する
                 MTEUtils.Log("配置プリセットを復元しました。{0} ({1}/{2}体)", safeName, restored, preset.items.Count);
                 return true;
             }
@@ -1310,9 +1141,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 現在の自前配置分の配置内容をプリセットデータとして取り出す
-        /// </summary>
         private ModelPlacementPreset BuildPreset()
         {
             var preset = new ModelPlacementPreset();
@@ -1329,10 +1157,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return preset;
         }
 
-        /// <summary>
-        /// モデル1体分の状態を取り出す。破棄済みなら null。
-        /// プリセット保存と操作履歴のスナップショットで同じ形式を使う
-        /// </summary>
+        /// <summary>破棄済みなら null</summary>
         internal ModelPlacementPresetItem BuildPresetItem(StudioModelStatWrapper model)
         {
             var go = model?.obj as GameObject;
@@ -1343,7 +1168,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var t = go.transform;
             var attach = GetAttachState(model);
-            // 回転はキャッシュ値を保存し、UI に表示している数値と一致させる
             var euler = GetEulerAngles(model);
             var fileName = model.infoWrapper?.fileName;
             return new ModelPlacementPresetItem
@@ -1352,7 +1176,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 filePath = model.infoWrapper?.filePath,
                 group = model.group,
                 visible = model.visible,
-                // UI・アタッチと揃えるためローカル系で保存する
                 posX = t.localPosition.x, posY = t.localPosition.y, posZ = t.localPosition.z,
                 rotX = euler.x, rotY = euler.y, rotZ = euler.z,
                 sclX = t.localScale.x, sclY = t.localScale.y, sclZ = t.localScale.z,
@@ -1363,22 +1186,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             };
         }
 
-        /// <summary>
-        /// プリセットデータを現在のシーンに反映する。既存の自前配置分は置き換える。
-        /// 個別失敗はスキップし、実際に復元できた数を返す
-        /// </summary>
+        /// <summary>今の配置をすべて置き換え、復元できた数を返す</summary>
         internal int ApplyPreset(ModelPlacementPreset preset)
         {
             DeleteAll();
 
-            // 旧形式はアタッチ先がスロット番号のため復元できない。黙って世界配置に落ちると気付けないので知らせる
             if (preset.version < ModelPlacementPreset.AttachGuidVersion)
             {
                 MTEUtils.LogWarning(
                     "旧形式(version {0})の配置プリセットのため、アタッチ情報は復元されません", preset.version);
             }
 
-            // プリセット復元は全体の入れ替えなので、1 体ずつは履歴に積まない
             var restored = 0;
             var pending = new List<KeyValuePair<StudioModelStatWrapper, ModelPlacementPresetItem>>();
             history.RunSuppressed(() =>
@@ -1397,7 +1215,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                 }
 
-                // 親が後ろに並んでいた子は、全員の復元後に付け直す (付け替えは位置を戻すので Transform も入れ直す)
                 foreach (var pair in pending)
                 {
                     if (!RestoreAttachState(pair.Key, pair.Value))
@@ -1409,19 +1226,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
             });
 
-            // 復元直後はどれも選択していない状態にする
             selectedModel = null;
 
             return restored;
         }
 
-        /// <summary>MOD アイテムの menu 拡張子</summary>
         private const string MenuExtension = ".menu";
 
-        /// <summary>
-        /// 保存データからモデル1体を復元する。失敗時は null。
-        /// プリセット復元と操作履歴の undo/redo で同じ経路を使う
-        /// </summary>
+        /// <summary>失敗したら null</summary>
         internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
         {
             var filePath = ResolveMenuPath(item);
@@ -1431,7 +1243,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
 
-            // 保存時と同じ生成経路を再実行してから Transform を適用する。
             var wrapper = CreateModel(item.fileName, filePath, item.group, item.visible);
             if (wrapper?.obj as GameObject == null)
             {
@@ -1440,16 +1251,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             RestoreAttachState(wrapper, item);
 
-            // Attach はローカル位置・回転をリセットするため、必ずアタッチの後に適用する
             ApplyTransform(wrapper, item);
             ApplyLayer(wrapper, item);
             return wrapper;
         }
 
-        /// <summary>
-        /// 保存データの menu のフルパス。保存したパスに無ければ (filePath の無い移植元の形式も)、
-        /// Mod フォルダーの索引から同じ名前のものを、保存したパスに近い順で探す。無ければ null
-        /// </summary>
         private static string ResolveMenuPath(ModelPlacementPresetItem item)
         {
             if (!string.IsNullOrEmpty(item.filePath) && File.Exists(item.filePath))
@@ -1461,9 +1267,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return modItemManager.modFileIndex?.Resolve(item.fileName, nearDirectory);
         }
 
-        /// <summary>
-        /// 保存データの位置・回転・拡縮をモデルへ適用する（アタッチ先は変更しない）
-        /// </summary>
+        /// <summary>アタッチ先は変えない</summary>
         internal void ApplyTransform(StudioModelStatWrapper model, ModelPlacementPresetItem item)
         {
             var go = model?.obj as GameObject;
@@ -1474,19 +1278,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var t = go.transform;
             t.localPosition = new Vector3(item.posX, item.posY, item.posZ);
-            // 回転はキャッシュ経由で適用し、保存した数値がそのまま UI に出るようにする
             SetEulerAngles(model, new Vector3(item.rotX, item.rotY, item.rotZ));
             t.localScale = new Vector3(item.sclX, item.sclY, item.sclZ);
         }
 
-        /// <summary>
-        /// 保存データのレイヤーをモデルへ適用する。
-        /// レイヤーを持たない旧データは生成時の既定（設定値）のままにする
-        /// </summary>
         private void ApplyLayer(StudioModelStatWrapper model, ModelPlacementPresetItem item)
         {
             var go = model?.obj as GameObject;
-            // 未指定 (-1) のほか、外部連携 XML から壊れた番号が来た場合も既定のままにする
             if (go == null || !IsValidLayer(item.layer))
             {
                 return;
@@ -1495,9 +1293,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             SetModelLayer(model, go, item.layer);
         }
 
-        /// <summary>
-        /// ラッパーとモデルの中身のレイヤーを変える。ラッパー直下にアタッチされた別モデルは変えない
-        /// </summary>
         private void SetModelLayer(StudioModelStatWrapper model, GameObject go, int layer)
         {
             go.layer = layer;
@@ -1512,11 +1307,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// 同一 menu 内で未使用の最小 group を返す。
-        /// 呼び出し側（ModItemManager.CreateModel）は最初に一致したモデルで打ち切るため
-        /// 3個目以降が既存の番号と衝突する。名前の一意性はツリーのキーに直結するのでここで採り直す
-        /// </summary>
         private int ResolveGroup(string fileName, int hint)
         {
             var used = new HashSet<int>();
@@ -1533,7 +1323,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return hint;
             }
 
-            // 0 の次は 2 から（"名前 (1)" は使わない既存の採番規則に合わせる）
             if (!used.Contains(0))
             {
                 return 0;
@@ -1553,10 +1342,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return group == 0 ? baseName : baseName + " (" + group + ")";
         }
 
-        /// <summary>
-        /// 新規配置モデルを載せるレイヤー。設定の既定値を使う。
-        /// 配置後は SetLayerType でモデルごとに変えられる
-        /// </summary>
         private static int GetModelLayer()
         {
             return ToLayer(config.defaultModelLayerType);
@@ -1573,7 +1358,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return layer >= 0 ? layer : FallbackCharactorLayer;
         }
 
-        /// <summary>Unity のレイヤー番号として有効か（0〜31 の 32 枚）</summary>
         private static bool IsValidLayer(int layer)
         {
             return layer >= 0 && layer <= MaxLayer;
@@ -1587,19 +1371,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 : ModelLayerType.Default;
         }
 
-        /// <summary>
-        /// レイヤーは GameObject が持つ値を正とし、プラグイン側では別途保持しない
-        /// </summary>
         public ModelLayerType GetLayerType(StudioModelStatWrapper model)
         {
             var go = model?.obj as GameObject;
             return go != null ? ToLayerType(go.layer) : config.defaultModelLayerType;
         }
 
-        /// <summary>
-        /// モデルのレイヤーを切り替える。自前配置分でなければ何もしない
-        /// （MTE 側モデルのレイヤーは MTE の管轄のため触らない）
-        /// </summary>
         public void SetLayerType(StudioModelStatWrapper model, ModelLayerType layerType)
         {
             if (!Owns(model))
@@ -1620,10 +1397,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             history.RegisterLayer(model, historyState, layerType);
         }
 
-        /// <summary>
-        /// レイヤー番号を直接適用する。undo/redo で Default/Charactor 以外の番号
-        /// （外部連携 XML 経由で載った値）もそのまま戻せるようにするための経路
-        /// </summary>
         internal void SetLayer(StudioModelStatWrapper model, int layer)
         {
             var go = Owns(model) ? model.obj as GameObject : null;
@@ -1635,10 +1408,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             SetModelLayer(model, go, layer);
         }
 
-        /// <summary>
-        /// 配置初期位置を返す。カメラの注視点の真下の地面に置く。
-        /// 原点固定だと画面外に配置されて見えず、カメラ前方に置くと注視点からずれるため
-        /// </summary>
         private static Vector3 GetDefaultPosition()
         {
             return SpawnPoint.Default();
@@ -1653,19 +1422,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _parentGo;
         }
 
-        /// <summary>
-        /// 操作ギズモを付ける。種別は dragType に従い排他。
-        /// ゲーム本体の GizmoRender はメインカメラ前提で SceneView 上では操作できないため、
-        /// カメラ非依存の TransformGizmo を ModelGizmoManager 経由で使う
-        /// </summary>
         private void AddGizmo(GameObject target)
         {
             ModelGizmoManager.instance.AddGizmo(target);
         }
 
-        /// <summary>
-        /// 配置済み全モデルのギズモに現在の操作種別を反映
-        /// </summary>
         private void ApplyDragType()
         {
             ModelGizmoManager.instance.SetToolAndVisible(
@@ -1683,7 +1444,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>キー入力でギズモの操作種別を切り替える</summary>
         private void UpdateGizmoKeyInput()
         {
             if (!_isModelEditMode)

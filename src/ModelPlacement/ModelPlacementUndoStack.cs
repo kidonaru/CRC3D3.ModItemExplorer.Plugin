@@ -4,7 +4,6 @@ using System.Collections.Generic;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// 配置の操作の Undo と Redo の積み場。ModelPlacementHistory が作る項目をそのまま積む。
     /// 新しく積むと Redo の分を捨て、上限を超えたら古いものから捨てる。
     /// Undo と Redo は、適用できなくなった項目 (canApply が false) を捨てて次の項目を適用する
     /// </summary>

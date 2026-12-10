@@ -108,9 +108,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static int _treeVersion = 0;
 
-        /// <summary>
-        /// アイテムツリーの子の増減・並べ替えのたびに増える。ロード中はワーカーからも増えるため Interlocked で扱う
-        /// </summary>
+        /// <summary>アイテムツリーの子の増減・並べ替えのたびに増える</summary>
         public static int treeVersion => Thread.VolatileRead(ref _treeVersion);
 
         public static void NotifyTreeChanged()
@@ -123,7 +121,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Dictionary<string, MenuInfo> _menuMap = new Dictionary<string, MenuInfo>(menuCapacity, StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, ModItemBase> _itemPathMap = new Dictionary<string, ModItemBase>(menuCapacity, StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, ModItemBase> _itemNameMap = new Dictionary<string, ModItemBase>(menuCapacity, StringComparer.OrdinalIgnoreCase);
-        private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity); // rid -> path
+        private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity);
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
 
         public static Config config => ConfigManager.instance.config;
@@ -233,7 +231,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
-        /// <summary>&lt;GameDir&gt;\Mod (無ければ作る) と設定の追加のフォルダー</summary>
         private List<string> GetModRoots()
         {
             try
@@ -276,7 +273,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _itemNameMap.GetOrDefault(name) as T;
         }
 
-        /// <summary>選択履歴へ 1 件積み、一覧へ反映する</summary>
         private void AddItemHistory(ModItemBase item)
         {
             itemHistoryManager.Add(item.itemPath);
@@ -302,7 +298,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>モデルを配置する。配置まで到達した場合のみ true を返す</summary>
         private bool CreateMenuModel(MenuItem item)
         {
             try
@@ -390,7 +385,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var tempPath = PluginUtils.MenuCachePath + ".tmp";
             try
             {
-                // 一時ファイルに書き込み
                 using (var binaryWriter = new BinaryWriter(File.Open(tempPath, FileMode.Create)))
                 {
                     binaryWriter.Write(MenuInfo.CacheVersion);
@@ -400,7 +394,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                 }
 
-                // 書き込みが成功したら、既存のファイルを置き換え
                 if (File.Exists(PluginUtils.MenuCachePath))
                 {
                     File.Delete(PluginUtils.MenuCachePath);
@@ -411,7 +404,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 MTEUtils.LogException(e);
 
-                // エラー時は一時ファイルを削除
                 try
                 {
                     if (File.Exists(tempPath))
@@ -489,7 +481,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return false;
             }
 
-            // additem の無い menu (セット、色替え、削除用) はモデルとして置けない
             if (string.IsNullOrEmpty(menu.modelFileName))
             {
                 return false;
@@ -622,7 +613,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
 
-            // 拡張子がない場合は.menuとして扱う
             if (!menuFileName.EndsWith(".menu", StringComparison.OrdinalIgnoreCase) &&
                 !menuFileName.EndsWith(".mod", StringComparison.OrdinalIgnoreCase))
             {
@@ -632,12 +622,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _menuMap.GetOrDefault(menuFileName);
         }
 
-        /// <summary>
-        /// 配置中モデルの表示名。menu 由来なら menu 名、背景オブジェクトなら nei の名前。
-        /// StudioModelStatWrapper.displayName は GameObject 名 (menu/アセットバンドルのファイル名) の
-        /// 使い回しで人間向けではないため、解決規則をここに集約して呼び出し側で共有する。
-        /// どちらも引けない場合は null を返し、フォールバックは呼び出し側に任せる
-        /// </summary>
         public string GetModelBaseName(StudioModelStatWrapper model)
         {
             var fileName = model?.infoWrapper?.fileName;
@@ -651,10 +635,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return null;
         }
 
-        /// <summary>
-        /// 一覧表示用のモデル名。GetModelBaseName の結果に同一アイテムの連番を付与し、
-        /// 解決できない場合は displayName (ファイル名ベース、連番込み) にフォールバックする
-        /// </summary>
         public string GetModelDisplayName(StudioModelStatWrapper model)
         {
             if (model == null)
@@ -671,10 +651,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return model.group == 0 ? baseName : baseName + " (" + model.group + ")";
         }
 
-        /// <summary>
-        /// 配置中モデルのサムネ。背景オブジェクトは menu を持たないため、
-        /// アイテム一覧 (BgObjectItem.thum) と同じくサムネイル (マイルームのみ) か共通アイコンを出す
-        /// </summary>
         public Texture2D GetModelThum(StudioModelStatWrapper model)
         {
             var fileName = model?.infoWrapper?.fileName;
@@ -791,7 +767,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     var baseItem = GetItemByName<MenuItem>(baseFileName);
 
-                    // バリエーション元がない場合、最初のメニューをベースとして表示
                     if (baseItem == null)
                     {
                         var baseMenu = variationMenuList[0];
@@ -848,7 +823,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             foreach (var child in rootItem.children)
             {
-                // 履歴は新しい順が意味を持つため、ソート順の変更を反映しない
                 if (child == historyRootItem)
                 {
                     continue;
@@ -992,10 +966,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             SortItemChildren(favoriteRootItem);
         }
 
-        /// <summary>
-        /// 選択履歴の一覧を作り直す。新しい順を保つためソートはしない。
-        /// MODの削除などで解決できないパスは表示から外すだけで、履歴自体は残す
-        /// </summary>
         public void UpdateHistoryItems()
         {
             MTEUtils.LogDebug("[ModMenuItemManager] UpdateHistoryItems");
@@ -1103,7 +1073,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 if (itemName[0] == '.')
                 {
-                    return null; // .で始まるディレクトリは無視
+                    return null;
                 }
 
                 var itemPath = itemName;
@@ -1187,10 +1157,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return item;
         }
 
-        /// <summary>
-        /// 既存アイテムの表示名を差し替える。名前が変わると折り返し行数も変わるため、
-        /// 描画側が持つ高さのキャッシュ (nameHeight) も作り直させる
-        /// </summary>
         private static void SetItemName(ModItemBase item, string name)
         {
             if (item.name == name)
@@ -1256,10 +1222,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return File.GetLastWriteTime(path).Ticks;
         }
 
-        /// <summary>
-        /// menu のフルパスを、一覧の Mod の下のパスにする。&lt;GameDir&gt;\Mod の中はそのまま、
-        /// 追加のフォルダーの中は、そのフォルダーの名前の 1 段の下に置く
-        /// </summary>
         private string GetModRelativePath(string filePath)
         {
             foreach (var root in modFileIndex.Roots)
@@ -1279,7 +1241,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return GetRelativePath(ModDirPath, filePath);
         }
 
-        /// <summary>一覧のフォルダーのパス (Mod\...) を、そのフォルダーのフルパスにする。GetModRelativePath の逆</summary>
         private string GetDirFullPath(string itemPath)
         {
             if (modFileIndex != null)
@@ -1327,8 +1288,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            //MTEUtils.LogDebug("[ModMenuItemManager] RemoveItem itemPath={0} itemName={1}", item.itemPath, item.itemName);
-
             if (item.children != null)
             {
                 var children = item.children.ToList();
@@ -1341,7 +1300,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             item.RemoveFromParent();
-            // 名前引きに載せないアイテム (HandMenuItem) もあるため、同名の別アイテムを巻き込まないよう自分のときだけ消す
             ModItemBase namedItem;
             if (_itemNameMap.TryGetValue(item.itemName, out namedItem) && namedItem == item)
             {
@@ -1385,7 +1343,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public override void OnChangedSceneLevel(Scene scene, LoadSceneMode sceneMode)
         {
-            // シーンをまたぐと配置モデルは無効になるため、UIの表示状態に関わらず自前配置分を破棄する
             modelPlacerManager.DeleteAllSelfModels();
             UpdateModelItems();
 

@@ -18,7 +18,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private const string AttachBone = "Bip01 Head";
         private const int MaxListedFailures = 10;
 
-        /// <summary>StartLifecycle で menus を省いたときに置く .menu</summary>
         private static readonly string[] LifecycleMenus =
         {
             "ck_水飲み器.menu",
@@ -226,7 +225,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ExpectRecreatedPlacementKeepsLaterEntries(run, paths[0], added);
             yield return null;
 
-            // Undo と Redo で作り直した配置は別のインスタンスになるので、ここから先は今の一覧を使う
             models = placer.modelList;
             snapshots = new List<string> { Snapshot() };
 
@@ -317,10 +315,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             run.Expect(IsCensusZero(), "全削除の次のフレームの Census が 0 でない: " + Census());
         }
 
-        /// <summary>
-        /// 置いて動かし、Undo 2 回と Redo 2 回で動かした後に戻ることと、
-        /// 置いて消し、削除の Undo で作り直した配置が配置の Undo で消えることを確かめる。終わると initial の状態に戻す
-        /// </summary>
         private static void ExpectRecreatedPlacementKeepsLaterEntries(LifecycleRun run, string path, string initial)
         {
             var history = placer.history;
@@ -353,9 +347,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ExpectSnapshot(run, initial, "削除と配置を Undo した後");
         }
 
-        /// <summary>
-        /// 同じ menu を 2 つ置いて片方を再読込し、再読込した方だけが Mod のテクスチャを読み直した別のテクスチャになることを確かめる
-        /// </summary>
         private static void ExpectReload(LifecycleRun run, string path)
         {
             var reloaded = placer.CreateModel(Path.GetFileName(path), path, 0, true);
@@ -410,7 +401,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             run.Expect(actual == expected, $"{what} の状態が違う\n  期待: {expected}\n  実際: {actual}");
         }
 
-        /// <summary>配置の状態を名前の順に並べた文字列。float は往復できる形で書く</summary>
         private static string Snapshot()
         {
             return string.Join(" | ", placer.modelList

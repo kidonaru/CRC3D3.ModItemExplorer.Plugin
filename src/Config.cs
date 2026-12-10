@@ -18,16 +18,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         Redo,
     }
 
-    /// <summary>
-    /// 配置モデルを載せるレイヤー。キャラだけを対象にしたゲーム側・他プラグインの処理
-    /// （PostEffects の SSAO 除外マスク、メイド非表示の cullingMask 操作など）に
-    /// 巻き込まれるかどうかがこれで決まる
-    /// </summary>
     public enum ModelLayerType
     {
-        /// <summary>Room/Chair/Tree などゲーム側の背景プロップと同じ扱い</summary>
         Default,
-        /// <summary>メイドと同じ扱い</summary>
         Charactor,
     }
 
@@ -48,7 +41,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         [XmlAttribute]
         public int version = 0;
 
-        // 動作設定
         public bool pluginEnabled = true;
         public float keyRepeatTimeFirst = 0.15f;
         public float keyRepeatTime = 1f / 30f;
@@ -62,15 +54,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public ContentMode contentMode = ContentMode.モデル;
         public GizmoTargetType gizmoTargetType = GizmoTargetType.All;
         public ModelLayerType defaultModelLayerType = ModelLayerType.Default;
-        // 配置モデルのマテリアル色を書き換える演出なので、色を見ながら調整したい場合に切れるようにする
         public bool modelSelectHighlight = true;
-        // <GameDir>\Mod のほかに読む Mod フォルダー
         [XmlArray("extraModDirs")]
         [XmlArrayItem("value")]
         public List<string> extraModDirs = new List<string>();
 
-        // 表示設定
-        // UI 倍率 (1 = 100%)。SceneEditor が有効ならそちらに従い、この値は使わない
         public float uiScale = 1f;
         public int windowWidth = 960;
         public int windowHeight = 480;
@@ -84,10 +72,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public int modelOperationWindowWidth = 510;
         public int modelOperationWindowHeight = 420;
 
-        // 色設定
         public Color windowHoverColor = new Color(48 / 255f, 48 / 255f, 48 / 255f, 224 / 255f);
 
-        // お気に入りアイテム
         [XmlIgnore]
         public HashSet<string> favoriteItemPathSet = new HashSet<string>();
 
@@ -145,7 +131,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 foreach (var pair in value)
                 {
-                    //PluginUtils.LogDebug("keyBind: " + pair.key + " = " + pair.value);
                     keyBinds[pair.key] = new KeyBind(pair.value);
                 }
             }
