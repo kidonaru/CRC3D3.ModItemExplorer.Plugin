@@ -30,7 +30,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool _active;
 
-        /// <summary>画面中心のレイに沿った、見えている面までの距離。まだ読めていないか、何も描かれていなければ null</summary>
+        /// <summary>カメラの位置から画面中心の方向に、見えている面までの距離。まだ読めていないか、何も描かれていなければ null</summary>
         public float? distance { get; private set; }
 
         public void Begin()

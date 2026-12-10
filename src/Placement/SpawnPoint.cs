@@ -18,7 +18,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (cameraMain == null || cameraMain.camera == null)
                 return Vector3.zero;
 
-            var ray = cameraMain.camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            // ViewportPointToRay の始点は近くのクリップ面にあるので、距離の起点をカメラの位置にそろえる
+            var camera = cameraMain.camera;
+            var ray = new Ray(camera.transform.position, camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)).direction);
             var distance = Mathf.Min(surfaceDistance ?? ColliderOrFloorDistance(ray), MaxDistance);
             return ray.GetPoint(distance);
         }
