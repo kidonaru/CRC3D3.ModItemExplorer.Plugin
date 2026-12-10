@@ -103,7 +103,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             { KeyBindType.GizmoMove, new KeyBind("Z") },
             { KeyBindType.GizmoRotate, new KeyBind("X") },
             { KeyBindType.GizmoScale, new KeyBind("C") },
-            { KeyBindType.FreeCamera, new KeyBind("Alt+C") },
+            { KeyBindType.FreeCamera, new KeyBind("Alt+K") },
         };
 
         public struct KeyBindPair
