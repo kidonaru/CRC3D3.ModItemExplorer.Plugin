@@ -37,7 +37,8 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）と CRC 3D 3 公式の�
 
 ## 決まり
 
-- 作業場所は `D:\CRC 3D 3\work\CRC3D3.ModItemExplorer.Plugin`。git worktree を使わず、ブランチ `main` で直接作業する
+- 作業場所は `D:\CRC 3D 3\work\CRC3D3.ModItemExplorer.Plugin`。git worktree は使わない。この作業ディレクトリで `main` から作業ブランチを切ってコミットし、`main` には直接コミットしない
+- `main` へは、作業ブランチに `/pstack:no-comments` をかけて直してからマージする
 - 移植元 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` と `CRC3D3.MToonMaid.Plugin` は読むだけ
 - 名前空間は `CRC3D3.ModItemExplorer.Plugin`。MTEUtils 由来は `COM3D2.MotionTimelineEditor` のままにする
 - `Formats`・`Files`・`Rendering/Rules`・`Camera/FreeCameraMotion.cs`・`BgObject/BgObjectInfo.cs`・`BgObject/OfficialBgObjectNames.cs` は UnityEngine の構造体だけを使い、テストプロジェクトから実機なしで動かせるように保つ
