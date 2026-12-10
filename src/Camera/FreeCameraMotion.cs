@@ -50,25 +50,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public const float MinDistance = 0.1f;
 
         public const float MaxDistance = 100f;
-        public const float EnterDistance = 2f;
         public const float MaxPitch = 89f;
 
         private const double Deg2Rad = Math.PI / 180.0;
         private const double Rad2Deg = 180.0 / Math.PI;
 
-        /// <summary>position から forward を向くカメラの EnterDistance 先を注視点にする。pitch は ±MaxPitch に収める</summary>
-        public static FreeCameraOrbit Enter(Vector3 position, Vector3 forward)
+        /// <summary>position から forward を向くカメラの distance 先を注視点にする。distance は MinDistance〜MaxDistance、pitch は ±MaxPitch に収める</summary>
+        public static FreeCameraOrbit Enter(Vector3 position, Vector3 forward, float distance)
         {
             var horizontal = Math.Sqrt((double)forward.x * forward.x + (double)forward.z * forward.z);
             var yaw = (float)(Math.Atan2(forward.x, forward.z) * Rad2Deg);
             var pitch = Clamp((float)(Math.Atan2(-forward.y, horizontal) * Rad2Deg), -MaxPitch, MaxPitch);
-            var target = position + Forward(yaw, pitch) * EnterDistance;
+            distance = Clamp(distance, MinDistance, MaxDistance);
+            var target = position + Forward(yaw, pitch) * distance;
             return new FreeCameraOrbit
             {
                 target = target,
                 targetGoal = target,
-                distance = EnterDistance,
-                targetDistance = EnterDistance,
+                distance = distance,
+                targetDistance = distance,
                 yaw = yaw,
                 pitch = pitch,
             };

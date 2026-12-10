@@ -21,6 +21,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public bool isActive => _session != null;
 
+        /// <summary>フリーカメラが回っている注視点。フリーカメラでなければ null</summary>
+        public Vector3? pivot => _session?.orbit.target;
+
         private static Config config => ConfigManager.instance.config;
         private static WindowManager windowManager => WindowManager.instance;
 
@@ -61,7 +64,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 camera = camera,
                 savedPosition = transform.position,
                 savedRotation = transform.rotation,
-                orbit = FreeCameraMotion.Enter(transform.position, transform.forward),
+                orbit = FreeCameraMotion.Enter(
+                    transform.position, transform.forward, Vector3.Dot(camera.targetPosition - transform.position, transform.forward)),
             };
             camera.cameraType = CameraMain.CameraType.Free;
         }

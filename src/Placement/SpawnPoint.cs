@@ -10,7 +10,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private const float GroundSearchDepth = 2.5f;
 
         /// <summary>
-        /// カメラの注視点の真下の地面。注視点は、ゲームのカメラが対象を回っている間は targetPosition、
+        /// カメラの注視点の真下の地面。注視点は、フリーカメラの間はその注視点、ゲームのカメラが対象を回っている間は targetPosition、
         /// 一人称などで回っていない間は視線の先 (壁があればその手前)。地面が見つからなければ注視点そのもの
         /// </summary>
         public static Vector3 Default()
@@ -18,9 +18,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var cameraMain = GameMain.MainCamera;
             if (cameraMain == null || cameraMain.camera == null)
                 return Vector3.zero;
-            var lookAt = cameraMain.cameraType == CameraMain.CameraType.Target
-                ? cameraMain.targetPosition
-                : InFront(cameraMain.camera.transform);
+            var lookAt = FreeCameraManager.instance.pivot
+                ?? (cameraMain.cameraType == CameraMain.CameraType.Target
+                    ? cameraMain.targetPosition
+                    : InFront(cameraMain.camera.transform));
             return Ground(lookAt);
         }
 

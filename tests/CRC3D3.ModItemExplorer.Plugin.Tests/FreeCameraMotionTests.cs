@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Xunit;
 
 namespace CRC3D3.ModItemExplorer.Plugin.Tests
@@ -8,11 +8,12 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         private const int SettleFrames = 200;
 
         private static readonly Vector3 CameraPosition = new Vector3(1f, 2f, 3f);
+        private const float FocusDistance = 2f;
 
         /// <summary>CameraPosition から yaw・pitch の向きで入ったカメラ</summary>
         private static FreeCameraOrbit Entered(float yaw, float pitch)
         {
-            return FreeCameraMotion.Enter(CameraPosition, FreeCameraMotion.Forward(yaw, pitch));
+            return FreeCameraMotion.Enter(CameraPosition, FreeCameraMotion.Forward(yaw, pitch), FocusDistance);
         }
 
         private static FreeCameraOrbit Run(FreeCameraOrbit orbit, FreeCameraInput input, int frames = 1)
@@ -43,17 +44,31 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         {
             var forward = new Vector3(x, y, z);
 
-            var orbit = FreeCameraMotion.Enter(CameraPosition, forward);
+            var orbit = FreeCameraMotion.Enter(CameraPosition, forward, FocusDistance);
 
             AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
             AssertNear(forward.normalized, FreeCameraMotion.Forward(orbit.yaw, orbit.pitch));
-            Assert.Equal(FreeCameraMotion.EnterDistance, orbit.distance);
+            Assert.Equal(FocusDistance, orbit.distance);
+        }
+
+        [Theory]
+        [InlineData(-5f, 0.1f)]
+        [InlineData(0.05f, 0.1f)]
+        [InlineData(7f, 7f)]
+        [InlineData(500f, 100f)]
+        public void EnteringOrbitsTheGivenFocusWithinTheDistanceRange(float distance, float expected)
+        {
+            var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.forward, distance);
+
+            Assert.Equal(expected, orbit.distance);
+            AssertNear(CameraPosition + Vector3.forward * expected, orbit.target);
+            AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
         }
 
         [Fact]
         public void EnteringStraightDownClampsPitchAndKeepsTheCameraWhereItWas()
         {
-            var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.down);
+            var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.down, FocusDistance);
 
             Assert.Equal(FreeCameraMotion.MaxPitch, orbit.pitch);
             AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
