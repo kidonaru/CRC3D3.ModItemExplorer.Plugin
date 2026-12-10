@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>景品データ (GachaponPrizesData) の 1 行</summary>
     public struct OfficialPrize
     {
         public string assetName;
@@ -11,7 +10,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public string category;
     }
 
-    /// <summary>Bg カタログのキーから、ツリーに出す小道具の名前とカテゴリを決める</summary>
     public static class OfficialBgObjectNames
     {
         private const string PropMarker = "odogu";
@@ -22,7 +20,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static readonly char[] TokenSeparators = { '_', ' ' };
 
-        /// <summary>接頭辞を外したキーの最初の語 → カテゴリ。景品データのカテゴリ名と揃える</summary>
         private static readonly Dictionary<string, string> CategoryByToken =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -44,10 +41,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 { "beam", "照明" },
             };
 
-        /// <summary>
-        /// keys のうち小道具 (odogu を含むもの) を、大小を無視して重複を除いて返す。
-        /// prizes は id 順に渡す。同じアセットの行が複数あれば先の行を使う
-        /// </summary>
         public static List<BgObjectInfo> CreateInfoList(IEnumerable<string> keys, IEnumerable<OfficialPrize> prizes)
         {
             var prizeMap = new Dictionary<string, OfficialPrize>(StringComparer.OrdinalIgnoreCase);

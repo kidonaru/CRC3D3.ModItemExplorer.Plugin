@@ -307,7 +307,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// 公式の小道具のタイル用アイコン。128x128 PNG (base64)。
         /// 差し替えるときは assets/icons/generate.js を実行して出力を貼り替えること
         /// </summary>
         public readonly static byte[] BgObjectIcon = Convert.FromBase64String(

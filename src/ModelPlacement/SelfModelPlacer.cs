@@ -466,7 +466,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>Bg カタログの prefab を置く。失敗したら null</summary>
         public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
         {
             GameObject modelGo = null;
@@ -483,7 +482,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 SetLayerRecursively(modelGo, GetModelLayer());
                 PrepareGamePrefabInstance(modelGo);
 
-                // Mesh と Material は prefab のものなので、破棄するのは GameObject だけ
                 return RegisterCreatedModel(modelGo, null, assetName, null, group, visible, keepPrefabTransform: true);
             }
             catch (Exception e)
@@ -524,10 +522,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>
-        /// instance は .menu から作ったときだけ渡し、削除のときに Dispose する。
-        /// keepPrefabTransform なら modelGo のローカルの変換を prefab のまま残す
-        /// </summary>
         private StudioModelStatWrapper RegisterCreatedModel(
             GameObject modelGo,
             ModelInstance instance,
@@ -1295,7 +1289,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private const string MenuExtension = ".menu";
 
-        /// <summary>拡張子の無いものは Bg カタログの prefab のキー</summary>
         internal static string ResolvePlacementType(string fileName)
         {
             return string.IsNullOrEmpty(fileName) || !string.IsNullOrEmpty(Path.GetExtension(fileName))

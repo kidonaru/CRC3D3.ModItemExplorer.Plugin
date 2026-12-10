@@ -7,13 +7,11 @@ using WfSystem.Catalog;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    /// <summary>ゲームの Bg カタログにある小道具を列挙する</summary>
     public static class OfficialBgObjectLoader
     {
         /// <summary>PrepareOnMainThread で作った一覧。ワーカーはこちらだけを読む</summary>
         private static List<BgObjectInfo> _snapshot = new List<BgObjectInfo>();
 
-        /// <summary>ワーカー用の控えを作る。メインスレッドから呼ぶ</summary>
         public static void PrepareOnMainThread()
         {
             try

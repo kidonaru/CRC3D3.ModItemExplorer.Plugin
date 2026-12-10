@@ -14,12 +14,10 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             "ボウリング", "ライブステージ", "NEI", "照明", "その他",
         };
 
-        /// <summary>実機で Bg カタログから集めた小道具の全キー (docs/experiments/official-objects/probe_odogu.tsv)</summary>
         private static List<string> PropKeys() => ReadSurvey("probe_odogu.tsv").Select(c => c[0]).ToList();
 
         private static List<string> StageKeys() => ReadSurvey("probe_stage.tsv").Select(c => c[0]).ToList();
 
-        /// <summary>景品データの全行を id 順に (docs/experiments/official-objects/gachapon.tsv)</summary>
         private static List<OfficialPrize> Prizes() => ReadSurvey("gachapon.tsv")
             .Select(c => new OfficialPrize { displayName = c[1], assetName = c[2], category = c[3] })
             .ToList();

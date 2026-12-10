@@ -135,10 +135,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity);
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
 
-        /// <summary>公式の小道具の配置名 (officialAssetName) -> 情報。配置中アイテムの表示名に使う</summary>
         private Dictionary<string, BgObjectInfo> _officialBgObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>公式の小道具を置く Official 直下のフォルダー名</summary>
         public static readonly string OfficialBgObjectDirName = "背景オブジェクト";
 
         public static Config config => ConfigManager.instance.config;
@@ -536,10 +534,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 OfficialBgObjectDirName, OfficialBgObjectLoader.LoadAll());
         }
 
-        /// <summary>
-        /// Official/&lt;dirName&gt;/&lt;カテゴリ&gt;/ に登録し、配置名 -> 情報 の辞書を返す。
-        /// 配置中一覧の描画 (メインスレッド) が毎フレーム引くため、呼び出し側は辞書を参照ごと差し替える
-        /// </summary>
         private Dictionary<string, BgObjectInfo> RegisterOfficialBgObjectItems(
             string dirName, List<BgObjectInfo> infoList)
         {
@@ -720,7 +714,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return _menuMap.GetOrDefault(menuFileName);
         }
 
-        /// <summary>一覧から消えている場合は null</summary>
         public BgObjectInfo GetBgObjectInfo(string fileName)
         {
             if (!IsBgObjectModelFileName(fileName))
