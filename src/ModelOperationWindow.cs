@@ -9,7 +9,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582880;
 
-        public readonly static int MIN_WINDOW_WIDTH = 510;
+        public readonly static int MIN_WINDOW_WIDTH = 380;
 
         public static int MIN_WINDOW_HEIGHT =>
             HEADER_HEIGHT + (int)(GUIView.defaultPadding.y * 2 + GUIView.defaultMargin * 3)
@@ -141,18 +141,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             placer.Update();
 
-            if (isShowWnd && !windowManager.isTyping)
-            {
-                if (config.GetKeyDown(KeyBindType.Undo))
-                {
-                    placer.history.Undo();
-                }
-                else if (config.GetKeyDown(KeyBindType.Redo))
-                {
-                    placer.history.Redo();
-                }
-            }
-
             var isModelMode = windowManager.modItemWindow != null
                 && windowManager.modItemWindow.isModelMode;
 
@@ -235,8 +223,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public readonly static int RELOAD_BUTTON_WIDTH = 100;
 
-        private readonly static int UNDO_BUTTON_WIDTH = 60;
-
         private void DrawTabRow(GUIView view)
         {
             view.BeginHorizontal();
@@ -249,18 +235,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     placer.ReloadModel(selectedModel);
                 }
 
-                view.currentPos.x = view.viewRect.width - view.padding.x * 2
-                    - RESET_BUTTON_WIDTH - (UNDO_BUTTON_WIDTH + view.margin) * 2;
-
-                if (view.DrawButton("元に戻す", UNDO_BUTTON_WIDTH, ROW_HEIGHT, placer.history.undoStack.canUndo))
-                {
-                    placer.history.Undo();
-                }
-
-                if (view.DrawButton("やり直す", UNDO_BUTTON_WIDTH, ROW_HEIGHT, placer.history.undoStack.canRedo))
-                {
-                    placer.history.Redo();
-                }
+                view.currentPos.x = view.viewRect.width - view.padding.x * 2 - RESET_BUTTON_WIDTH;
 
                 DrawResetButton(view);
             }

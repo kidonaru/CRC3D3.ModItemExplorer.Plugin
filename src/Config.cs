@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,8 +15,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         GizmoMove,
         GizmoRotate,
         GizmoScale,
-        Undo,
-        Redo,
     }
 
     public enum ModelLayerType
@@ -69,7 +68,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public float tagBGAlpha = 0.9f;
         public int modelOperationWindowPosX = -1;
         public int modelOperationWindowPosY = -1;
-        public int modelOperationWindowWidth = 510;
+        public int modelOperationWindowWidth = 380;
         public int modelOperationWindowHeight = 420;
 
         public Color windowHoverColor = new Color(48 / 255f, 48 / 255f, 48 / 255f, 224 / 255f);
@@ -100,13 +99,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             { KeyBindType.GizmoMove, new KeyBind("Z") },
             { KeyBindType.GizmoRotate, new KeyBind("X") },
             { KeyBindType.GizmoScale, new KeyBind("C") },
-            { KeyBindType.Undo, new KeyBind("Ctrl+Z") },
-            { KeyBindType.Redo, new KeyBind("Ctrl+Y") },
         };
 
         public struct KeyBindPair
         {
-            public KeyBindType key;
+            public string key;
             public string value;
         }
 
@@ -118,7 +115,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var result = new List<KeyBindPair>(keyBinds.Count);
                 foreach (var pair in keyBinds)
                 {
-                    result.Add(new KeyBindPair { key = pair.Key, value = pair.Value.ToString() });
+                    result.Add(new KeyBindPair { key = pair.Key.ToString(), value = pair.Value.ToString() });
                 }
                 return result.ToArray();
             }
@@ -131,7 +128,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 foreach (var pair in value)
                 {
-                    keyBinds[pair.key] = new KeyBind(pair.value);
+                    KeyBindType type;
+                    if (Enum.TryParse(pair.key, out type))
+                    {
+                        keyBinds[type] = new KeyBind(pair.value);
+                    }
                 }
             }
         }

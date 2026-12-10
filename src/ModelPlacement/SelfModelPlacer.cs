@@ -124,11 +124,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private GameObject _parentGo = null;
 
-        private ModelPlacementHistory _history = null;
-
-        public ModelPlacementHistory history
-            => _history ?? (_history = new ModelPlacementHistory(this));
-
         public class AttachPoint
         {
             public string displayName;
@@ -487,8 +482,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 selectedModel = wrapper;
 
-                history.RegisterCreate(wrapper, history.TryCaptureState(wrapper));
-
                 return wrapper;
             }
             catch
@@ -533,8 +526,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 cache.eulerAngles = ContinuousEuler(t.localRotation, cache.eulerAngles);
                 cache.rotation = t.localRotation;
             }
-
-            history.UpdateTransformAggregation(_models, isModelEditMode);
 
             UpdateHighlight();
         }
@@ -652,8 +643,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var historyState = history.TryCaptureState(model);
-
             var keepWorld = GetParentModel(model) != null;
 
             Transform parent;
@@ -688,8 +677,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 ReparentAndReset(model, go, parent);
             }
-
-            history.RegisterAttach(model, historyState);
         }
 
         public StudioModelStatWrapper FindModelByName(string name)
@@ -755,11 +742,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 MTEUtils.LogWarning("モデル内のボーンへのアタッチには未対応のため、原点へ付けます。{0}", boneName);
             }
 
-            var historyState = history.TryCaptureState(model);
             _attachStates[model] = new AttachState { parentModelName = parent.name, boneName = "" };
             ReparentKeepingWorld(model, go, ((GameObject)parent.obj).transform);
-
-            history.RegisterAttach(model, historyState);
             return true;
         }
 
@@ -777,7 +761,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>
-        /// Unity は親を破棄すると子も破棄するため、model に付いた子モデルを削除の前に配置ルートへ戻す。履歴には積まない
+        /// Unity は親を破棄すると子も破棄するため、model に付いた子モデルを削除の前に配置ルートへ戻す
         /// </summary>
         private void DetachChildModels(StudioModelStatWrapper model)
         {
@@ -795,7 +779,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (childGo != null)
                 {
                     ReparentKeepingWorld(child, childGo, root);
-                    history.Rebase(child);
                 }
             }
         }
@@ -878,8 +861,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var historyState = history.TryCaptureState(model);
-
             model.visible = visible;
 
             var go = model.obj as GameObject;
@@ -887,8 +868,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 go.SetActive(visible);
             }
-
-            history.RegisterVisible(model, historyState, visible);
         }
 
         public void DeleteModel(StudioModelStatWrapper model)
@@ -897,9 +876,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 return;
             }
-
-            var historyState = history.TryCaptureState(model);
-            var historyName = model.displayName;
 
             if (selectedModel == model)
             {
@@ -933,12 +909,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _modelContents.Remove(model);
             _attachStates.Remove(model);
             _rotationCaches.Remove(model);
-            history.Forget(model);
-
-            history.RegisterDelete(model, historyState, historyName);
         }
 
-        /// <summary>外から破棄された配置を一覧から外して資源を返す。履歴には積まない。毎フレーム呼ぶ</summary>
+        /// <summary>外から破棄された配置を一覧から外して資源を返す。毎フレーム呼ぶ</summary>
         public void ReleaseDestroyedModels()
         {
             List<StudioModelStatWrapper> destroyed = null;
@@ -959,14 +932,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            history.RunSuppressed(() =>
+            foreach (var model in destroyed)
             {
-                foreach (var model in destroyed)
-                {
-                    MTEUtils.LogWarning("配置したモデルが外から破棄されたため片付けます。{0}", model.displayName);
-                    DeleteModel(model);
-                }
-            });
+                MTEUtils.LogWarning("配置したモデルが外から破棄されたため片付けます。{0}", model.displayName);
+                DeleteModel(model);
+            }
             modItemManager.UpdateModelItems();
         }
 
@@ -974,14 +944,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             selectedModel = null;
 
-            history.RunSuppressed(() =>
+            foreach (var model in modelList)
             {
-                foreach (var model in modelList)
-                {
-                    DeleteModel(model);
-                }
-            });
-            history.InvalidateAll();
+                DeleteModel(model);
+            }
 
             _models.Clear();
             _modelContents.Clear();
@@ -1199,32 +1165,29 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var restored = 0;
             var pending = new List<KeyValuePair<StudioModelStatWrapper, ModelPlacementPresetItem>>();
-            history.RunSuppressed(() =>
+            foreach (var item in preset.items)
             {
-                foreach (var item in preset.items)
+                var model = RestoreModel(item);
+                if (model == null)
                 {
-                    var model = RestoreModel(item);
-                    if (model == null)
-                    {
-                        continue;
-                    }
-                    restored++;
-                    if (!string.IsNullOrEmpty(item.attachModelName) && GetAttachState(model) == null)
-                    {
-                        pending.Add(new KeyValuePair<StudioModelStatWrapper, ModelPlacementPresetItem>(model, item));
-                    }
+                    continue;
                 }
+                restored++;
+                if (!string.IsNullOrEmpty(item.attachModelName) && GetAttachState(model) == null)
+                {
+                    pending.Add(new KeyValuePair<StudioModelStatWrapper, ModelPlacementPresetItem>(model, item));
+                }
+            }
 
-                foreach (var pair in pending)
+            foreach (var pair in pending)
+            {
+                if (!RestoreAttachState(pair.Key, pair.Value))
                 {
-                    if (!RestoreAttachState(pair.Key, pair.Value))
-                    {
-                        MTEUtils.LogWarning("アタッチ先モデルが見つからないためワールド配置に戻します。{0}",
-                            pair.Value.attachModelName);
-                    }
-                    ApplyTransform(pair.Key, pair.Value);
+                    MTEUtils.LogWarning("アタッチ先モデルが見つからないためワールド配置に戻します。{0}",
+                        pair.Value.attachModelName);
                 }
-            });
+                ApplyTransform(pair.Key, pair.Value);
+            }
 
             selectedModel = null;
 
@@ -1390,22 +1353,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var historyState = history.TryCaptureState(model);
-
             SetModelLayer(model, go, ToLayer(layerType));
-
-            history.RegisterLayer(model, historyState, layerType);
-        }
-
-        internal void SetLayer(StudioModelStatWrapper model, int layer)
-        {
-            var go = Owns(model) ? model.obj as GameObject : null;
-            if (go == null || !IsValidLayer(layer))
-            {
-                return;
-            }
-
-            SetModelLayer(model, go, layer);
         }
 
         private static Vector3 GetDefaultPosition()
