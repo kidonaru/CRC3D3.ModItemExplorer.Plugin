@@ -55,47 +55,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        public readonly static byte[] ExpandIcon = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAA" +
-            "q0lEQVRYhe3VUQqDMBAE0JnSA+SK3iA38kgeafpRhRa6k1RTFLoDAT/izosoUhLOzO3U9gQkIAEJ" +      
-            "uDyAJAAUAJUkvlkAKoCyXseR5FaRtOiZufdUkub1nmWdEXa0AFXvaSJeyrfU3YBgYIiI9h4C9CLc" +      
-            "nsOAjgILHAKIijqfzhhAgLDlwwEG4V7OsYAPCPt5uo67bTEhOW1IktPuOa2T/jrX/hklIAEJ+AvA" +      
-            "A6NYpXDztRgWAAAAAElFTkSuQmCC");
-
-        private static Texture2D _expandIconTexture = null;
-        public static Texture2D ExpandIconTexture
-        {
-            get
-            {
-                if (_expandIconTexture == null)
-                {
-                    _expandIconTexture = new Texture2D(1, 1);
-                    _expandIconTexture.LoadImage(ExpandIcon);
-                }
-                return _expandIconTexture;
-            }
-        }
-
-        public readonly static byte[] CollapseIcon = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAA" +
-            "lElEQVRYhe3VQQrAIAwEwE1f4FP9UZ/UJ20PtYcejBEag5AFr7sDggpJROYIXU9AArYDiAgAFABV" +      
-            "RKAdc0jOnELy4pPzj95ZQOU3XYQLoBWfFoQbwIpwBVgQ7oARYglAQywD9BDWzvCXcO8r6I0vAWjj" +      
-            "7oDRuCvAMu4GYPRnxOjvuBUXklUbnwHIWxyV8JcwAQkIB9w1tg9Jmmkd5AAAAABJRU5ErkJggg=="); 
-        
-        private static Texture2D _collapseIconTexture = null;
-        public static Texture2D CollapseIconTexture
-        {
-            get
-            {
-                if (_collapseIconTexture == null)
-                {
-                    _collapseIconTexture = new Texture2D(1, 1);
-                    _collapseIconTexture.LoadImage(CollapseIcon);
-                }
-                return _collapseIconTexture;
-            }
-        }
-
         public readonly static byte[] FlatViewOffIcon = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAChElEQVR42sWXv2tUQRDH5x6PxyGH" +
             "WtkcKezkKiFdsJH8AdqksBILwSZgZWEngoV2CoIIohYKgqCkCcHGwkYQggYEC8UE8UcUNATN5XLv" +

@@ -131,23 +131,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private GUIStyle _gsNaviButton = null;
-        private GUIStyle gsNaviButton
-        {
-            get
-            {
-                if (_gsNaviButton == null)
-                {
-                    _gsNaviButton = new GUIStyle("button")
-                    {
-                        fontSize = 12,
-                        alignment = TextAnchor.MiddleLeft,
-                    };
-                }
-                return _gsNaviButton;
-            }
-        }
-
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
         private bool canCreateSelectedModel
@@ -956,12 +939,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 else
                 {
-                    view.currentPos.x += depth * 10;
+                    view.currentPos.x += depth * 14;
 
                     if (item.GetDirCount(false) > 0)
                     {
-                        var texture = item.isExpanded ? PluginInfo.ExpandIconTexture : PluginInfo.CollapseIconTexture;
-                        if (view.DrawTextureButton(texture, 20, 20, offsetSize: 2f, style: gsHiddenButton))
+                        if (view.DrawButton(item.isExpanded ? "-" : "+", 20, 20))
                         {
                             item.isExpanded = !item.isExpanded;
                             _focusedItem = item;
@@ -972,8 +954,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         view.currentPos.x += 20;
                     }
 
-                    var buttonColor = item == currentDirItem ? GUIView.option.accentColor : Color.white;
-                    if (view.DrawButton(item.name, -1, 20, color: buttonColor, style: gsNaviButton))
+                    var labelColor = item == currentDirItem ? GUIView.option.accentColor : Color.white;
+                    if (view.DrawButton(GetNaviLabel(item), -1, 20, color: labelColor, style: GUIView.gsLabel))
                     {
                         SetCurrentDirItem(item);
                     }
@@ -1010,6 +992,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 _focusedItem = null;
             }
+        }
+
+        private readonly Dictionary<DirItem, string> _naviLabels = new Dictionary<DirItem, string>(1024);
+        private int _naviLabelsTreeVersion = -1;
+
+        /// <summary>「名前 (中のアイテムの数)」。ツリーが変わるまで使い回す</summary>
+        private string GetNaviLabel(DirItem item)
+        {
+            var treeVersion = ModItemManager.treeVersion;
+            if (_naviLabelsTreeVersion != treeVersion)
+            {
+                _naviLabels.Clear();
+                _naviLabelsTreeVersion = treeVersion;
+            }
+
+            string label;
+            if (!_naviLabels.TryGetValue(item, out label))
+            {
+                label = $"{item.name} ({item.GetFileCount(true):N0})";
+                _naviLabels[item] = label;
+            }
+            return label;
         }
 
         private void DrawContentLoading()
