@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin 移植計画
 
-状態: e まで済み (6 節の 0、a〜e)。d と e の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」と「仕上げの確認 (手順 e)」。残っている事象は 8 節の 12〜14。e の後に、ユーザーの指示で配置の Undo と Redo を外した (7 節の 3)。
+状態: e まで済み (6 節の 0、a〜e)。d と e の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」と「仕上げの確認 (手順 e)」。残っている事象は 8 節の 12〜14。e の後に、ユーザーの指示で配置の Undo と Redo を外した (7 節の 3)。さらに、ユーザーの指示で CRC 3D 3 公式の小道具 prefab を置けるようにした (9 節)。
 
 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` (コミット `481f99a`、v2.6.0.0) を、CRC 3D 3 の BepInEx プラグイン `CRC3D3.ModItemExplorer.Plugin` として移す。進め方はユーザーの指定どおり次の 3 段にする。
 
@@ -18,7 +18,7 @@
 | 開閉キー | `Alt+I` |
 | Mod の読み込み先 | `<GameDir>\Mod` と、設定で足す追加のフォルダー |
 | 周辺機能 | ボーンへのアタッチ、配置プリセット、手動の再読込 (自動のホットリロードは無し)。Undo/Redo は c で足し、e の後に外した (7 節の 3) |
-| 対象外 | `.arc`、`.asset_bg`、MyRoom、Prefab |
+| 対象外 | `.arc`、`.asset_bg`、MyRoom、公式の小道具以外の Prefab (9 節) |
 
 この文書の行番号は移植元のコミット `481f99a` のもの。
 
@@ -38,11 +38,11 @@
 | ファイル | 分類 | 理由 | 削る所・替える物 |
 |---|---|---|---|
 | `BgObject/BgObjectAssetLoader.cs` | 削除 (対象外) | `.asset_bg` の AssetBundle を読む | |
-| `BgObject/BgObjectInfo.cs` | 削除 (対象外) | 背景オブジェクトの情報。`.asset_bg`、公式 BG、MyRoom だけが使う | |
-| `BgObject/BgObjectItem.cs` | 削除 (対象外) | 背景オブジェクトのタイル | |
+| `BgObject/BgObjectInfo.cs` | 削除 (対象外) → 9 節で戻した | 背景オブジェクトの情報。`.asset_bg`、公式 BG、MyRoom だけが使う | |
+| `BgObject/BgObjectItem.cs` | 削除 (対象外) → 9 節で戻した | 背景オブジェクトのタイル | |
 | `BgObject/BgObjectNeiLoader.cs` | 削除 (対象外) | `photo_bg_object_list.nei` を `GameUty` で読む | |
 | `BgObject/MyRoomObjectLoader.cs` | 削除 (対象外) | MyRoom の配置物 | |
-| `BgObject/OfficialBgObjectLoader.cs` | 削除 (対象外) | 公式 BG オブジェクト (`PhotoBGObjectData`) | |
+| `BgObject/OfficialBgObjectLoader.cs` | 削除 (対象外) → 9 節で戻した | 公式 BG オブジェクト (`PhotoBGObjectData`) | |
 | `COM3D2.ModItemExplorer.Plugin.cs` | CRC 用に書き換え | UnityInjector の `PluginBase` が入口 | `GUIOption` は残す。入口を BepInEx の `BaseUnityPlugin` にする (5.1 節)。`GearMenu`、`EditorStateClient` と `MaidSelectClient` の購読、`ExPresetWrapper`、`TempPresetManager` と `MaidPresetManager` の登録、`BinaryLoader`・`TextureLoader`・`PresetLoader` のキャッシュ消去を外す |
 | `ColorPaletteWindow.cs` | 削除 (着せ替え) | 無限色 | |
 | `Config.cs` | 編集 | 設定の型に着せ替えの値が混ざる | `animationExtend`、`colorPaletteWindow*`、`customPartsWindow*`、`customPartsPositionRange`、`customPartsAutoEditMode`、`hairLengthWindow*`、`motionWindow*`。公式を外すなら `groupOfficialItemsByMPN`。`contentMode` の既定は `メイド` を外すときに `モデル` にする。手順 3 で `PluginToggle` の既定を `Alt+I` にし、追加の Mod フォルダーのリストを足す |
@@ -494,3 +494,32 @@ e の後に行ったこと:
 12. **CRC が直接読む C のキー**。ギズモの拡縮の既定のキー C は、CRC の `NavigationWindowManager` (道案内の終了)、`MessengerManager` と `ARMessageWindowManager` (確認の「いいえ」) が `UnityEngine.Input.GetKeyDown(KeyCode.C)` で直接読む。`GameHotkeyGuard` がパッチする `InputManager` と `InputUtility` を通らないので、道案内の間にモデルのモードで C を押すか、検索欄に c を打つと道案内が終わる。Z と X (修飾キー無し) は、`SceneWorld` で使われていない (X はスクリーンショットで Shift か Alt と組み合わせたときだけ)。止めるには `UnityEngine.Input` そのものか呼び出し元の 3 つをパッチする必要があり、どちらも `HotkeyInputRule` の拡張では済まないので、手を入れていない。
 13. **作り直した後の検索結果**。一覧を作り直す操作 (設定の「ModアイテムをMPN毎に表示する」、[キャッシュを再構築]、[設定をリセット]、追加の Mod フォルダーの [追加] と [削除]) の後、検索結果を開くと、作り直す前の検索結果のタイルが残り、フォルダーのタイルのアイコンが消える。`InitItemCache` は検索の文字列を空にし、`RemoveItemChildren(searchRootItem)` を呼ぶ。検索結果の `TempDirItem` は子の親を書き換えないので、`RemoveItem` は子を本来の親からは外すが検索結果からは外さず、フォルダーの子だけを空にする。続く `UpdateSearchItems` は文字列が空なので何もせず戻る。移植元の `481f99a` の `ModItemManager.cs` (`InitItemCache` 279〜293 行、`UpdateSearchItems` 2584〜2615 行の 2593 行の早期の戻り、`RemoveItem` 3206 行) と `ModItemBase.cs` (`TempDirItem` 451 行) が同じ作りで、移植元でも作り直す操作 (`ModItemWindow.cs` 1613、1620、1830、1840 行) の後に同じことが起きる。移植版で足したのは [追加] と [削除] の 2 つの入口だけなので、移植元と同じ動きとして手を入れていない。[アイテム更新] (作り直さない `Load()`) では起きないことを実機で確かめた (2026-12-10、「table」の 32 件と「水飲み」の 3 件が更新の後もアイコンを持つ)。
 14. **同じ名前の .menu を消した後のバリエーション**。Mod フォルダーに `ck_水飲み器` の 8 ファイルを写して [アイテム更新] を押し、写したものを消してもう一度 [アイテム更新] を押すと、`ck_水飲み器_z1.menu` が元のアイテムのバリエーションに加えて単独のアイテムとしても一覧に残った。作り直す操作で直る。原因は調べていない (8 節の 3 で足したパスの比較か、移植元の `CollectVariationMenu` の作りか)。
+
+## 9. 公式の小道具 (2026-12-10)
+
+ユーザーの指示で、CRC 3D 3 公式の小道具 prefab 266 件を一覧から選んで置けるようにした。ステージと建物 182 件、衣装パーツ、NPC は対象外のまま。調査は `docs/experiments/official-objects-survey.md`、実機の確認は `docs/experiments/runtime-report.md` の「公式の小道具の確認」。
+
+進め方は本体の移植と同じく、移植元の公式背景オブジェクトのコードを写し、MyRoom・Mod の nei・`.asset_bg` を削り、ゲームに依存する所だけを CRC 用に書き換えた。画面、操作、ツリーの形 (`公式 > 背景オブジェクト > <カテゴリ> > <名前>`) は移植元と同じ。
+
+| 移植元 | 扱い |
+|---|---|
+| `BgObject/BgObjectInfo.cs` | 写した。`assetBundleName`・`neiFilePath`・`isOfficial`・`myRoomId`・`thumbnailFileName` を削り、`category`・`name`・`officialAssetName` だけにした |
+| `BgObject/BgObjectItem.cs` | 写した。サムネイルはマイルームだけにあったので削り、いつも共通アイコンを返す |
+| `BgObject/OfficialBgObjectLoader.cs` | 写した。`PrepareOnMainThread` で控えを作り、ワーカーは `LoadAll` だけを読む形は同じ。出どころを `PhotoBGObjectData` から `GameResource.AssetManager.locationMap.catalogs` のうち `catalogType == Bg` の `AssetBundleCatalog` (`bg`、`bg_2`) のキーに替えた。名前とカテゴリは新しい `OfficialBgObjectNames` (実機なしでテストできる純粋関数) に任せる |
+| `ModItemManager` の `officialRootItem`、`LoadOfficialBgObjectItems`、`RegisterOfficialBgObjectItems`、`GetOrCreateBgObjectItem`、`CreateBgObjectModel`、`GetBgObjectInfo`、`GetModelBaseName`・`GetModelThum` の背景オブジェクトの分岐、`UpdateModelItem` の分岐、`GetOrCreateModelBgObjectItem` | 写した。マイルームと Mod の nei の分岐、`MTEUtils.ExecuteAfterMenuDataBaseReady` を削った。配置先のプラグインを選ぶ分岐 (`pluginName`) は CRC 版に無いので削った |
+| `ModItemBase` の `ModItemType.BgObject`、`ModelBgObjectItem` | 写した |
+| `ModItemWindow` の `canCreateSelectedModel` とフッターの `BgObjectItem` | 写した。`HandMenuItem` の条件は削った |
+| `ModelPlacerManager.CreateOfficialBgObject` | 写した。作れなかったときに履歴へ積まないよう、作った配置を返す |
+| `SelfModelPlacer.CreateGameModel`・`PrepareGamePrefabInstance`・`RegisterCreatedModel` の `keepPrefabTransform`・`ResolvePlacementType`・`RestoreModel` の種類の分岐、`ModelPlacementType`、プリセットの `type` | 写した。`ModelPlacementType` は `Mod` と `Prefab` だけにした。prefab の探し方 (`BgMgr.CreateAssetBundle`、`Resources.Load`、`.menu` への逃がし、`IsOfficialPhotoPrefabName`) を `GameResource.Instantiate<GameObject>(key, 自前の親, false, null)` に替えた |
+| `PluginInfo.BgObjectIcon`・`BgObjectIconTexture`、`assets/icons/` | そのまま写した。`node_modules/` は `.gitignore` に足した |
+| `OfficialObjectInfoWrapper` | 写したコードの `RegisterCreatedModel` が `infoWrapper` に使うので、名前を変えずに残す |
+
+決めたこと:
+
+1. **ツリーの「公式」**。7 節の 1 では公式をカテゴリから外したが、移植元のツリーの形に合わせて「公式」(`Official`) を戻し、その下は「背景オブジェクト」だけにした。
+2. **小道具の見分け方**。Bg カタログのキーに `odogu` を含むものを小道具とする (266 件)。キーは空白を含むものがあり、そのまま配置名とプリセットの `fileName` に使う。`bg` と `bg_2` の重複は大小を無視して 1 件にする。
+3. **表示名**。`CRC.Database.GachaponPrizesData` の `displayName` を `assetName` と大小を無視して突き合わせる。景品交換の行の一部は SD アクスタの `assetName` を使い回しているので、id 順で先の行を使う (例: `crc_Odogu_SDAcsta_Shitataka` は「ガンナーセット」ではなく「強か」)。無いものはキーから `crc_odogu_` か `odogu_` を外した名前にする。
+4. **カテゴリ**。景品データにあるものはその `category`、無いものは接頭辞を外したキーの最初の語 (`_` か空白まで) を表 1 つで引き、無ければ「その他」。表は景品データのカテゴリ名と揃え、`sdacsta` と `capsuletoy` を「カプセルトイ」、`craneprize` と `cranegame` を「クレーン」にした。別の名前 (「SD アクスタ」「クレーン景品」) にすると、景品データにある箱入りフィギュアと無い箱無しフィギュアが別のフォルダーに分かれるため。照明は `streetlight`・`polelight`・`groundlight`・`spotlight`・`beam`。実機では 11 個のカテゴリに分かれた (その他 87、料理 49、カプセルトイ 31、飲み物 25、NEI 18、デザート 15、クレーン 14、照明 10、射的 8、ボウリング 5、ライブステージ 4)。
+5. **置き方**。`BgManager.AddBgItem` は使わない。`SetBg` のたびに `ClearBgItem` で全部消えるため。`GameResource.Instantiate` は prefab を読み、複製し、すぐに prefab の参照を `Release` する。複製は参照を持たないので、片付けは `Object.Destroy` だけでよい (`BgManager` も追加物を `Object.Destroy` で消し、`GameBehaviour` が `Release` するのは `GameObject` 以外の読み込み物だけ)。prefab の Mesh と Material はゲームの物なので、`.menu` のように `ModelInstance` で破棄しない。描画は追加の手当て無しで正しく出る (`BgManager.AddBgItem` も `MaterialConverterURP` を通さない)。
+6. **配置中の一覧での見分け方**。移植元は公式の配置を、一覧の情報が引けるか (`GetBgObjectInfo(fileName) != null`) で見分けた。CRC 版は拡張子の無い `fileName` を prefab とする (`ResolvePlacementType`)。CRC の配置は `.menu` か Bg カタログのキーのどちらかで、一覧を読む前にプリセットを読んでも配置中の一覧から落ちないようにするため。
+7. **サムネイル**。CRC の Bg カタログの prefab にサムネイルは無いので、移植元の共通アイコンを使う。

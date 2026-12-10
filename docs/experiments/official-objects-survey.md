@@ -40,7 +40,7 @@
 
 ## 実装に関わる挙動
 
-- `BgManager.SetBg` は呼ばれるたびに `ClearBgItem` で追加済みの全アイテムを消す。場所の移動で BG が替わるとプラグインが置いた物も消える。`GameResource.Instantiate<GameObject>(key, parent, false, null)` で自前の親の下に作れば、この影響を受けない（未検証）。
+- `BgManager.SetBg` は呼ばれるたびに `ClearBgItem` で追加済みの全アイテムを消す。場所の移動で BG が替わるとプラグインが置いた物も消える。`GameResource.Instantiate<GameObject>(key, parent, false, null)` で自前の親の下に作れば、この影響を受けない（`runtime-report.md` の「公式の小道具の確認」で確かめた）。
 - `BgManager` はアイテムを名前で辞書に持ち、同じ名前で `AddBgItem` すると既存の物を返す。複数置くなら名前を一意にする。
 - 衣装パーツ（Parts カタログ）の `.model` は MessagePack 形式で、生成には `TBody` が要る（`PartsModelManager.CreateModel`）。COM3D2 の `.model` を読む今のパーサーでは読めず、単体配置には別の調査が要る。
 
