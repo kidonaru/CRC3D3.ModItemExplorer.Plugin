@@ -1,0 +1,182 @@
+crc_1fcorridor variant	ok	18ms	R=75	size=41.62x6.00x40.36	GO=151	OccludeeGroup_Visible,BoxColliderx12,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx3,Animatorx37,BakerySkyLight,BakeryPointLightx58,BakeryVolumex9,BakeryVolumeTriggerx9
+crc_1fcorridor_toilet variant	ok	4ms	R=15	size=10.71x3.90x7.80	GO=33	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,BakerySkyLight,BakeryPointLightx9,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_amusement1f variant	ok	67ms	R=3191	size=39.00x5.12x38.94	GO=3842	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx16,ElevatorDoorx4,PrefabBoxColliderSnapshotTargetx10,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,Animatorx400,BakeryVolumex6,BakeryVolumeTriggerx6,BakerySkyLight,BakeryPointLightx82
+crc_amusement2f variant	ok	4ms	R=20	size=38.41x15.70x38.40	GO=112	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx15,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,PrefabBoxColliderSnapshotTargetx10,ElevatorDoorx4,BakeryVolumex5,BakeryVolumeTriggerx5,BakerySkyLight,BakeryPointLightx79
+crc_amusement3f variant	ok	27ms	R=1827	size=38.41x4.20x38.41	GO=2122	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx15,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,PrefabBoxColliderSnapshotTargetx10,ElevatorDoorx4,Animatorx54,BakeryVolumex5,BakeryVolumeTriggerx5,BakerySkyLight,BakeryPointLightx85
+crc_amusement4f variant	ok	5ms	R=52	size=38.41x17.10x38.40	GO=159	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx24,MoveBGDoorx10,PrefabMoveBGDoorSnapshotTargetx10,PrefabBoxColliderSnapshotTargetx14,ElevatorDoorx4,MediaPlayer,AVProVideoPlayer,BGMovieScreen,BakeryVolumex10,BakeryVolumeTriggerx10,BakerySkyLight,BakeryPointLightx86
+crc_amusement5f variant	ok	4ms	R=36	size=38.70x9.90x38.50	GO=97	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx12,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx7,ElevatorDoorx4,BakeryVolumex5,BakeryVolumeTriggerx5,BakerySkyLight,BakeryPointLightx47
+crc_amusement6f variant	ok	2ms	R=7	size=9.20x4.10x34.53	GO=29	OccludeeGroup_Visible,ElevatorDoorx4,BoxColliderx7,PrefabBoxColliderSnapshotTargetx4,BakeryVolumex3,BakeryVolumeTriggerx3,BakerySkyLight,BakeryPointLightx14
+crc_amusementarea variant	ok	24ms	R=82	size=285.10x6.50x125.00	GO=278	MeshCollider,Animator,TimeOfDayEventListener,BakeryPointLightx128,BakeryVolumex37,BoxColliderx37,BakeryVolumeTriggerx37
+crc_amusementareawest variant	ok	12ms	R=23	size=51.00x6.50x125.00	GO=105	TimeOfDayEventListener,BakeryPointLightx54,BakeryVolumex22,BoxColliderx22,BakeryVolumeTriggerx22
+crc_amusementdt variant	ok	7ms	R=43	size=45.02x34.00x44.00	GO=48	ApplyToMaterialx2,BoxColliderx9,MoveBGDoorx9,PrefabMoveBGDoorSnapshotTargetx9,PrefabBoxColliderSnapshotTargetx9,AVProVideoPlayer,MediaPlayer
+crc_amusementelevator variant	ok	2ms	R=8	size=8.10x3.00x3.60	GO=15	ElevatorDoorx2,BoxColliderx4,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx2,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_aquarium variant	ok	35ms	R=391	size=130.40x33.31x70.96	GO=532	Animatorx3,MeshCollider,BoxColliderx64,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,DistanceCullingSetup_MeshCombinerx3,DistanceCullingHandler_Lodx3,BgRenderGatex273,DistanceCullingMeasure_Boundsx3,DistanceCullingTriggerx3,BakeryVolumex62,BakeryVolumeTriggerx62,BakerySkyLight,BakeryPointLightx68
+crc_aquarium_night variant	ok	30ms	R=388	size=130.40x33.31x70.96	GO=393	Animatorx3
+crc_aquariumescalator variant	ok	30ms	R=140	size=13.99x17.50x13.99	GO=153	OccludeeGroup_Visible,Animatorx6,DistanceCullingSetup_MeshCombinerx3,DistanceCullingHandler_Lodx3,BgRenderGatex6,DistanceCullingMeasure_Boundsx3,DistanceCullingTriggerx3,BoxColliderx2
+crc_aquariumfish_all variant	ok	337ms	R=1969	size=39.33x15.04x39.94	GO=28393	BGGroupSwicher,BGGroupDistanceDriver,BoidExclusionVolume,BoidsBoxx30,ParticleSystemRendererx4,ParticleSystemx4,ParticleControllerx4,SplineComputerx39,Animatorx661,ReduceProcessingLoadByMakingTheDataInvisiblex661,SplineFollowerx93,SkinnedMeshRendererx1304,SpriteRendererx661,CapsuleColliderx34,BoxColliderx20
+crc_aquariumstarfish variant	ok	0ms	R=1	size=40.48x9.62x43.58	GO=3	OccludeeGroup_Visible
+crc_aquariumunderground variant	ok	25ms	R=51	size=46.08x18.16x47.52	GO=289	Animatorx4,OccludeeGroup_Visible,SkinnedMeshRendererx7,BakeryVolumex94,BoxColliderx94,BakeryVolumeTriggerx94,BakerySkyLight,BakeryPointLightx112
+crc_bakery variant	ok	13ms	R=107	size=17.79x3.50x12.86	GO=132	OccludeeGroup_Visible,BoxColliderx6,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx12,BakeryVolumex4,BakeryVolumeTriggerx4
+crc_beautysalon variant	ok	23ms	R=249	size=13.97x3.00x17.55	GO=287	OccludeeGroup_Visible,Mirror_2DandOculusx6,Camerax6,UniversalAdditionalCameraDatax6,MoveBGDoorx8,PrefabMoveBGDoorSnapshotTargetx8,BakerySkyLight,BakeryPointLightx18,BakeryVolumex5,BoxColliderx5,BakeryVolumeTriggerx5
+crc_cafe variant	ok	10ms	R=64	size=21.60x6.02x16.17	GO=108	OccludeeGroup_Visible,Animatorx3,BakerySkyLight,BakeryPointLightx24,BakeryVolumex11,BoxColliderx11,BakeryVolumeTriggerx11
+crc_carousel variant	ok	6ms	R=33	size=22.78x10.49x22.78	GO=49	Animatorx7,VehicleBoardingPointx2,VehicleBoardingPointGroup,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3
+crc_carousel_night variant	ok	6ms	R=33	size=22.78x10.49x22.78	GO=49	Animatorx7,VehicleBoardingPointx2,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3
+crc_carousel_outside variant	ok	2ms	R=10	size=50.18x34.04x50.18	GO=17	TimeOfDayEventListener,BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2
+crc_carousel_outside_night variant	ok	4ms	R=10	size=50.18x34.04x50.18	GO=43	BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2,BakeryPointLightx26
+crc_castfloor_castroom01 variant	ok	8ms	R=44	size=11.33x3.01x9.67	GO=75	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx12,MoveBGDoorx5,PrefabMoveBGDoorSnapshotTargetx5,PrefabBoxColliderSnapshotTargetx5,BakerySkyLight,BakeryPointLightx15,BakeryVolumex7,BakeryVolumeTriggerx7
+crc_castfloor_castroom01_reverse variant	ok	7ms	R=44	size=11.33x3.01x9.67	GO=57	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx7,MoveBGDoorx5,PrefabMoveBGDoorSnapshotTargetx5,PrefabBoxColliderSnapshotTargetx5,BakerySkyLight,BakeryPointLightx2,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_castfloor_entrance variant	ok	17ms	R=158	size=25.68x3.08x35.01	GO=205	OccludeeGroup_Visible,Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx6,MoveBGDoor,PrefabMoveBGDoorSnapshotTarget,PrefabBoxColliderSnapshotTarget,BakerySkyLight,BakeryPointLightx33,BakeryVolumex5,BakeryVolumeTriggerx5
+crc_centralsquarea variant	ok	2ms	R=12	size=40.30x31.41x40.30	GO=17	ApplyToMaterial,BuildingMonitor,AVProVideoPlayer,MediaPlayer
+crc_centralsquareb variant	ok	4ms	R=28	size=47.17x51.80x41.92	GO=34	ApplyToMaterial,AVProVideoPlayer,MediaPlayer
+crc_centralsquarec variant	ok	1ms	R=7	size=191.06x9.10x105.61	GO=12	Animatorx5,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_chocolateshop variant	ok	9ms	R=70	size=12.50x3.30x9.40	GO=88	OccludeeGroup_Visible,BoxColliderx3,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx9,BakeryVolume,BakeryVolumeTrigger
+crc_churrosshop variant	ok	5ms	R=32	size=5.49x3.88x3.97	GO=42	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLight,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_club variant	ok	40ms	R=562	size=22.68x7.77x19.94	GO=748	OccludeeGroup_Visible,ApplyToMaterialx17,MeshColliderx8,Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,Animatorx3,BoxColliderx23,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx3,RotationConstraintx138,LookAtConstraintx18,VisualEffectx7,VFXRendererx7,ParentConstraintx18,Lightx12,VolumetricLightBeamHDx12,UniversalAdditionalLightDatax12,AVProVideoPlayer,MediaPlayer,BakeryVolumex20,BakeryVolumeTriggerx20,BakerySkyLight,BakeryPointLightx32
+crc_clubsub_corridor variant	ok	6ms	R=20	size=14.08x3.24x15.20	GO=47	OccludeeGroup_Visible,BoxColliderx11,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx3,BakeryVolumex8,BakeryVolumeTriggerx8,BakerySkyLight,BakeryPointLightx12
+crc_clubsub_subroom variant	ok	5ms	R=182	size=8.40x4.45x16.81	GO=214	OccludeeGroup_Visible,BoxColliderx3,MoveBGDoor,PrefabMoveBGDoorSnapshotTarget,PrefabBoxColliderSnapshotTarget,DecalProjectorx2,AVProVideoPlayer,MediaPlayer,ApplyToMaterialx2,BakerySkyLight,BakeryPointLightx10,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_clubsub_toilet variant	ok	3ms	R=11	size=5.87x3.00x14.00	GO=27	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx6,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx3,BakerySkyLight,BakeryPointLightx6,BakeryVolumex3,BakeryVolumeTriggerx3
+crc_coffeecup variant	ok	5ms	R=33	size=27.50x9.96x29.69	GO=41	OccludeeGroup_Visible,Animatorx17,VehicleBoardingPointGroup,VehicleBoardingPointx3,TimeOfDayEventListener,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_coffeecup_night variant	ok	5ms	R=33	size=27.50x9.96x29.69	GO=39	OccludeeGroup_Visible,Animatorx17,VehicleBoardingPointx2,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_commercialbuilding variant	ok	24ms	R=285	size=106.37x26.90x60.32	GO=379	
+crc_commercialbuilding_corridor variant	ok	14ms	R=105	size=13.51x11.70x21.41	GO=163	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx27,BakeryVolumex7,BoxColliderx7,BakeryVolumeTriggerx7
+crc_commercialbuilding2 variant	ok	27ms	R=270	size=106.44x27.06x60.45	GO=397	OccludeeGroup_Visible,Animator,VisualEffectx2,VFXRendererx2,TimeOfDayEventListener,BakeryVolumex42,BoxColliderx42,BakeryVolumeTriggerx42
+crc_commercialbuilding2_corridor variant	ok	17ms	R=121	size=13.51x11.70x21.41	GO=182	OccludeeGroup_Visible,BoxColliderx22,MoveBGDoorx16,PrefabMoveBGDoorSnapshotTargetx16,PrefabBoxColliderSnapshotTargetx16,BakerySkyLight,BakeryPointLightx31,BakeryVolumex6,BakeryVolumeTriggerx6
+crc_condominium_1fr variant	ok	31ms	R=63	size=114.76x4.51x56.87	GO=530	OccludeeGroup_Visible,BoxColliderx47,MoveBGDoorx7,PrefabMoveBGDoorSnapshotTargetx7,PrefabBoxColliderSnapshotTargetx7,BakerySkyLight,BakeryPointLightx420,BakeryVolumex40,BakeryVolumeTriggerx40
+crc_conveniencestore variant	ok	10ms	R=67	size=12.50x3.17x15.10	GO=92	OccludeeGroup_Visible,BoxColliderx7,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx13,BakeryVolumex5,BakeryVolumeTriggerx5
+crc_crepeshop variant	ok	3ms	R=21	size=6.43x3.87x4.58	GO=30	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLight,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_crowdfunding_buildingpalte_a variant	ok	0ms	R=1	size=1.20x0.02x0.60	GO=1	
+crc_crowdfunding_buildingpalte_b variant	ok	0ms	R=1	size=1.20x0.02x0.60	GO=1	
+crc_crowdfunding_meiban_c variant	ok	1ms	R=10	size=680.43x12.45x277.71	GO=11	
+crc_crowdfunding_meiban_g variant	ok	11ms	R=102	size=339.24x0.01x126.15	GO=103	
+crc_crowdfunding_stationpanel variant	ok	0ms	R=2	size=52.47x7.74x21.00	GO=3	OccludeeGroup_Visible,Animator
+crc_crowdfunding_stationpanel_user variant	ok	3ms	R=24	size=52.47x7.74x20.93	GO=25	OccludeeGroup_Visible
+crc_csmainstreet_billa variant	ok	0ms	R=6	size=73.86x22.66x42.92	GO=8	
+crc_csmainstreet_billb variant	ok	2ms	R=17	size=84.85x40.07x67.08	GO=21	
+crc_csmainstreet_billc variant	ok	1ms	R=11	size=64.56x25.13x41.53	GO=14	
+crc_csmainstreet_ground variant	ok	0ms	R=1	size=226.89x143.94x0.88	GO=1	
+crc_elevatedloop_collect variant	ok	20ms	R=125	size=2600.00x202.00x1400.00	GO=137	Animatorx2,DistantBackdropProxy
+crc_elevator variant	ok	4ms	R=12	size=2.52x2.89x3.49	GO=32	Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx5,ElevatorDoorx4,PrefabBoxColliderSnapshotTargetx4,BakerySkyLight,BakeryPointLight,BakeryVolume,BakeryVolumeTrigger
+crc_elevator_house variant	ok	3ms	R=12	size=2.52x2.89x3.49	GO=32	Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx5,ElevatorDoorx4,PrefabBoxColliderSnapshotTargetx4,BakerySkyLight,BakeryPointLight,BakeryVolume,BakeryVolumeTrigger
+crc_elevatordoor1f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatordoor2f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatordoor4f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatordoorb1 variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhall variant	ok	7ms	R=36	size=11.57x4.62x22.87	GO=69	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx17,BakeryVolumex8,BoxColliderx8,BakeryVolumeTriggerx8
+crc_elevatorhousedoor1f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoor2f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoor4f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoor5f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoor6f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoor7f variant	ok	2ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible,BoxColliderx2,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2
+crc_elevatorhousedoorb2 variant	ok	1ms	R=10	size=2.22x2.10x0.37	GO=21	OccludeeGroup_Visible
+crc_elhallstella variant	ok	5ms	R=14	size=11.52x5.61x22.75	GO=43	OccludeeGroup_Visible,ParticleSystem,ParticleSystemRenderer,BakerySkyLight,BakeryPointLightx16,BakeryVolumex7,BoxColliderx7,BakeryVolumeTriggerx7
+crc_empirestreet variant	ok	68ms	R=699	size=80.00x9.03x242.44	GO=873	DistanceCullingTriggerx154,DistanceCullingHandler_Lodx154,ParticleSystemx536,ParticleSystemRendererx536,BgRenderGatex690,Animatorx154,TimeOfDayEventListener,BakeryVolumex14,BoxColliderx14,BakeryVolumeTriggerx14
+crc_escalator variant	ok	9ms	R=82	size=11.40x5.86x2.10	GO=85	OccludeeGroup_Visible,Animator
+crc_escalatordown variant	ok	9ms	R=82	size=11.40x5.86x2.10	GO=85	OccludeeGroup_Visible,Animator
+crc_exterior variant	ok	8ms	R=58	size=71.94x29.56x62.40	GO=62	BoxColliderx7,MoveBGDoorx7,PrefabMoveBGDoorSnapshotTargetx7,PrefabBoxColliderSnapshotTargetx7
+crc_eyeglassstore variant	ok	27ms	R=350	size=12.53x3.00x9.09	GO=382	OccludeeGroup_Visible,Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx6,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx18,BakeryVolumex4,BakeryVolumeTriggerx4
+crc_ferriswheel_lod variant	ok	69ms	R=1438	size=133.77x135.78x66.05	GO=1554	DistanceCullingTrigger,DistanceCullingHandler_Lod,DistanceCullingMeasure_Bounds,BgRenderGatex101,Animatorx50,VehicleBoardingPointx5,OcclusionMovingMarker,BoxColliderx3,BakeryVolumex2,BakeryVolumeTriggerx2,BakerySkyLight,BakeryPointLight
+crc_ferriswheel_night variant	ok	55ms	R=1451	size=133.77x135.78x66.05	GO=1563	Animatorx50,OcclusionMovingMarker,VehicleBoardingPointx5,BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2,BakerySkyLight,BakeryPointLight
+crc_flowershop variant	ok	11ms	R=62	size=14.08x3.50x17.54	GO=95	OccludeeGroup_Visible,BoxColliderx13,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,BakerySkyLight,BakeryPointLightx16,BakeryVolumex9,BakeryVolumeTriggerx9
+crc_foodtruck variant	ok	8ms	R=36	size=6.38x2.87x3.36	GO=40	
+crc_foodtruck_beer	ok	0ms	R=2	size=0.10x0.10x0.12	GO=2	
+crc_foodtruck_chickenborn	ok	0ms	R=1	size=0.48x0.24x0.12	GO=1	
+crc_foodtruck_chickenoverrice	ok	0ms	R=1	size=0.31x0.34x0.25	GO=1	
+crc_foodtruck_cutchicken	ok	0ms	R=1	size=0.53x0.52x0.07	GO=1	
+crc_foodtruck_egg	ok	0ms	R=1	size=0.35x0.25x0.02	GO=1	
+crc_foodtruck_fruitssand_kiwi	ok	0ms	R=1	size=0.07x0.11x0.11	GO=1	
+crc_foodtruck_fruitssand_orange	ok	0ms	R=1	size=0.07x0.11x0.11	GO=1	
+crc_foodtruck_fruitssand_strawberry	ok	0ms	R=1	size=0.07x0.11x0.11	GO=1	
+crc_foodtruck_juice	ok	0ms	R=1	size=0.09x0.09x0.19	GO=1	
+crc_foodtruck_potato	ok	0ms	R=1	size=0.10x0.17x0.03	GO=1	
+crc_foodtruck_roastchicken	ok	0ms	R=1	size=0.31x0.37x0.22	GO=1	
+crc_foodtruck_sandwich	ok	0ms	R=1	size=0.07x0.11x0.11	GO=1	
+crc_foodtruck_soup_bacon	ok	0ms	R=1	size=0.09x0.09x0.09	GO=1	
+crc_foodtruck_soup_shrimp	ok	0ms	R=1	size=0.09x0.09x0.09	GO=1	
+crc_foodtruck_wiener	ok	0ms	R=1	size=0.21x0.06x0.04	GO=1	
+crc_freefall variant	ok	31ms	R=509	size=59.15x136.02x59.15	GO=519	MeshCollider,Animator,VehicleBoardingPointGroup,VehicleBoardingPointx2
+crc_gym_corridor variant	ok	6ms	R=25	size=6.08x4.00x29.31	GO=56	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx16,BakeryVolumex9,BoxColliderx9,BakeryVolumeTriggerx9
+crc_gym_house variant	ok	20ms	R=160	size=25.82x4.00x34.02	GO=235	OccludeeGroup_Visible,Mirror_2DandOculusx3,Camerax3,UniversalAdditionalCameraDatax3,BoxColliderx26,MoveBGDoorx8,PrefabMoveBGDoorSnapshotTargetx8,PrefabBoxColliderSnapshotTargetx8,Animatorx4,BakerySkyLight,BakeryPointLightx41,BakeryVolumex18,BakeryVolumeTriggerx18
+crc_hgsdispaly variant	ok	8ms	R=47	size=43.06x1.87x14.70	GO=84	OccludeeGroup_Visible
+crc_hgsupermarket variant	ok	47ms	R=911	size=43.50x3.50x18.05	GO=1073	OccludeeGroup_Visible,BoxColliderx38,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,TimeOfDayEventListener,BakeryVolumex34,BakeryVolumeTriggerx34,BakerySkyLightx2,BakeryPointLightx114
+crc_house_1fcorridor variant	ok	7ms	R=18	size=40.26x5.27x49.09	GO=72	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx41,BakeryVolumex7,BoxColliderx7,BakeryVolumeTriggerx7
+crc_house_6fanother variant	ok	4ms	R=26	size=24.70x3.70x15.25	GO=31	OccludeeGroup_Visible,Mirror_2DandOculusx3,Camerax3,UniversalAdditionalCameraDatax3,Animator,BoxColliderx11,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,PrefabBoxColliderSnapshotTargetx11
+crc_house_6fanother_night variant	ok	6ms	R=26	size=24.70x3.70x15.25	GO=58	OccludeeGroup_Visible,Mirror_2DandOculusx3,Camerax3,UniversalAdditionalCameraDatax3,Animator,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3,BakerySkyLight,BakeryPointLightx21
+crc_house_6fbathroom variant	ok	1ms	R=5	size=4.55x3.20x5.30	GO=15	OccludeeGroup_Visible,Animator,BakerySkyLight,BakeryPointLightx5,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_house_6fbedroom variant	ok	5ms	R=27	size=12.56x4.51x13.30	GO=43	OccludeeGroup_Visible,BoxColliderx10,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx8,BakerySkyLight,BakeryPointLightx8,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_house_6fbedroom_night variant	ok	5ms	R=34	size=12.56x4.51x13.30	GO=51	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx8,BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2
+crc_house_6fcorridor variant	ok	4ms	R=9	size=24.10x3.00x14.71	GO=33	OccludeeGroup_Visible,BoxColliderx9,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,BakerySkyLight,BakeryPointLightx14,BakeryVolumex5,BakeryVolumeTriggerx5
+crc_house_6fdining variant	ok	3ms	R=10	size=8.50x3.00x13.45	GO=32	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx12,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3
+crc_house_6fwashroom variant	ok	2ms	R=6	size=4.55x3.00x8.00	GO=18	OccludeeGroup_Visible,Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx5,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTargetx3,BakerySkyLight,BakeryPointLightx4,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_housebar variant	ok	4ms	R=17	size=23.18x5.10x16.29	GO=42	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx19,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_housebath variant	ok	18ms	R=71	size=22.95x3.70x18.07	GO=119	OccludeeGroup_Visible,Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx7,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,Animatorx2,ParticleSystem,ParticleSystemRenderer,BakerySkyLight,BakeryPointLightx38,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_housedining variant	ok	20ms	R=169	size=22.91x5.06x20.65	GO=227	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx46,BakeryVolumex6,BoxColliderx6,BakeryVolumeTriggerx6
+crc_houseexterior variant	ok	2ms	R=11	size=58.38x18.00x51.99	GO=14	BoxColliderx6,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,PrefabBoxColliderSnapshotTargetx6
+crc_houseexterior6f variant	ok	16ms	R=148	size=26.10x6.68x36.20	GO=151	BoxColliderx4,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4
+crc_houseexteriorpool variant	ok	5ms	R=33	size=43.41x22.82x51.92	GO=36	BoxColliderx4,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,Animatorx6,ParticleSystemx2,ParticleSystemRendererx2
+crc_island variant	ok	175ms	R=5601	size=2040.00x9.46x1440.00	GO=8532	BakeryPointLightx12,BakeryVolumex119,BoxColliderx119,BakeryVolumeTriggerx119
+crc_island_kveil variant	ok	3ms	R=20	size=2040.00x1098.52x1440.00	GO=21	
+crc_italianrestaurant variant	ok	13ms	R=74	size=28.50x3.50x18.58	GO=123	OccludeeGroup_Visible,BoxColliderx7,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx37,BakeryVolumex5,BakeryVolumeTriggerx5
+crc_jetty variant	ok	4ms	R=28	size=71.05x9.38x73.34	GO=32	MoveBGDoorx2,MeshColliderx2,PrefabMoveBGDoorSnapshotTargetx2
+crc_jetty_night variant	ok	6ms	R=28	size=71.05x9.38x73.34	GO=51	BakeryVolumex17,BoxColliderx17,BakeryVolumeTriggerx17
+crc_jewelryshop variant	ok	6ms	R=32	size=12.50x3.68x10.58	GO=53	OccludeeGroup_Visible,BoxColliderx4,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx12,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_lingerieshop variant	ok	6ms	R=33	size=6.76x4.00x16.44	GO=56	OccludeeGroup_Visible,Mirror_2DandOculusx3,Camerax3,UniversalAdditionalCameraDatax3,BoxColliderx7,MoveBGDoorx5,PrefabMoveBGDoorSnapshotTargetx5,PrefabBoxColliderSnapshotTargetx5,BakerySkyLight,BakeryPointLightx9,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_npc_stair variant	ok	2ms	R=4	size=2.83x7.18x10.10	GO=19	BakeryVolumex11,BoxColliderx11,BakeryVolumeTriggerx11
+crc_npc_stair_rain001	ok	0ms	R=1	size=0.00x0.00x0.00	GO=1	VisualEffect,VFXRenderer
+crc_poledanceroom variant	ok	7ms	R=46	size=10.96x3.94x10.17	GO=67	OccludeeGroup_Visible,BoxColliderx4,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakeryVolumex2,BakeryVolumeTriggerx2,BakerySkyLight,BakeryPointLightx10
+crc_pool_day variant	ok	19ms	R=84	size=42.43x9.52x51.02	GO=145	BoxColliderx40,MoveBGDoor,PrefabMoveBGDoorSnapshotTarget,PrefabBoxColliderSnapshotTarget,Animatorx14,DistanceCullingTriggerx8,DistanceCullingHandler_Lodx8,DistanceCullingMeasure_Boundsx8,ParticleSystemx26,ParticleSystemRendererx26,BgRenderGatex34,TimeOfDayEventListener,BakeryVolumex37,BakeryVolumeTriggerx37
+crc_pool_night variant	ok	31ms	R=238	size=42.43x9.52x51.02	GO=299	Animatorx14,DistanceCullingTriggerx8,DistanceCullingHandler_Lodx8,DistanceCullingMeasure_Boundsx8,ParticleSystemx26,ParticleSystemRendererx26,BgRenderGatex34,BoxColliderx39,BakeryVolumex37,BakeryVolumeTriggerx37
+crc_receptionlobby variant	ok	9ms	R=13	size=25.90x3.00x34.93	GO=79	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx49,BakeryVolumex10,BoxColliderx10,BakeryVolumeTriggerx10
+crc_restaurant variant	ok	10ms	R=41	size=15.54x5.03x18.96	GO=85	OccludeeGroup_Visible,BoxColliderx18,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx20,BakeryVolumex16,BakeryVolumeTriggerx16
+crc_rollercoaster_platform variant	ok	13ms	R=118	size=59.81x16.54x23.49	GO=122	OccludeeGroup_Visible
+crc_romancelake_day variant	ok	35ms	R=561	size=100.12x9.38x110.56	GO=571	Animatorx4,BakeryVolume,BoxCollider,BakeryVolumeTrigger
+crc_romancelake_night variant	ok	37ms	R=561	size=100.12x9.38x110.56	GO=625	Animatorx4,BakeryVolumex4,BoxColliderx4,BakeryVolumeTriggerx4,BakeryPointLightx50
+crc_romancetower variant	ok	63ms	R=311	size=96.32x84.00x72.25	GO=400	BoxColliderx68,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,DistanceCullingSetup_MeshCombinerx16,DistanceCullingHandler_Lodx16,BgRenderGatex237,DistanceCullingMeasure_Boundsx16,DistanceCullingTriggerx16,Animatorx17,TimeOfDayEventListener,BakeryVolumex64,BakeryVolumeTriggerx64
+crc_romancetower_1freception variant	ok	14ms	R=17	size=38.54x7.64x53.92	GO=132	OccludeeGroup_Visible,Animatorx9,ElevatorDoorx2,BoxColliderx36,PrefabBoxColliderSnapshotTargetx2,BakeryVolumex34,BakeryVolumeTriggerx34,BakerySkyLight,BakeryPointLightx75
+crc_romancetower_elevator variant	ok	1ms	R=4	size=3.59x2.56x3.13	GO=12	BoxColliderx3,ElevatorDoorx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLight,BakeryVolume,BakeryVolumeTrigger
+crc_romancetower_observationfloor variant	ok	10ms	R=34	size=17.95x8.40x24.44	GO=90	OccludeeGroup_Visible,ElevatorDoorx2,BoxColliderx17,PrefabBoxColliderSnapshotTargetx2,BakeryVolumex15,BakeryVolumeTriggerx15,BakerySkyLight,BakeryPointLightx34
+crc_romancetower_observationfloor_night variant	ok	9ms	R=34	size=17.95x8.40x24.44	GO=79	OccludeeGroup_Visible,BakeryVolumex15,BoxColliderx15,BakeryVolumeTriggerx15,BakerySkyLight,BakeryPointLightx23
+crc_romancetoweraround variant	ok	19ms	R=83	size=230.00x12.46x149.04	GO=123	MeshCollider,Animatorx2,DistanceCullingSetup_MeshCombinerx8,DistanceCullingHandler_Lodx8,BgRenderGatex69,DistanceCullingMeasure_Boundsx8,DistanceCullingTriggerx8,TimeOfDayEventListener,BakeryVolumex26,BoxColliderx26,BakeryVolumeTriggerx26
+crc_romancetrain variant	ok	15ms	R=112	size=155.61x4.94x5.16	GO=163	BakerySkyLight,BakeryPointLightx36,BakeryVolumex9,BoxColliderx9,BakeryVolumeTriggerx9
+crc_rooftoppool variant	ok	18ms	R=130	size=32.31x13.50x36.19	GO=169	Animatorx4,BakeryVolumex34,BoxColliderx34,BakeryVolumeTriggerx34
+crc_rooftoppool_night variant	ok	25ms	R=146	size=32.31x13.50x36.19	GO=195	Animatorx4,TimeOfDayEventListener,BakeryVolumex39,BoxColliderx39,BakeryVolumeTriggerx39,BakeryPointLightx2
+crc_salon_house variant	ok	19ms	R=74	size=38.27x10.19x40.57	GO=192	OccludeeGroup_Visible,MeshColliderx3,BoxColliderx39,MoveBGDoorx15,PrefabMoveBGDoorSnapshotTargetx15,PrefabBoxColliderSnapshotTargetx13,Animator,BakeryVolumex26,BakeryVolumeTriggerx26,BakerySkyLight,BakeryPointLightx82
+crc_salon2f variant	ok	8ms	R=53	size=19.76x7.44x17.89	GO=78	OccludeeGroup_Visible,BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2,BakerySkyLight,BakeryPointLightx16
+crc_saloncorridor variant	ok	2ms	R=2	size=8.03x3.20x16.10	GO=18	OccludeeGroup_Visible,BakerySkyLight,BakeryPointLightx8,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3
+crc_salonmain variant	ok	21ms	R=138	size=34.33x9.88x47.42	GO=218	OccludeeGroup_Visible,Animatorx44,BoxColliderx16,MoveBGDoorx3,PrefabMoveBGDoorSnapshotTargetx3,PrefabBoxColliderSnapshotTarget,MeshColliderx2,BakeryVolumex15,BakeryVolumeTriggerx15,BakerySkyLight,BakeryPointLightx56
+crc_salonmain_anotherstage variant	ok	8ms	R=60	size=166.32x166.32x166.32	GO=64	OccludeeGroup_Visible,Animatorx8
+crc_salonmain_anotherstage_fairydust	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_meteor01	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_meteor02	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_onestar01	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_onestar02	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_particle_lightcircle	ok	0ms	R=4	size=70.50x0.00x70.50	GO=5	VisualEffectx4,VFXRendererx4
+crc_salonmain_anotherstage_starry	ok	0ms	R=1	size=0.00x0.00x0.00	GO=2	VisualEffect,VFXRenderer
+crc_salonmain_anotherstage_unlitobject	ok	0ms	R=52	size=151.12x56.44x113.42	GO=58	Animator
+crc_salonmain_anotherstage_wave	ok	0ms	R=3	size=190.00x3.60x190.00	GO=4	MeshColliderx2,VisualEffect,VFXRenderer
+crc_salonsub variant	ok	7ms	R=30	size=8.05x12.43x25.71	GO=59	OccludeeGroup_Visible,BoxColliderx14,MoveBGDoorx10,PrefabMoveBGDoorSnapshotTargetx10,PrefabBoxColliderSnapshotTargetx10,BakeryVolumex4,BakeryVolumeTriggerx4,BakerySkyLight,BakeryPointLightx18
+crc_seawall variant	ok	17ms	R=187	size=573.46x3.64x863.75	GO=189	
+crc_selectshop variant	ok	15ms	R=103	size=14.03x3.50x14.46	GO=149	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx13,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,BakerySkyLight,BakeryPointLightx27,BakeryVolumex9,BakeryVolumeTriggerx9
+crc_shootingrange variant	ok	14ms	R=63	size=49.51x10.05x30.09	GO=142	OccludeeGroup_Visible,BoxColliderx8,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx67,BakeryVolumex6,BakeryVolumeTriggerx6
+crc_shootingrange_areaa variant	ok	6ms	R=32	size=9.19x15.00x30.00	GO=56	OccludeeGroup_Visible,BoxColliderx3,MoveBGDoor,PrefabMoveBGDoorSnapshotTarget,PrefabBoxColliderSnapshotTarget,BakerySkyLight,BakeryPointLightx13,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_shootingrange_areab variant	ok	6ms	R=32	size=9.19x15.00x30.00	GO=56	OccludeeGroup_Visible,BoxColliderx3,MoveBGDoor,PrefabMoveBGDoorSnapshotTarget,PrefabBoxColliderSnapshotTarget,BakerySkyLight,BakeryPointLightx13,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_shootingrangegarden variant	ok	4ms	R=9	size=85.00x19.34x74.71	GO=158	MeshCollider,Animatorx2,BoxColliderx21,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,TimeOfDayEventListener,BakeryPointLightx123,BakeryVolumex19,BakeryVolumeTriggerx19
+crc_shootingrangegarden_back variant	ok	2ms	R=13	size=85.61x59.16x57.73	GO=50	TimeOfDayEventListener,BakeryPointLightx24,BakeryVolumex8,BoxColliderx8,BakeryVolumeTriggerx8
+crc_squarepark variant	ok	22ms	R=823	size=194.00x11.06x125.00	GO=1125	MeshColliderx2,Animatorx33,DistanceCullingTriggerx22,DistanceCullingHandler_Lodx22,ParticleSystemx88,ParticleSystemRendererx88,BgRenderGatex110,TimeOfDayEventListener,BakeryVolumex43,BoxColliderx43,BakeryVolumeTriggerx43
+crc_station variant	ok	44ms	R=131	size=1969.19x58.36x24.62	GO=462	OccludeeGroup_Visible,MeshCollider,BoxColliderx51,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4,DistanceCullingSetup_MeshCombiner,DistanceCullingHandler_Lod,BgRenderGatex2,DistanceCullingMeasure_Bounds,DistanceCullingTrigger,BakeryVolumex47,BakeryVolumeTriggerx47,BakeryPointLightx263,BakerySkyLight
+crc_station_toile variant	ok	5ms	R=16	size=7.00x3.00x16.00	GO=33	OccludeeGroup_Visible,Mirror_2DandOculusx2,Camerax2,UniversalAdditionalCameraDatax2,BoxColliderx10,MoveBGDoorx6,PrefabMoveBGDoorSnapshotTargetx6,PrefabBoxColliderSnapshotTargetx6,BakerySkyLight,BakeryPointLightx6,BakeryVolumex4,BakeryVolumeTriggerx4
+crc_street variant	ok	1ms	R=6	size=190.00x11.76x20.73	GO=9	Animator
+crc_street_l variant	ok	6ms	R=6	size=190.00x11.89x20.72	GO=59	Animator,TimeOfDayEventListener,BakeryPointLightx34,BakeryVolumex12,BoxColliderx12,BakeryVolumeTriggerx12
+crc_street_night variant	ok	7ms	R=5	size=190.00x11.76x20.73	GO=59	Animator,BakeryPointLightx30,BakeryVolumex17,BoxColliderx17,BakeryVolumeTriggerx17
+crc_streetbuilding variant	ok	2ms	R=12	size=171.99x25.79x68.08	GO=15	BoxColliderx4,MoveBGDoorx4,PrefabMoveBGDoorSnapshotTargetx4,PrefabBoxColliderSnapshotTargetx4
+crc_streetbuilding2 variant	ok	1ms	R=6	size=171.99x25.79x62.26	GO=8	
+crc_streetcafe variant	ok	4ms	R=12	size=12.51x3.00x9.49	GO=36	OccludeeGroup_Visible,BoxColliderx7,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx12,BakeryVolumex5,BakeryVolumeTriggerx5
+crc_sunrisebeach variant	ok	7ms	R=47	size=139.91x12.32x369.58	GO=58	MeshCollider,BoxColliderx3,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,Animatorx2,BakeryVolume,BakeryVolumeTrigger
+crc_sunrisebeach_restaurant variant	ok	13ms	R=95	size=18.00x5.74x21.00	GO=124	Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx7,MoveBGDoorx5,PrefabMoveBGDoorSnapshotTargetx5,PrefabBoxColliderSnapshotTargetx5,BakerySkyLight,BakeryPointLightx18,BakeryVolumex2,BakeryVolumeTriggerx2
+crc_sunrisebeach_restaurant_night variant	ok	12ms	R=95	size=18.00x5.74x21.00	GO=124	Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BakerySkyLight,BakeryPointLightx18,BakeryVolumex2,BoxColliderx2,BakeryVolumeTriggerx2
+crc_sunsetbeach variant	ok	24ms	R=261	size=154.53x29.71x422.29	GO=269	MeshColliderx3,Animatorx4,BoxColliderx2,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2
+crc_sunsetbeach_night variant	ok	27ms	R=261	size=154.53x29.71x422.29	GO=322	Animatorx4,BakeryVolumex46,BoxColliderx46,BakeryVolumeTriggerx46,BakeryPointLightx4
+crc_sunsetbeach_restaurant variant	ok	18ms	R=151	size=22.00x9.76x28.00	GO=194	Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,BoxColliderx12,MoveBGDoorx9,PrefabMoveBGDoorSnapshotTargetx9,PrefabBoxColliderSnapshotTargetx9,Animatorx4,BakerySkyLight,BakeryPointLightx31,BakeryVolumex3,BakeryVolumeTriggerx3
+crc_sunsetbeach_restaurant_night variant	ok	19ms	R=151	size=22.00x9.76x28.00	GO=194	Mirror_2DandOculus,Camera,UniversalAdditionalCameraData,Animatorx4,BakerySkyLight,BakeryPointLightx31,BakeryVolumex3,BoxColliderx3,BakeryVolumeTriggerx3
+crc_wineshop variant	ok	16ms	R=147	size=14.00x3.65x8.68	GO=164	OccludeeGroup_Visible,BoxColliderx3,MoveBGDoorx2,PrefabMoveBGDoorSnapshotTargetx2,PrefabBoxColliderSnapshotTargetx2,BakerySkyLight,BakeryPointLightx8,BakeryVolume,BakeryVolumeTrigger
+handitemr_x001_fishpole_idle	ok	0ms	R=6	size=2.50x0.10x0.14	GO=29	Animator,SkinnedMeshRendererx6
