@@ -24,7 +24,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public const float GizmoScale = 0.5f;
 
-        private static readonly Color HighlightColor = new Color(0.4f, 1f, 0.4f, 1f);
+        private static readonly Color SelectedHighlightColor = new Color(0.4f, 1f, 0.4f, 1f);
+
+        private static readonly Color PreviewHighlightColor = new Color(1f, 0.1f, 0.1f, 1f);
 
         /// <summary>ハイライトの明滅周期(秒)</summary>
         private const float HighlightCycle = 1.2f;
@@ -195,6 +197,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly List<HighlightTarget> _highlightTargets = new List<HighlightTarget>();
 
+        private Color _highlightColor;
+
         private readonly MaterialPropertyBlock _highlightBlock = new MaterialPropertyBlock();
 
         /// <summary>ギズモの操作種別。None はギズモ自体を隠す</summary>
@@ -321,13 +325,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private void BeginHighlight(GameObject content)
+        private void BeginHighlight(GameObject content, Color color)
         {
             if (content == null)
             {
                 return;
             }
 
+            _highlightColor = color;
             // 公式の小道具のマテリアルはゲーム側の物と共有なので、色は Renderer ごとの上書きで変える
             foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
             {
@@ -389,7 +394,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             if (_preview != null)
             {
-                BeginHighlight(_preview.content);
+                BeginHighlight(_preview.content, PreviewHighlightColor);
                 return;
             }
 
@@ -397,7 +402,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (_isModelEditMode && config.modelSelectHighlight
                 && selectedModel != null && _modelContents.TryGetValue(selectedModel, out content))
             {
-                BeginHighlight(content);
+                BeginHighlight(content, SelectedHighlightColor);
             }
         }
 
@@ -417,7 +422,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     continue;
                 }
 
-                var color = Color.Lerp(target.originalColor, HighlightColor, t);
+                var color = Color.Lerp(target.originalColor, _highlightColor, t);
                 color.a = target.originalColor.a;
                 SetHighlightColor(target, color);
             }
@@ -617,7 +622,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private Vector3 PreviewPosition()
         {
-            return _previewView.hit ?? SpawnPoint.Default();
+            return SpawnPoint.Default(_previewView.distance);
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>

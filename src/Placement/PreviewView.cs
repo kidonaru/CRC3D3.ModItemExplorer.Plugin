@@ -6,7 +6,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 仮配置を Layer に置いて、ゲームのカメラに重ねた Overlay カメラだけで描く。
-    /// ゲームのカメラの深度に仮配置が入らないので、画面中心の深度から仮配置の奥にある見えている面の点 (hit) が取れる。
+    /// ゲームのカメラの深度に仮配置が入らないので、画面中心の深度から仮配置の奥にある見えている面までの距離 (distance) が取れる。
     /// Begin から End までの間だけゲームのカメラを書き換え、End で元に戻す
     /// </summary>
     internal sealed class PreviewView
@@ -30,8 +30,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool _active;
 
-        /// <summary>画面中心の見えている面の点。まだ読めていないか、何も描かれていなければ null</summary>
-        public Vector3? hit { get; private set; }
+        /// <summary>画面中心のレイに沿った、見えている面までの距離。まだ読めていないか、何も描かれていなければ null</summary>
+        public float? distance { get; private set; }
 
         public void Begin()
         {
@@ -42,7 +42,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             _active = false;
             Restore();
-            hit = null;
+            distance = null;
             _pending = false;
             _generation++;
             if (_sample != null)
@@ -151,7 +151,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _sample.Create();
             }
 
-            var ray = camera.ViewportPointToRay(ScreenCenter);
+            var direction = camera.ViewportPointToRay(ScreenCenter).direction;
             var forward = camera.transform.forward;
             var near = camera.nearClipPlane;
             var far = camera.farClipPlane;
@@ -173,9 +173,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 var eyeDepth = EyeDepth(request.GetData<float>()[0], near, far);
-                hit = eyeDepth.HasValue
-                    ? ray.GetPoint(eyeDepth.Value / Vector3.Dot(ray.direction, forward))
-                    : (Vector3?)null;
+                distance = eyeDepth / Vector3.Dot(direction, forward);
             });
             context.ExecuteCommandBuffer(cmd);
             cmd.Release();
