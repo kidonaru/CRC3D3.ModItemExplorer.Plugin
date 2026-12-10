@@ -424,3 +424,18 @@ Unity は四元数を入れるたびに正規化し直し、その結果は入�
 | ギズモの Local と Global、ハイライトの入り切り | 違いなし (設定とボタンの状態) |
 
 ![移植版の 2 つのウィンドウと置いたモデル](img/port-08-windows.png)
+
+# 仕上げの確認 (手順 e)
+
+2026-12-10 に、`docs/port-plan.md` の 6 節 e の後のコード (コミット `0e713b3`) で確かめた。
+
+- ビルドは警告 0、エラー 0。単体テストは 127 件が通り、1 件はスキップ (コーパステスト。`MIE_CORPUS` が無いとき)。
+- Release の DLL (SHA-256 `a78632b4…`) をゲームを止めて配備し、ビルドと配備先で一致した。起動してセーブ 000 (2026-12-08 22:57) を読んだ。セーブはしていない。
+- `RuntimeChecks.StartLifecycle(5)` を 2 回回して、どちらも失敗 0 件。1 回目の前後で Material が 1、Texture2D が 5 増えた。Texture2D のうち 4 枚は一覧のアイコン (`MIE-icon:`) で、残りの Material 1 と Texture2D 1 は名前が `MIE` で始まらず、2 回目の前後では増えなかったので、初めて描いたときに 1 度だけ作られるものと見ている (推論。名前は調べていない)。2 回目の前後は Material 4,269、Texture2D 3,937、Mesh 13,502 で同じ。
+- 代表 9 種を `RuntimeChecks.Place` で置き、シェーダーと描画順は「移植版の実機確認 (手順 d)」と同じ、`Census()` は `mesh=9 material=17 texture2D=21 errorShaderRenderers=0` で d と同じ。全削除の次のフレームで `MIE:` の数はすべて 0。
+- `LogOutput.log` にエラーと例外は 0 行。警告は寿命のループがわざと外から破棄した 10 回の片付けだけ。`Player.log` に例外と `Hidden/InternalErrorShader` は 0 行。
+- レイヤーの行は、高さ 519 と最小の 354 のどちらでも見えた (`img/port-14-model-operation-layer-row.png`、`img/port-15-model-operation-min-height.png`)。
+
+| メインウィンドウ | モデル操作ウィンドウ (9 体を置いた状態) |
+|---|---|
+| ![](img/port-16-final-main-window.png) | ![](img/port-17-final-model-operation.png) |

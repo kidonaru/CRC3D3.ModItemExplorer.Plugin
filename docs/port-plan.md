@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin 移植計画
 
-状態: 実施中。6 節の 0、a、b、c、d まで済み。次は e。d の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」。
+状態: e まで済み (6 節の 0、a〜e)。d と e の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」と「仕上げの確認 (手順 e)」。残っている事象は 8 節の 12〜14。
 
 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` (コミット `481f99a`、v2.6.0.0) を、CRC 3D 3 の BepInEx プラグイン `CRC3D3.ModItemExplorer.Plugin` として移す。進め方はユーザーの指定どおり次の 3 段にする。
 
@@ -449,6 +449,16 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 1. `/deslop` を実行してからコミットする。
 2. 写したコードのコメントは経緯や理由を多く含み、このリポジトリのコメントの決まりに合わない。`/pstack:no-comments` で見直す。
 3. README と `CLAUDE.md` の構成の表を、移植後の形に書き直す。
+
+e で行ったこと:
+
+| コミット | 中身 |
+|---|---|
+| `f529a2a` | 外した機能だけが使っていて呼び出し元の無くなったコード (空の `#if COM3D25`、ラッパーの使われないプロパティ、`AttachByBoneName`、一括操作、`RefMenuItem`、プリセットの `type` と `myRoomId`、`UpdateIcon` など) を消した |
+| `7456bb3` | モデル操作ウィンドウのレイヤーの行 (7 節の 6) |
+| `498dfe3` | 作り直した後の検索結果 (8 節の 13) は移植元と同じと書いた |
+| `27079d8` | `/pstack:no-comments` でコメントを削った。コードのトークン列は変わっていない |
+| `0e713b3` | README、THIRD-PARTY-NOTICES、`CLAUDE.md`。移植の途中だけに使った `tools/port/build-errors.ps1` などを消した |
 
 ## 7. 決めてほしいこと
 
