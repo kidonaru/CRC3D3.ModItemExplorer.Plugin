@@ -9,7 +9,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 次のキーをゲームの操作に届かせない。ウィンドウを開閉するキー (既定 Alt+I) が押されている間の同じキーは
-    /// CRC.InputManager の GetKey / GetKeyDown / GetKeyUp で止める。ウィンドウの入力欄に打っている間と、フリーカメラで中ボタンを押している間のキーは、
+    /// CRC.InputManager の GetKey / GetKeyDown / GetKeyUp で止める。ウィンドウの入力欄に打っている間のキーと、フリーカメラの間の移動のキーは、
     /// InputManager と移動 (WASD) の両方が通る InputUtility の GetKey / GetKeyDown / GetKeyUp で止める
     /// </summary>
     internal static class GameHotkeyGuard
@@ -18,14 +18,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static Harmony _harmony;
         private static Func<KeyBind> _getToggleKey;
-        private static Func<bool> _shouldBlockGameKeys;
+        private static Func<KeyCode, bool> _shouldBlockGameKey;
         private static bool _disabledAfterFailure;
 
         /// <summary>
-        /// パッチを当てる。getToggleKey と shouldBlockGameKeys は毎回呼ぶ。
+        /// パッチを当てる。getToggleKey と shouldBlockGameKey は毎回呼ぶ。
         /// 2 回目以降は何もしない。パッチに失敗したら当てた分も外してエラーを出し、遮断なしで動く
         /// </summary>
-        public static void Install(Func<KeyBind> getToggleKey, Func<bool> shouldBlockGameKeys)
+        public static void Install(Func<KeyBind> getToggleKey, Func<KeyCode, bool> shouldBlockGameKey)
         {
             if (_harmony != null)
                 return;
@@ -34,7 +34,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             try
             {
                 _getToggleKey = getToggleKey;
-                _shouldBlockGameKeys = shouldBlockGameKeys;
+                _shouldBlockGameKey = shouldBlockGameKey;
                 Patch(harmony, typeof(InputManager), typeof(VirtualKeyCode), nameof(ToggleKeyPrefix));
                 Patch(harmony, typeof(InputUtility), typeof(KeyCode), nameof(BlockGameKeyPrefix));
                 _harmony = harmony;
@@ -43,7 +43,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 harmony.UnpatchSelf();
                 _getToggleKey = null;
-                _shouldBlockGameKeys = null;
+                _shouldBlockGameKey = null;
                 MTEUtils.LogError("キー入力の遮断を初期化できなかったため、遮断なしで動かします: {0}", e);
             }
         }
@@ -55,7 +55,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _harmony.UnpatchSelf();
             _harmony = null;
             _getToggleKey = null;
-            _shouldBlockGameKeys = null;
+            _shouldBlockGameKey = null;
         }
 
         /// <summary>InputUtility の遮断を通ったゲームの呼び出しの数</summary>
@@ -98,7 +98,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             GameKeyChecks++;
             try
             {
-                if (_disabledAfterFailure || key >= KeyCode.Mouse0 || _shouldBlockGameKeys == null || !_shouldBlockGameKeys())
+                if (_disabledAfterFailure || key >= KeyCode.Mouse0 || _shouldBlockGameKey == null || !_shouldBlockGameKey(key))
                     return true;
             }
             catch (Exception e)

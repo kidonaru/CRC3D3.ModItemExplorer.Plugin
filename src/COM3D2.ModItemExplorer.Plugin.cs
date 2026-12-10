@@ -78,7 +78,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             MTEUtils.coroutineHost = this;
             GameHotkeyGuard.Install(
                 () => config.keyBinds[KeyBindType.PluginToggle],
-                () => isEnable && (windowManager.isTyping || (FreeCameraManager.instance.isActive && Input.GetMouseButton(2))));
+                key => isEnable && (windowManager.isTyping || (FreeCameraManager.instance.isActive && FreeCameraManager.IsMoveKey(key))));
         }
 
         public void Start()

@@ -124,16 +124,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var mouse = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             var isDragFromOutside = windowManager.isCameraDragFromOutside && !ModelGizmoManager.instance.isDragging;
-            var isMiddle = Input.GetMouseButton(2);
             return new FreeCameraInput
             {
                 rotate = isDragFromOutside && (Input.GetMouseButton(0) || Input.GetMouseButton(1)) ? mouse : Vector2.zero,
-                pan = isDragFromOutside && isMiddle ? mouse : Vector2.zero,
+                pan = isDragFromOutside && Input.GetMouseButton(2) ? mouse : Vector2.zero,
                 zoom = windowManager.isMouseOverWindow ? 0f : Input.GetAxis("Mouse ScrollWheel"),
-                move = isMiddle
-                    ? new Vector3(KeyAxis(KeyCode.D, KeyCode.A), 0f, KeyAxis(KeyCode.W, KeyCode.S))
-                    : Vector3.zero,
+                move = new Vector3(KeyAxis(KeyCode.D, KeyCode.A), KeyAxis(KeyCode.E, KeyCode.Q), KeyAxis(KeyCode.W, KeyCode.S)),
+                fast = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
             };
+        }
+
+        /// <summary>フリーカメラの移動に使うキー。フリーカメラの間はゲームに届かせない</summary>
+        public static bool IsMoveKey(KeyCode key)
+        {
+            switch (key)
+            {
+                case KeyCode.W:
+                case KeyCode.A:
+                case KeyCode.S:
+                case KeyCode.D:
+                case KeyCode.Q:
+                case KeyCode.E:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private static float KeyAxis(KeyCode positive, KeyCode negative)

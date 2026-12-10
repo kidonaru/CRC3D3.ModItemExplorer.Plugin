@@ -28,8 +28,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public Vector2 pan;
         /// <summary>Input.GetAxis("Mouse ScrollWheel")</summary>
         public float zoom;
-        /// <summary>x が右、z が前。各成分は -1 から 1</summary>
+        /// <summary>x が右、y が真上、z が前。各成分は -1 から 1</summary>
         public Vector3 move;
+        public bool fast;
     }
 
     /// <summary>
@@ -50,6 +51,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public const float MinDistance = 0.1f;
 
         public const float MaxDistance = 100f;
+        public const float FastMultiplier = 4f;
         public const float MaxPitch = 89f;
 
         private const double Deg2Rad = Math.PI / 180.0;
@@ -84,7 +86,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             orbit.yVelocity -= input.rotate.y * RotateSpeedY;
             orbit.targetDistance = Clamp(orbit.targetDistance - input.zoom * ZoomSpeed, MinDistance, MaxDistance);
             orbit.targetGoal += (right * -input.pan.x + up * -input.pan.y) * MoveSpeed;
-            orbit.targetGoal += (right * input.move.x + forward * input.move.z) * MoveSpeed;
+            var moveSpeed = input.fast ? MoveSpeed * FastMultiplier : MoveSpeed;
+            orbit.targetGoal += (right * input.move.x + Vector3.up * input.move.y + forward * input.move.z) * moveSpeed;
 
             orbit.yaw += orbit.xVelocity;
             orbit.pitch = Clamp(orbit.pitch + orbit.yVelocity, -MaxPitch, MaxPitch);

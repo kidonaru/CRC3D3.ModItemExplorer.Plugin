@@ -184,6 +184,29 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void MoveUpGoesStraightUpEvenWhenLookingDown()
+        {
+            var orbit = Entered(30f, 60f);
+
+            var up = Settle(Run(orbit, new FreeCameraInput { move = new Vector3(0f, 1f, 0f) }, 10));
+
+            AssertNear(orbit.target + Vector3.up * (10f * FreeCameraMotion.MoveSpeed), up.target);
+        }
+
+        [Fact]
+        public void FastMovesFartherInTheSameDirection()
+        {
+            var orbit = Entered(0f, 0f);
+            var input = new FreeCameraInput { move = new Vector3(0f, 0f, 1f) };
+
+            var normal = Settle(Run(orbit, input, 10));
+            input.fast = true;
+            var fast = Settle(Run(orbit, input, 10));
+
+            AssertNear(orbit.target + (normal.target - orbit.target) * FreeCameraMotion.FastMultiplier, fast.target);
+        }
+
+        [Fact]
         public void CameraStaysAtDistanceLookingAtTheTarget()
         {
             var orbit = Entered(20f, 10f);
