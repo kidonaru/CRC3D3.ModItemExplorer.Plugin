@@ -657,8 +657,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     placer.ReloadModel(placer.selectedModel);
                 }
 
-                var freeCamera = FreeCameraManager.instance;
-                view.DrawToggle("フリーカメラ", freeCamera.isActive, 100, 20, freeCamera.canToggle, _ => freeCamera.Toggle());
+                view.DrawToggle("フリーカメラ", config.freeCameraEnabled, 100, 20, newValue =>
+                {
+                    config.freeCameraEnabled = newValue;
+                    config.dirty = true;
+                });
             }
             catch (Exception e)
             {

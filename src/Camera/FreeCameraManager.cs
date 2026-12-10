@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// ゲームのカメラを Free にして自由に飛ばし、抜けるときに入る前の位置と向きへ戻して Target に戻す
+    /// ウィンドウを表示していて設定がオンの間、ゲームのカメラを Free にして COM3D2 と同じ操作で動かす。
+    /// 抜けるときは入る前の位置と向きへ戻して Target に戻す
     /// </summary>
     public class FreeCameraManager : ManagerBase
     {
@@ -13,14 +14,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public CameraMain camera;
             public Vector3 savedPosition;
             public Quaternion savedRotation;
-            public FreeCameraPose pose;
+            public FreeCameraOrbit orbit;
         }
 
         private Session _session = null;
 
         public bool isActive => _session != null;
-
-        public bool canToggle => isActive || CanEnter(GameMain.MainCamera);
 
         private static Config config => ConfigManager.instance.config;
         private static WindowManager windowManager => WindowManager.instance;
@@ -40,18 +39,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private FreeCameraManager()
         {
-        }
-
-        public void Toggle()
-        {
-            if (isActive)
-            {
-                Exit();
-            }
-            else
-            {
-                Enter();
-            }
         }
 
         /// <summary>ゲームが既に Free にしているカメラは奪わない</summary>
@@ -74,12 +61,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 camera = camera,
                 savedPosition = transform.position,
                 savedRotation = transform.rotation,
-                pose = FreeCameraMotion.PoseFrom(transform.position, transform.forward),
+                orbit = FreeCameraMotion.Enter(transform.position, transform.forward),
             };
             camera.cameraType = CameraMain.CameraType.Free;
         }
 
-        public void Exit()
+        private void Exit()
         {
             var session = _session;
             if (session == null)
@@ -104,33 +91,45 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _session = null;
             }
 
-            if (config.GetKeyDown(KeyBindType.FreeCamera))
+            if (config.freeCameraEnabled && _session == null)
             {
-                Toggle();
+                Enter();
+            }
+            else if (!config.freeCameraEnabled && _session != null)
+            {
+                Exit();
             }
 
-            if (_session == null || windowManager.isTyping)
+            if (_session == null)
             {
                 return;
             }
 
-            var input = new FreeCameraInput
-            {
-                move = new Vector3(
-                    KeyAxis(KeyCode.D, KeyCode.A),
-                    KeyAxis(KeyCode.E, KeyCode.Q),
-                    KeyAxis(KeyCode.W, KeyCode.S)),
-                look = Input.GetMouseButton(1) && windowManager.isCameraDragFromOutside
-                    ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"))
-                    : Vector2.zero,
-                wheel = windowManager.isMouseOverWindow ? 0f : Input.mouseScrollDelta.y,
-                fast = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
-            };
+            var orbit = FreeCameraMotion.Step(_session.orbit, ReadInput());
+            _session.orbit = orbit;
+            _session.camera.transform.SetPositionAndRotation(
+                FreeCameraMotion.Position(orbit), Quaternion.Euler(orbit.pitch, orbit.yaw, 0f));
+        }
 
-            var pose = FreeCameraMotion.Step(
-                _session.pose, input, Time.unscaledDeltaTime, config.freeCameraMoveSpeed, config.freeCameraLookSpeed);
-            _session.pose = pose;
-            _session.camera.transform.SetPositionAndRotation(pose.position, Quaternion.Euler(pose.pitch, pose.yaw, 0f));
+        private static FreeCameraInput ReadInput()
+        {
+            if (windowManager.isTyping)
+            {
+                return new FreeCameraInput();
+            }
+
+            var mouse = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+            var isDragFromOutside = windowManager.isCameraDragFromOutside && !ModelGizmoManager.instance.isDragging;
+            var isMiddle = Input.GetMouseButton(2);
+            return new FreeCameraInput
+            {
+                rotate = isDragFromOutside && (Input.GetMouseButton(0) || Input.GetMouseButton(1)) ? mouse : Vector2.zero,
+                pan = isDragFromOutside && isMiddle ? mouse : Vector2.zero,
+                zoom = windowManager.isMouseOverWindow ? 0f : Input.GetAxis("Mouse ScrollWheel"),
+                move = isMiddle
+                    ? new Vector3(KeyAxis(KeyCode.D, KeyCode.A), 0f, KeyAxis(KeyCode.W, KeyCode.S))
+                    : Vector3.zero,
+            };
         }
 
         private static float KeyAxis(KeyCode positive, KeyCode negative)

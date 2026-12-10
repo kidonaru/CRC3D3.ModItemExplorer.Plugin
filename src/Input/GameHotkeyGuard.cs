@@ -9,7 +9,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
     /// 次のキーをゲームの操作に届かせない。ウィンドウを開閉するキー (既定 Alt+I) が押されている間の同じキーは
-    /// CRC.InputManager の GetKey / GetKeyDown / GetKeyUp で止める。ウィンドウの入力欄に打っている間とフリーカメラの間のキーは、
+    /// CRC.InputManager の GetKey / GetKeyDown / GetKeyUp で止める。ウィンドウの入力欄に打っている間と、フリーカメラで中ボタンを押している間のキーは、
     /// InputManager と移動 (WASD) の両方が通る InputUtility の GetKey / GetKeyDown / GetKeyUp で止める
     /// </summary>
     internal static class GameHotkeyGuard

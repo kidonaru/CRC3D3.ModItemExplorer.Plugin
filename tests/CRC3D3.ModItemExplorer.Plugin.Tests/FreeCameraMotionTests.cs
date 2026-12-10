@@ -5,128 +5,33 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
 {
     public class FreeCameraMotionTests
     {
-        private const float MoveSpeed = 2f;
-        private const float LookSpeed = 3f;
+        private const int SettleFrames = 200;
 
-        private static FreeCameraPose Pose(float yaw, float pitch)
+        private static readonly Vector3 CameraPosition = new Vector3(1f, 2f, 3f);
+
+        /// <summary>CameraPosition から yaw・pitch の向きで入ったカメラ</summary>
+        private static FreeCameraOrbit Entered(float yaw, float pitch)
         {
-            return new FreeCameraPose { position = new Vector3(1f, 2f, 3f), yaw = yaw, pitch = pitch };
+            return FreeCameraMotion.Enter(CameraPosition, FreeCameraMotion.Forward(yaw, pitch));
         }
 
-        private static FreeCameraPose Step(FreeCameraPose pose, FreeCameraInput input, float deltaTime = 1f)
+        private static FreeCameraOrbit Run(FreeCameraOrbit orbit, FreeCameraInput input, int frames = 1)
         {
-            return FreeCameraMotion.Step(pose, input, deltaTime, MoveSpeed, LookSpeed);
+            for (var i = 0; i < frames; i++)
+            {
+                orbit = FreeCameraMotion.Step(orbit, input);
+            }
+            return orbit;
         }
 
-        private static void AssertNear(Vector3 expected, Vector3 actual)
+        private static FreeCameraOrbit Settle(FreeCameraOrbit orbit)
         {
-            Assert.True((expected - actual).sqrMagnitude < 1e-8f, $"expected {expected:F5} but was {actual:F5}");
+            return Run(orbit, new FreeCameraInput(), SettleFrames);
         }
 
-        [Fact]
-        public void ZeroInputKeepsPose()
+        private static void AssertNear(Vector3 expected, Vector3 actual, float tolerance = 1e-4f)
         {
-            var pose = Pose(30f, -20f);
-
-            var next = Step(pose, new FreeCameraInput());
-
-            Assert.Equal(pose.position, next.position);
-            Assert.Equal(pose.yaw, next.yaw);
-            Assert.Equal(pose.pitch, next.pitch);
-        }
-
-        [Fact]
-        public void ForwardMovesWhereTheCameraLooks()
-        {
-            var pose = Pose(90f, 0f);
-
-            var next = Step(pose, new FreeCameraInput { move = new Vector3(0f, 0f, 1f) }, deltaTime: 0.5f);
-
-            AssertNear(pose.position + new Vector3(1f, 0f, 0f), next.position);
-        }
-
-        [Fact]
-        public void ForwardWhileLookingDownDescends()
-        {
-            var pose = Pose(0f, 90f - 1f);
-
-            var next = Step(pose, new FreeCameraInput { move = new Vector3(0f, 0f, 1f) });
-
-            Assert.True(next.position.y < pose.position.y - MoveSpeed * 0.99f);
-        }
-
-        [Fact]
-        public void RightIsPerpendicularToFacingAndHorizontal()
-        {
-            var pose = Pose(0f, 45f);
-
-            var next = Step(pose, new FreeCameraInput { move = new Vector3(1f, 0f, 0f) });
-
-            AssertNear(pose.position + new Vector3(MoveSpeed, 0f, 0f), next.position);
-        }
-
-        [Fact]
-        public void UpIsWorldUpRegardlessOfFacing()
-        {
-            var pose = Pose(130f, 60f);
-
-            var next = Step(pose, new FreeCameraInput { move = new Vector3(0f, 1f, 0f) });
-
-            AssertNear(pose.position + new Vector3(0f, MoveSpeed, 0f), next.position);
-        }
-
-        [Fact]
-        public void DiagonalIsNotFasterThanStraight()
-        {
-            var pose = Pose(0f, 0f);
-
-            var next = Step(pose, new FreeCameraInput { move = new Vector3(1f, 0f, 1f) });
-
-            Assert.Equal(MoveSpeed, (next.position - pose.position).magnitude, 4);
-        }
-
-        [Fact]
-        public void FastMovesFartherByTheMultiplier()
-        {
-            var pose = Pose(0f, 0f);
-            var move = new Vector3(0f, 0f, 1f);
-
-            var normal = Step(pose, new FreeCameraInput { move = move });
-            var fast = Step(pose, new FreeCameraInput { move = move, fast = true });
-
-            Assert.Equal(
-                (normal.position - pose.position).magnitude * FreeCameraMotion.FastMultiplier,
-                (fast.position - pose.position).magnitude,
-                4);
-        }
-
-        [Fact]
-        public void WheelMovesAlongFacingWithoutDeltaTime()
-        {
-            var pose = Pose(-90f, 0f);
-
-            var next = Step(pose, new FreeCameraInput { wheel = 1f }, deltaTime: 0f);
-
-            AssertNear(pose.position + new Vector3(-MoveSpeed * FreeCameraMotion.WheelSeconds, 0f, 0f), next.position);
-        }
-
-        [Fact]
-        public void MouseRightTurnsRightAndMouseUpLooksUp()
-        {
-            var next = Step(Pose(0f, 0f), new FreeCameraInput { look = new Vector2(1f, 1f) });
-
-            Assert.Equal(LookSpeed, next.yaw, 4);
-            Assert.Equal(-LookSpeed, next.pitch, 4);
-        }
-
-        [Theory]
-        [InlineData(-1000f, FreeCameraMotion.MaxPitch)]
-        [InlineData(1000f, -FreeCameraMotion.MaxPitch)]
-        public void PitchIsClamped(float mouseY, float expectedPitch)
-        {
-            var next = Step(Pose(0f, 0f), new FreeCameraInput { look = new Vector2(0f, mouseY) });
-
-            Assert.Equal(expectedPitch, next.pitch);
+            Assert.True((expected - actual).magnitude < tolerance, $"expected {expected:F5} but was {actual:F5}");
         }
 
         [Theory]
@@ -134,23 +39,154 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         [InlineData(1f, 0f, 0f)]
         [InlineData(-0.3f, -0.5f, -0.8f)]
         [InlineData(0.6f, 0.7f, 0.2f)]
-        public void PoseFromForwardRoundTrips(float x, float y, float z)
+        public void EnteringKeepsTheCameraWhereItWasAndLooksTheSameWay(float x, float y, float z)
         {
             var forward = new Vector3(x, y, z);
-            var position = new Vector3(4f, 5f, 6f);
 
-            var pose = FreeCameraMotion.PoseFrom(position, forward);
+            var orbit = FreeCameraMotion.Enter(CameraPosition, forward);
 
-            Assert.Equal(position, pose.position);
-            AssertNear(forward.normalized, FreeCameraMotion.Forward(pose.yaw, pose.pitch));
+            AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
+            AssertNear(forward.normalized, FreeCameraMotion.Forward(orbit.yaw, orbit.pitch));
+            Assert.Equal(FreeCameraMotion.EnterDistance, orbit.distance);
         }
 
         [Fact]
-        public void PoseFromStraightDownClampsPitch()
+        public void EnteringStraightDownClampsPitchAndKeepsTheCameraWhereItWas()
         {
-            var pose = FreeCameraMotion.PoseFrom(Vector3.zero, Vector3.down);
+            var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.down);
 
-            Assert.Equal(FreeCameraMotion.MaxPitch, pose.pitch);
+            Assert.Equal(FreeCameraMotion.MaxPitch, orbit.pitch);
+            AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
+        }
+
+        [Fact]
+        public void ZeroInputKeepsTheCameraStill()
+        {
+            var orbit = Entered(30f, -20f);
+
+            var next = Run(orbit, new FreeCameraInput(), 10);
+
+            AssertNear(FreeCameraMotion.Position(orbit), FreeCameraMotion.Position(next));
+            Assert.Equal(orbit.yaw, next.yaw);
+            Assert.Equal(orbit.pitch, next.pitch);
+        }
+
+        [Fact]
+        public void MouseRightTurnsRightAndMouseUpLooksUp()
+        {
+            var orbit = Entered(0f, 0f);
+
+            var next = Run(orbit, new FreeCameraInput { rotate = new Vector2(1f, 1f) });
+
+            Assert.True(next.yaw > orbit.yaw);
+            Assert.True(next.pitch < orbit.pitch);
+        }
+
+        [Fact]
+        public void RotationKeepsGoingAfterTheMouseStopsAndSlowsDown()
+        {
+            var orbit = Run(Entered(0f, 0f), new FreeCameraInput { rotate = new Vector2(1f, 0f) });
+
+            var a = Run(orbit, new FreeCameraInput());
+            var b = Run(a, new FreeCameraInput());
+            var settled = Settle(b);
+
+            Assert.True(a.yaw - orbit.yaw > 0f);
+            Assert.True(b.yaw - a.yaw > 0f);
+            Assert.True(b.yaw - a.yaw < a.yaw - orbit.yaw);
+            Assert.Equal(settled.yaw, Settle(settled).yaw, 4);
+        }
+
+        [Fact]
+        public void RotationOrbitsAroundTheTarget()
+        {
+            var orbit = Entered(0f, 0f);
+
+            var next = Settle(Run(orbit, new FreeCameraInput { rotate = new Vector2(5f, 3f) }, 5));
+
+            AssertNear(orbit.target, next.target);
+            Assert.Equal(orbit.distance, (FreeCameraMotion.Position(next) - next.target).magnitude, 4);
+        }
+
+        [Theory]
+        [InlineData(-1000f, FreeCameraMotion.MaxPitch)]
+        [InlineData(1000f, -FreeCameraMotion.MaxPitch)]
+        public void PitchIsClamped(float mouseY, float expectedPitch)
+        {
+            var next = Settle(Run(Entered(0f, 0f), new FreeCameraInput { rotate = new Vector2(0f, mouseY) }));
+
+            Assert.Equal(expectedPitch, next.pitch);
+        }
+
+        [Fact]
+        public void ZoomEasesTowardTheNewDistance()
+        {
+            var orbit = Entered(0f, 0f);
+
+            var first = Run(orbit, new FreeCameraInput { zoom = 1f });
+            var settled = Settle(first);
+
+            Assert.True(first.distance < orbit.distance);
+            Assert.True(first.distance > orbit.distance - 1f);
+            Assert.Equal(orbit.distance - 1f, settled.distance, 4);
+            AssertNear(orbit.target, settled.target);
+        }
+
+        [Theory]
+        [InlineData(1000f, FreeCameraMotion.MinDistance)]
+        [InlineData(-1000f, FreeCameraMotion.MaxDistance)]
+        public void ZoomIsClamped(float scroll, float expectedDistance)
+        {
+            var next = Settle(Run(Entered(0f, 0f), new FreeCameraInput { zoom = scroll }));
+
+            Assert.Equal(expectedDistance, next.distance, 3);
+        }
+
+        [Fact]
+        public void PanMovesTheTargetAlongScreenRightAndUp()
+        {
+            // yaw 90 は +X を向くので画面の右は -Z。pitch 45 で下を向くと画面の上は前へ傾く
+            var orbit = Entered(90f, 45f);
+
+            var left = Settle(Run(orbit, new FreeCameraInput { pan = new Vector2(1f, 0f) }));
+            var down = Settle(Run(orbit, new FreeCameraInput { pan = new Vector2(0f, 1f) }));
+
+            AssertNear(orbit.target + new Vector3(0f, 0f, 1f) * FreeCameraMotion.MoveSpeed, left.target);
+            var up = new Vector3(Mathf.Sqrt(0.5f), Mathf.Sqrt(0.5f), 0f);
+            AssertNear(orbit.target - up * FreeCameraMotion.MoveSpeed, down.target);
+        }
+
+        [Fact]
+        public void MoveForwardAndRightFollowTheCamera()
+        {
+            var orbit = Entered(90f, 0f);
+
+            var forward = Settle(Run(orbit, new FreeCameraInput { move = new Vector3(0f, 0f, 1f) }, 10));
+            var right = Settle(Run(orbit, new FreeCameraInput { move = new Vector3(1f, 0f, 0f) }, 10));
+
+            AssertNear(orbit.target + new Vector3(10f * FreeCameraMotion.MoveSpeed, 0f, 0f), forward.target);
+            AssertNear(orbit.target + new Vector3(0f, 0f, -10f * FreeCameraMotion.MoveSpeed), right.target);
+        }
+
+        [Fact]
+        public void CameraStaysAtDistanceLookingAtTheTarget()
+        {
+            var orbit = Entered(20f, 10f);
+            var input = new FreeCameraInput
+            {
+                rotate = new Vector2(2f, -1f),
+                pan = new Vector2(0.5f, 0.3f),
+                zoom = 0.4f,
+                move = new Vector3(1f, 0f, 1f),
+            };
+
+            for (var i = 0; i < 20; i++)
+            {
+                orbit = FreeCameraMotion.Step(orbit, input);
+                var toTarget = orbit.target - FreeCameraMotion.Position(orbit);
+                Assert.Equal(orbit.distance, toTarget.magnitude, 4);
+                AssertNear(FreeCameraMotion.Forward(orbit.yaw, orbit.pitch), toTarget.normalized);
+            }
         }
     }
 }
