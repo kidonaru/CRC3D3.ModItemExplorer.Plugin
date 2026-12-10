@@ -253,6 +253,32 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
+        private bool _isBuildingModFileIndex = false;
+
+        /// <summary>メニューを読まずに索引だけをワーカーで作る。作り終えると modFileIndex が入る</summary>
+        public void BuildModFileIndexIfNeeded()
+        {
+            if (modFileIndex != null || isLoading || _isBuildingModFileIndex)
+            {
+                return;
+            }
+
+            _isBuildingModFileIndex = true;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
+                    _isBuildingModFileIndex = false;
+                }
+                catch (Exception e)
+                {
+                    // 失敗したまま毎フレーム作り直さないよう、フラグは立てたままにする
+                    MTEUtils.LogException(e);
+                }
+            });
+        }
+
         private List<string> GetModRoots()
         {
             try
@@ -1520,6 +1546,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             modelPlacerManager.DeleteAllSelfModels();
             UpdateModelItems();
+            SelfModelPlacer.instance.OnSceneLoaded(scene.name);
 
             if (plugin.isEnable)
             {

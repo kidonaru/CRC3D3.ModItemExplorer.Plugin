@@ -1251,6 +1251,35 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _parentGo = null;
         }
 
+        private const string StartupPresetSceneName = "SceneWorld";
+
+        private bool _startupPresetPending = false;
+
+        public void OnSceneLoaded(string sceneName)
+        {
+            _startupPresetPending = sceneName == StartupPresetSceneName
+                && !string.IsNullOrEmpty(config.startupPresetName);
+        }
+
+        /// <summary>menu の参照先を解決できるよう、Mod の索引ができてから適用する</summary>
+        public void ApplyPendingStartupPreset()
+        {
+            if (!_startupPresetPending)
+            {
+                return;
+            }
+
+            if (modItemManager.modFileIndex == null)
+            {
+                modItemManager.BuildModFileIndexIfNeeded();
+                return;
+            }
+
+            _startupPresetPending = false;
+            LoadPreset(config.startupPresetName);
+            modItemManager.UpdateModelItems();
+        }
+
         private static string GetPresetPath(string name)
             => MTEUtils.CombinePaths(PluginUtils.ModelPresetDirPath, name + ".xml");
 
