@@ -16,13 +16,14 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）を CRC 3D 3（URP）�
 | `src/Files/` | Mod フォルダーのファイル名の索引 |
 | `src/Rendering/` | `.menu`・`.model` からモデルの GameObject・Mesh・Material・Texture2D を作る。`Rules/` は実機なしでテストできる規則表 |
 | `src/Placement/SpawnPoint.cs` | 追加の既定位置 |
+| `src/Camera/` | フリーカメラ。`FreeCameraMotion` は実機なしでテストできる動きの計算、`FreeCameraManager` はゲームのカメラの切り替えと入力 |
 | `src/Input/` | 開閉キーと入力欄のキーをゲームに届かせるかの判断 (`HotkeyInputRule`) と、フィールドのカーソルの規則 (`FieldCursorRule`) |
 | `src/MTEUtilsCrc/` | MTEUtils のうち CRC でコンパイルできないファイルの代わり。出どころは中の `README.md` |
 | `src/Diagnostics/RuntimeChecks.cs` | 実機の確認で `eval_csharp` から呼ぶ入口 (`Status`・`Census`・`Place`・`StartLifecycle`) |
 | `src/` のそれ以外 (`Manager/`・`ModelPlacement/`・`ModItemWindow.cs` など) | 移植元のコミット `481f99a` から写したコード。ファイルごとの扱いは `docs/port-plan.md` の 1 節 |
 | `tools/port/copy-source.ps1` | 手順 a で移植元を写したスクリプト。写したファイルが移植元のコミットとバイト列で同じかを確かめる |
 | `tools/release/` | `bump-version.bat`・`release.bat`・`deploy.bat` の本体 |
-| `tests/CRC3D3.ModItemExplorer.Plugin.Tests/` | `Formats`・`Files`・`Rendering/Rules` の単体テスト、コーパステスト |
+| `tests/CRC3D3.ModItemExplorer.Plugin.Tests/` | `Formats`・`Files`・`Rendering/Rules`・`FreeCameraMotion` の単体テスト、コーパステスト |
 | `MTEUtils/` | 上流サブモジュール。必要なファイルだけ csproj でリンクする |
 
 ## コマンド
@@ -37,7 +38,7 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）を CRC 3D 3（URP）�
 - 作業場所は `D:\CRC 3D 3\work\CRC3D3.ModItemExplorer.Plugin`。git worktree を使わず、ブランチ `main` で直接作業する
 - 移植元 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` と `CRC3D3.MToonMaid.Plugin` は読むだけ
 - 名前空間は `CRC3D3.ModItemExplorer.Plugin`。MTEUtils 由来は `COM3D2.MotionTimelineEditor` のままにする
-- `Formats`・`Files`・`Rendering/Rules` は UnityEngine の構造体だけを使い、テストプロジェクトから実機なしで動かせるように保つ
+- `Formats`・`Files`・`Rendering/Rules`・`Camera/FreeCameraMotion.cs` は UnityEngine の構造体だけを使い、テストプロジェクトから実機なしで動かせるように保つ
 - バイナリ形式の読み方は COM3D2.5 の `ImportCM`・`TMorph`・`SkinThickness`・`Menu` と同じ順と分岐にする
 - 画面と動き (ウィンドウ、レイアウト、タイル表示、モード) は移植元と同じにする。画面を作り直した試作はブランチ `prototype` に残っていて、部品の出どころとして読むだけにする
 - コードのコメントとログは日本語
