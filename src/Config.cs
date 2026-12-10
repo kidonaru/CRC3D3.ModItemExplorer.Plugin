@@ -15,6 +15,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         GizmoMove,
         GizmoRotate,
         GizmoScale,
+        FreeCamera,
     }
 
     public enum ModelLayerType
@@ -54,6 +55,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public GizmoTargetType gizmoTargetType = GizmoTargetType.All;
         public ModelLayerType defaultModelLayerType = ModelLayerType.Default;
         public bool modelSelectHighlight = true;
+        public float freeCameraMoveSpeed = 3f;
+        /// <summary>マウスの軸の 1 単位で回す角度 (度)</summary>
+        public float freeCameraLookSpeed = 3f;
         [XmlArray("extraModDirs")]
         [XmlArrayItem("value")]
         public List<string> extraModDirs = new List<string>();
@@ -99,6 +103,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             { KeyBindType.GizmoMove, new KeyBind("Z") },
             { KeyBindType.GizmoRotate, new KeyBind("X") },
             { KeyBindType.GizmoScale, new KeyBind("C") },
+            { KeyBindType.FreeCamera, new KeyBind("Alt+C") },
         };
 
         public struct KeyBindPair

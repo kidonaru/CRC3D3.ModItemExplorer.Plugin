@@ -78,7 +78,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             MTEUtils.coroutineHost = this;
             GameHotkeyGuard.Install(
                 () => config.keyBinds[KeyBindType.PluginToggle],
-                () => isEnable && windowManager.isTyping);
+                () => isEnable && (windowManager.isTyping || FreeCameraManager.instance.isActive));
         }
 
         public void Start()
@@ -198,6 +198,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 managerRegistry.RegisterManager(ModItemManager.instance);
                 managerRegistry.RegisterManager(TextureManager.instance);
                 managerRegistry.RegisterManager(WindowManager.instance);
+                managerRegistry.RegisterManager(FreeCameraManager.instance);
                 managerRegistry.RegisterManager(ConfigManager.instance);
             }
             catch (Exception e)

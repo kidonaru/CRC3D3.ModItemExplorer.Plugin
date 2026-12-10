@@ -23,6 +23,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool _isCameraPressInProgress = false;
         private bool _isCameraDragFromOutside = false;
+
+        /// <summary>今押しているマウスのボタンを、自プラグインのウィンドウの外で押し始めたか</summary>
+        public bool isCameraDragFromOutside => _isCameraDragFromOutside;
+
         private bool _focusInWindow = false;
 
         /// <summary>自プラグインのウィンドウの入力欄にキーボードのフォーカスがあるか</summary>
