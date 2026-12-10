@@ -26,5 +26,6 @@
     <Compile Include="../../src/Formats/**/*.cs" Link="Linked/Formats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Files/**/*.cs" Link="Linked/Files/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Rendering/Rules/**/*.cs" Link="Linked/Rendering/Rules/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/Camera/FreeCameraMotion.cs" Link="Linked/Camera/FreeCameraMotion.cs" />
   </ItemGroup>
 </Project>
