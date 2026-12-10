@@ -537,3 +537,15 @@ SceneWorld でセーブ 000 をロードし、Alt+I でウィンドウを開い�
 - `Alt+I` でウィンドウを閉じると、仮配置は消え、本配置は残った。
 - `LogOutput.log` に例外は 0 行。
 - 見え方: 明滅は選択のハイライトと同じ緑で、暗いテクスチャのモデル (バス停のベンチ) では変化が小さい。
+
+## 仮配置の位置を画面中心の深度にする (2026-12-11)
+
+同じセーブと部屋で確かめた。DLL は成果物と配備先で MD5 が一致 (`997a9946…`)。
+
+- URP の設定の `supportsCameraDepthTexture` は False だが、`_CameraDepthTexture` (1920×1080、`D32_SFloat_S8_UInt`) はあった。深度だけの RenderTexture を `AsyncGPUReadback` で直接読むとエラーになり、RFloat に `Blit` してから読むと値が取れた。画面中心の値 0.0119 を奥行きに直すと 8.35 m で、プレイヤーの足の高さの床までの 8.37 m と合った。
+- Overlay カメラを重ねると、Update の時点の `_CameraDepthTexture` は 0 だった。Overlay カメラを外すと 0.0253 に戻った。Overlay の深度を消さない設定 (`m_ClearDepth = false`) でも 0 のまま。`RenderPipelineManager.endCameraRendering` でゲームのカメラを描き終えた直後に、`CommandBuffer` で `Blit` と `RequestAsyncReadback` をすると、Overlay カメラがあっても 0.0253 が読めた。
+- バス停を 1 回押すと、仮配置が深度の点 (65.61, 40.95, -16.94) に出た。BackGround 層と足の高さで求める予備の点は (65.61, 41.00, -17.02)。仮配置が画面中心を覆っていても、210 フレームの間この点は動かず、仮配置自身には当たらなかった。
+- 仮配置は、手前にあるベッドやベンチに隠れて描かれた。層を 0 に戻して見比べると、ライトの当たり方は同じだった。
+- ダブルクリックで同じ点に本配置され、中身の層は 0 に戻った。ゲームのカメラの `cameraStack` は 0 件、`requiresDepthTexture` は False、層 29 の描画は元のとおりに戻り、Overlay カメラの GameObject は消えた。
+- カプセルトイの仮配置は、置いたバス停の脇の深度の点に出た。`Alt+I` で閉じると、仮配置とカメラの変更は消え、本配置は残った。
+- `LogOutput.log` に例外は 0 行。

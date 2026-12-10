@@ -568,6 +568,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>仮配置の中身の親。本配置での外側の配置オブジェクトと同じ置き方をする</summary>
         private GameObject _previewRoot = null;
 
+        private readonly PreviewView _previewView = new PreviewView();
+
         public bool hasPreview => _preview != null;
 
         /// <summary>仮配置を出す。同じモデルを仮配置中なら何もしない</summary>
@@ -597,17 +599,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void SetPreview(LoadedModel loaded)
         {
-            ClearPreview();
             if (loaded == null)
             {
+                ClearPreview();
                 return;
             }
 
+            DiscardPreview();
             _preview = loaded;
             _previewRoot = new GameObject(ParentObjectName + " Preview");
-            _previewRoot.transform.position = SpawnPoint.Default();
+            _previewRoot.transform.position = PreviewPosition();
+            SetLayerRecursively(loaded.content, PreviewView.Layer);
             PlaceContent(loaded, _previewRoot);
+            _previewView.Begin();
             RefreshHighlight();
+        }
+
+        private Vector3 PreviewPosition()
+        {
+            return _previewView.hit ?? SpawnPoint.Default();
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
@@ -622,7 +632,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var loaded = _preview;
             var position = _previewRoot.transform.position;
             _preview = null;
+            _previewView.End();
             EndHighlight();
+            SetLayerRecursively(loaded.content, GetModelLayer());
             var model = Register(loaded, group, visible, position);
             UnityEngine.Object.Destroy(_previewRoot);
             _previewRoot = null;
@@ -630,6 +642,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         public void ClearPreview()
+        {
+            _previewView.End();
+            DiscardPreview();
+        }
+
+        /// <summary>仮配置の中身を捨てる。Overlay カメラは差し替えのために残す</summary>
+        private void DiscardPreview()
         {
             if (_preview == null && _previewRoot == null)
             {
@@ -661,7 +680,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            _previewRoot.transform.position = SpawnPoint.Default();
+            _previewView.Update();
+            _previewRoot.transform.position = PreviewPosition();
         }
 
         private static void PlaceContent(LoadedModel loaded, GameObject parent)

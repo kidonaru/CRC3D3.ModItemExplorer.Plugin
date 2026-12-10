@@ -16,7 +16,7 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）と CRC 3D 3 公式の�
 | `src/Formats/` | `.tex`・`.mate`・`.model`・`.menu`・`.pmat` の解析。`UnityEngine.Object` を作らない |
 | `src/Files/` | Mod フォルダーのファイル名の索引 |
 | `src/Rendering/` | `.menu`・`.model` からモデルの GameObject・Mesh・Material・Texture2D を作る。`Rules/` は実機なしでテストできる規則表 |
-| `src/Placement/SpawnPoint.cs` | 追加の既定位置 |
+| `src/Placement/` | `SpawnPoint` は追加の既定位置。`PreviewView` は仮配置を Overlay カメラで描き、画面中心の深度から置く点を求める |
 | `src/BgObject/` | 公式の小道具。`OfficialBgObjectNames` は実機なしでテストできる名前とカテゴリの規則、`OfficialBgObjectLoader` は Bg カタログと景品データの読み込み |
 | `src/Camera/` | フリーカメラ。`FreeCameraMotion` は実機なしでテストできる動きの計算、`FreeCameraManager` はゲームのカメラの切り替えと入力 |
 | `src/Input/` | 開閉キーと入力欄のキーをゲームに届かせるかの判断 (`HotkeyInputRule`) と、フィールドのカーソルの規則 (`FieldCursorRule`) |

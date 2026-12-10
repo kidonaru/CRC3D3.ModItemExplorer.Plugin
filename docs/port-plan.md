@@ -245,7 +245,7 @@
 
 1. `DrawTileView` のクリックで、次のフレームに `selectedItem` を入れて `OnItemSelected` を呼ぶ。フォルダーなら移動する。配置中のアイテムなら `SelectModel` でモデル操作ウィンドウの選択と合わせる。
 2. 続けて `CheckItemDoubleClick` がモデルのモードのダブルクリックを見て、`CreateSelectedModel` を呼ぶ。1 回目のクリックなら `ModItemManager.PreviewModel` で仮配置にする (移植元に無い動き。2026-12-11)。[配置] ボタンも `CreateSelectedModel` を呼ぶ。バリエーションは 1 回目で仮配置、ダブルクリックで `CheckVariationDoubleClick` から置く。
-3. `ModItemManager.CreateModel` は `PreviewModel` で仮配置を出し (同じモデルを仮配置中なら読み直さない)、`SelfModelPlacer.CommitPreview` で仮配置の位置のまま `RegisterCreatedModel` に渡す。`RegisterCreatedModel` はラッパーを作ってギズモを付け、選ぶ。仮配置は `SelfModelPlacer.Update` で毎フレーム `SpawnPoint.Default()` (画面中心のレイが BackGround 層に当たった点) へ動かし、選択のハイライトの明滅で見せる。
+3. `ModItemManager.CreateModel` は `PreviewModel` で仮配置を出し (同じモデルを仮配置中なら読み直さない)、`SelfModelPlacer.CommitPreview` で仮配置の位置のまま `RegisterCreatedModel` に渡す。`RegisterCreatedModel` はラッパーを作ってギズモを付け、選ぶ。仮配置は層 29 に置き、`PreviewView` がゲームのカメラに重ねた Overlay カメラだけで描く。ゲームのカメラの深度に仮配置が入らないので、`PreviewView` が画面中心の深度を `AsyncGPUReadback` で読み、見えている面の点を求める。`SelfModelPlacer.Update` は毎フレーム仮配置をその点へ動かし、深度が読めないときは `SpawnPoint.Default()` (BackGround 層のコライダーかプレイヤーの足の高さの水平面にレイが先に当たる点) を使う。見せ方は選択のハイライトの明滅。
 4. 戻ると `UpdateModelItems` が配置中の一覧を作り直し、`AddItemHistory` が履歴に積み、`ModelOperationWindow.Activate` がウィンドウを前に出す。
 
 メイドの機能を外しても、モデルの道で要るものは次の 5 つだけ。
