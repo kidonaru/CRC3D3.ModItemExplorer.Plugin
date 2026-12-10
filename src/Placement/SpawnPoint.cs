@@ -1,47 +1,43 @@
+using CrcMove.Controller;
 using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     public static class SpawnPoint
     {
-        private const float FrontDistance = 1.5f;
-        private const float WallMargin = 0.1f;
-        private const float RayStartHeight = 0.3f;
-        private const float GroundSearchDepth = 2.5f;
+        private static float MaxDistance => ConfigManager.instance.config.previewMaxDistance;
 
         /// <summary>
-        /// カメラの注視点の真下の地面。注視点は、フリーカメラの間はその注視点、ゲームのカメラが対象を回っている間は targetPosition、
-        /// 一人称などで回っていない間は視線の先 (壁があればその手前)。地面が見つからなければ注視点そのもの
+        /// 画面中心のレイ上の、最長距離までで最初に当たる点。当たらなければ最長距離の点。
+        /// surfaceDistance は深度から求めた見えている面までの距離で、無ければ代わりに、ゲームが床や壁の判定に使う
+        /// BackGround 層のコライダーと、プレイヤーの足の高さの水平面 (コライダーの無い床の代わり) に当てる
         /// </summary>
-        public static Vector3 Default()
+        public static Vector3 Default(float? surfaceDistance = null)
         {
             var cameraMain = GameMain.MainCamera;
             if (cameraMain == null || cameraMain.camera == null)
                 return Vector3.zero;
-            var lookAt = FreeCameraManager.instance.pivot
-                ?? (cameraMain.cameraType == CameraMain.CameraType.Target
-                    ? cameraMain.targetPosition
-                    : InFront(cameraMain.camera.transform));
-            return Ground(lookAt);
+
+            // ViewportPointToRay の始点は近くのクリップ面にあるので、距離の起点をカメラの位置にそろえる
+            var camera = cameraMain.camera;
+            var ray = new Ray(camera.transform.position, camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)).direction);
+            var distance = Mathf.Min(surfaceDistance ?? ColliderOrFloorDistance(ray), MaxDistance);
+            return ray.GetPoint(distance);
         }
 
-        /// <summary>
-        /// point から下へ、ゲームが床の判定に使う BackGround 層のトリガーでないコライダーを探す。
-        /// 探すのは GroundSearchDepth までで、見つからなければ point を返す
-        /// </summary>
-        internal static Vector3 Ground(Vector3 point)
+        private static float ColliderOrFloorDistance(Ray ray)
         {
-            var origin = point + Vector3.up * RayStartHeight;
-            return Physics.Raycast(origin, Vector3.down, out var hit, RayStartHeight + GroundSearchDepth, Mask, QueryTriggerInteraction.Ignore)
-                ? hit.point
-                : point;
-        }
+            var distance = Physics.Raycast(ray, out var hit, MaxDistance, Mask, QueryTriggerInteraction.Ignore)
+                ? hit.distance
+                : float.PositiveInfinity;
 
-        private static Vector3 InFront(Transform eye)
-        {
-            return Physics.Raycast(eye.position, eye.forward, out var hit, FrontDistance, Mask, QueryTriggerInteraction.Ignore)
-                ? hit.point - eye.forward * WallMargin
-                : eye.position + eye.forward * FrontDistance;
+            var player = PlayerMoveController.Instance;
+            if (player != null
+                && new Plane(Vector3.up, player.transform.position).Raycast(ray, out var floorDistance))
+            {
+                distance = Mathf.Min(distance, floorDistance);
+            }
+            return distance;
         }
 
         private static int Mask => LayerMask.GetMask("BackGround");

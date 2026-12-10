@@ -20,16 +20,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        public void CreateModel(string fileName, string filePath, int group, bool visible)
-        {
-            selfPlacer.CreateModel(fileName, filePath, group, visible);
-        }
-
-        public StudioModelStatWrapper CreateOfficialBgObject(string assetName, int group, bool visible)
-        {
-            return selfPlacer.CreateGameModel(assetName, group, visible);
-        }
-
         public void DeleteModel(StudioModelStatWrapper model)
         {
             if (model == null)

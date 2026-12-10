@@ -24,7 +24,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public const float GizmoScale = 0.5f;
 
-        private static readonly Color HighlightColor = new Color(0.4f, 1f, 0.4f, 1f);
+        private static readonly Color SelectedHighlightColor = new Color(0.4f, 1f, 0.4f, 1f);
+
+        private static readonly Color PreviewHighlightColor = new Color(1f, 0.1f, 0.1f, 1f);
 
         /// <summary>ハイライトの明滅周期(秒)</summary>
         private const float HighlightCycle = 1.2f;
@@ -195,6 +197,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly List<HighlightTarget> _highlightTargets = new List<HighlightTarget>();
 
+        private Color _highlightColor;
+
         private readonly MaterialPropertyBlock _highlightBlock = new MaterialPropertyBlock();
 
         /// <summary>ギズモの操作種別。None はギズモ自体を隠す</summary>
@@ -312,19 +316,23 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 _isModelEditMode = value;
+                if (!value)
+                {
+                    ClearPreview();
+                }
                 ApplyDragType();
                 RefreshHighlight();
             }
         }
 
-        private void BeginHighlight(StudioModelStatWrapper model)
+        private void BeginHighlight(GameObject content, Color color)
         {
-            GameObject content;
-            if (model == null || !_modelContents.TryGetValue(model, out content) || content == null)
+            if (content == null)
             {
                 return;
             }
 
+            _highlightColor = color;
             // 公式の小道具のマテリアルはゲーム側の物と共有なので、色は Renderer ごとの上書きで変える
             foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
             {
@@ -384,9 +392,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             EndHighlight();
 
-            if (_isModelEditMode && config.modelSelectHighlight)
+            if (_preview != null)
             {
-                BeginHighlight(selectedModel);
+                BeginHighlight(_preview.content, PreviewHighlightColor);
+                return;
+            }
+
+            GameObject content;
+            if (_isModelEditMode && config.modelSelectHighlight
+                && selectedModel != null && _modelContents.TryGetValue(selectedModel, out content))
+            {
+                BeginHighlight(content, SelectedHighlightColor);
             }
         }
 
@@ -406,7 +422,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     continue;
                 }
 
-                var color = Color.Lerp(target.originalColor, HighlightColor, t);
+                var color = Color.Lerp(target.originalColor, _highlightColor, t);
                 color.a = target.originalColor.a;
                 SetHighlightColor(target, color);
             }
@@ -436,37 +452,68 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public int modelCount => _models.Count;
 
+        private class LoadedModel
+        {
+            public GameObject content;
+            public ModelInstance instance;
+            public string fileName;
+            public string filePath;
+            public string placementType;
+
+            public void Discard()
+            {
+                instance?.Dispose();
+                if (content != null)
+                {
+                    UnityEngine.Object.Destroy(content);
+                }
+            }
+        }
+
         /// <summary>失敗したら null。group は希望の番号で、使用中なら空いている番号に変える</summary>
         public StudioModelStatWrapper CreateModel(string fileName, string filePath, int group, bool visible)
         {
-            ModelInstance instance = null;
+            return Register(LoadModModel(fileName, filePath), group, visible, SpawnPoint.Default());
+        }
 
+        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
+        {
+            return Register(LoadGameModel(assetName), group, visible, SpawnPoint.Default());
+        }
+
+        private LoadedModel LoadModModel(string fileName, string filePath)
+        {
+            ModelInstance instance = null;
             try
             {
                 var result = ModelLoader.LoadFromMenu(filePath, modItemManager.modFileIndex, textureStore);
                 if (!result.Ok)
                 {
-                    MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", result.Error);
+                    MTEUtils.LogWarning("モデルの読み込みに失敗しました。{0}", result.Error);
                     return null;
                 }
 
                 instance = result.Instance;
                 SetLayerRecursively(instance.Root, GetModelLayer());
-
-                return RegisterCreatedModel(instance.Root, instance, fileName, filePath, ModelPlacementType.Mod, group, visible);
+                return new LoadedModel
+                {
+                    content = instance.Root,
+                    instance = instance,
+                    fileName = fileName,
+                    filePath = filePath,
+                    placementType = ModelPlacementType.Mod,
+                };
             }
             catch (Exception e)
             {
-                MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", fileName);
+                MTEUtils.LogWarning("モデルの読み込みに失敗しました。{0}", fileName);
                 MTEUtils.LogException(e);
-
                 instance?.Dispose();
-
                 return null;
             }
         }
 
-        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
+        private LoadedModel LoadGameModel(string assetName)
         {
             GameObject modelGo = null;
             try
@@ -481,18 +528,173 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 modelGo.name = assetName;
                 SetLayerRecursively(modelGo, GetModelLayer());
                 PrepareGamePrefabInstance(modelGo);
-
-                return RegisterCreatedModel(modelGo, null, assetName, null, ModelPlacementType.Prefab, group, visible, keepPrefabTransform: true);
+                return new LoadedModel
+                {
+                    content = modelGo,
+                    fileName = assetName,
+                    placementType = ModelPlacementType.Prefab,
+                };
             }
             catch (Exception e)
             {
-                MTEUtils.LogWarning("公式の小道具の配置に失敗しました。{0}", assetName);
+                MTEUtils.LogWarning("公式の小道具の読み込みに失敗しました。{0}", assetName);
                 MTEUtils.LogException(e);
                 if (modelGo != null)
                 {
                     UnityEngine.Object.Destroy(modelGo);
                 }
                 return null;
+            }
+        }
+
+        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position)
+        {
+            if (loaded == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return RegisterCreatedModel(loaded, group, visible, position);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", loaded.fileName);
+                MTEUtils.LogException(e);
+                loaded.Discard();
+                return null;
+            }
+        }
+
+        private LoadedModel _preview = null;
+
+        private GameObject _previewRoot = null;
+
+        private readonly PreviewView _previewView = new PreviewView();
+
+        public bool hasPreview => _preview != null;
+
+        /// <summary>仮配置を出す。同じモデルを仮配置中なら何もしない</summary>
+        public void ShowModPreview(string fileName, string filePath)
+        {
+            if (IsPreviewing(fileName, filePath))
+            {
+                return;
+            }
+            SetPreview(LoadModModel(fileName, filePath));
+        }
+
+        public void ShowGamePreview(string assetName)
+        {
+            if (IsPreviewing(assetName, null))
+            {
+                return;
+            }
+            SetPreview(LoadGameModel(assetName));
+        }
+
+        private bool IsPreviewing(string fileName, string filePath)
+        {
+            return _preview != null && _previewRoot != null
+                && _preview.fileName == fileName && _preview.filePath == filePath;
+        }
+
+        private void SetPreview(LoadedModel loaded)
+        {
+            if (loaded == null)
+            {
+                ClearPreview();
+                return;
+            }
+
+            DiscardPreviewContent();
+            _preview = loaded;
+            _previewRoot = new GameObject(ParentObjectName + " Preview");
+            _previewRoot.transform.position = PreviewPosition();
+            SetLayerRecursively(loaded.content, PreviewView.Layer);
+            PlaceContent(loaded, _previewRoot);
+            _previewView.Begin();
+            RefreshHighlight();
+        }
+
+        private Vector3 PreviewPosition()
+        {
+            return SpawnPoint.Default(_previewView.distance);
+        }
+
+        /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
+        public StudioModelStatWrapper CommitPreview(int group, bool visible)
+        {
+            if (_preview == null || _previewRoot == null)
+            {
+                ClearPreview();
+                return null;
+            }
+
+            var loaded = _preview;
+            var position = _previewRoot.transform.position;
+            _preview = null;
+            _previewView.End();
+            EndHighlight();
+            SetLayerRecursively(loaded.content, GetModelLayer());
+            var model = Register(loaded, group, visible, position);
+            UnityEngine.Object.Destroy(_previewRoot);
+            _previewRoot = null;
+            return model;
+        }
+
+        public void ClearPreview()
+        {
+            _previewView.End();
+            DiscardPreviewContent();
+        }
+
+        private void DiscardPreviewContent()
+        {
+            if (_preview == null && _previewRoot == null)
+            {
+                return;
+            }
+
+            EndHighlight();
+            _preview?.Discard();
+            _preview = null;
+            if (_previewRoot != null)
+            {
+                UnityEngine.Object.Destroy(_previewRoot);
+            }
+            _previewRoot = null;
+            RefreshHighlight();
+        }
+
+        private void UpdatePreview()
+        {
+            if (_preview == null)
+            {
+                return;
+            }
+
+            // シーンの切り替えで外から破棄される
+            if (_previewRoot == null || _preview.content == null)
+            {
+                ClearPreview();
+                return;
+            }
+
+            _previewView.Update();
+            _previewRoot.transform.position = PreviewPosition();
+        }
+
+        private static void PlaceContent(LoadedModel loaded, GameObject parent)
+        {
+            var t = loaded.content.transform;
+            t.SetParent(parent.transform, false);
+            if (loaded.placementType != ModelPlacementType.Prefab)
+            {
+                t.localPosition = Vector3.zero;
+                t.localRotation = Quaternion.identity;
+                t.localScale = Vector3.one;
             }
         }
 
@@ -522,31 +724,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private StudioModelStatWrapper RegisterCreatedModel(
-            GameObject modelGo,
-            ModelInstance instance,
-            string fileName,
-            string filePath,
-            string placementType,
-            int group,
-            bool visible,
-            bool keepPrefabTransform = false)
+        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position)
         {
+            var fileName = loaded.fileName;
             var resolvedGroup = ResolveGroup(fileName, group);
             var modelName = GetModelName(fileName, resolvedGroup);
             var wrapperGo = new GameObject(modelName);
+            var modelGo = loaded.content;
+            var instance = loaded.instance;
 
             try
             {
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
-                wrapperGo.transform.position = GetDefaultPosition();
-                modelGo.transform.SetParent(wrapperGo.transform, false);
-                if (!keepPrefabTransform)
-                {
-                    modelGo.transform.localPosition = Vector3.zero;
-                    modelGo.transform.localRotation = Quaternion.identity;
-                    modelGo.transform.localScale = Vector3.one;
-                }
+                wrapperGo.transform.position = position;
+                PlaceContent(loaded, wrapperGo);
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -562,8 +753,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     infoWrapper = new OfficialObjectInfoWrapper
                     {
                         fileName = fileName,
-                        filePath = filePath,
-                        placementType = placementType,
+                        filePath = loaded.filePath,
+                        placementType = loaded.placementType,
                     },
                 };
 
@@ -621,6 +812,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 cache.rotation = t.localRotation;
             }
 
+            UpdatePreview();
             UpdateHighlight();
         }
 
@@ -1056,6 +1248,34 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _parentGo = null;
         }
 
+        private const string StartupPresetSceneName = "SceneWorld";
+
+        private bool _startupPresetPending = false;
+
+        public void OnSceneLoaded(string sceneName)
+        {
+            _startupPresetPending = sceneName == StartupPresetSceneName
+                && !string.IsNullOrEmpty(config.startupPresetName);
+        }
+
+        public void ApplyPendingStartupPreset()
+        {
+            if (!_startupPresetPending)
+            {
+                return;
+            }
+
+            if (modItemManager.modFileIndex == null)
+            {
+                modItemManager.BuildModFileIndexIfNeeded();
+                return;
+            }
+
+            _startupPresetPending = false;
+            LoadPreset(config.startupPresetName);
+            modItemManager.UpdateModelItems();
+        }
+
         private static string GetPresetPath(string name)
             => MTEUtils.CombinePaths(PluginUtils.ModelPresetDirPath, name + ".xml");
 
@@ -1457,11 +1677,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             SetModelLayer(model, go, ToLayer(layerType));
-        }
-
-        private static Vector3 GetDefaultPosition()
-        {
-            return SpawnPoint.Default();
         }
 
         private GameObject GetOrCreateParent()

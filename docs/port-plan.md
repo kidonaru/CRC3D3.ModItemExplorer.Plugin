@@ -223,6 +223,7 @@
 | カラーセットのウィンドウ | 消える (メイドに当てる機能のため) |
 | 設定画面 | カスタムパーツの 2 行と、公式を外すなら「公式アイテムをMPN毎に表示」が消える。追加の Mod フォルダーの行が増える。重複ファイルチェックは索引から出す |
 | モデル操作ウィンドウ | タイムラインの注意が消え、ギズモから下の行を常に描く (移植元で SceneEditor が無いときと同じ並び)。Undo と Redo は無い (移植元にもボタンとキーが無い)。最小と既定の幅は移植元と同じ 380 |
+| プリセットタブ | 移植元に無い動き (2026-12-11)。一覧の行は PostEffects に合わせて [名前][既定][削除] にし、[読込] は外す。名前を押すと読み込んで名前の欄に入れる。[既定] で選んだプリセットは、`SceneWorld` を読み込むたびに Mod の索引ができてから適用する (配置はシーンを替えると消えるため)。選択中の [既定] をもう一度押すか、そのプリセットを削除すると解除する |
 | カラーパレット、カスタムパーツ、髪の長さ、モーションのウィンドウ | 消える |
 
 ```
@@ -244,8 +245,8 @@
 タイルを押してからモデルが置かれるまでの流れは、メイドのモードとは別の道を通る。
 
 1. `DrawTileView` のクリックで、次のフレームに `selectedItem` を入れて `OnItemSelected` を呼ぶ。フォルダーなら移動する。配置中のアイテムなら `SelectModel` でモデル操作ウィンドウの選択と合わせる。
-2. 続けて `CheckItemDoubleClick` がモデルのモードのダブルクリックを見て、`CreateSelectedModel` を呼ぶ。[配置] ボタンも同じ関数を呼ぶ。バリエーションのダブルクリックは `CheckVariationDoubleClick` から呼ぶ。
-3. `ModItemManager.CreateModel` → `CreateMenuModel` → `ModelPlacerManager.CreateModel` → `SelfModelPlacer.CreateModel` の順に進む。`SelfModelPlacer` は `RegisterCreatedModel` でラッパーを作ってギズモを付け、選んで履歴に積む。
+2. 続けて `CheckItemDoubleClick` がモデルのモードのダブルクリックを見て、`CreateSelectedModel` を呼ぶ。1 回目のクリックなら `ModItemManager.PreviewModel` で仮配置にする (移植元に無い動き。2026-12-11)。[配置] ボタンも `CreateSelectedModel` を呼ぶ。バリエーションは 1 回目で仮配置、ダブルクリックで `CheckVariationDoubleClick` から置く。
+3. `ModItemManager.CreateModel` は `PreviewModel` で仮配置を出し (同じモデルを仮配置中なら読み直さない)、`SelfModelPlacer.CommitPreview` で仮配置の位置のまま `RegisterCreatedModel` に渡す。`RegisterCreatedModel` はラッパーを作ってギズモを付け、選ぶ。仮配置は層 29 に置き、`PreviewView` がゲームのカメラに重ねた Overlay カメラだけで描く。ゲームのカメラの深度に仮配置が入らないので、`PreviewView` が画面中心の深度を `AsyncGPUReadback` で読み、見えている面の点を求める。`SelfModelPlacer.Update` は毎フレーム仮配置をその点へ動かし、深度が読めないときは `SpawnPoint.Default()` (BackGround 層のコライダーかプレイヤーの足の高さの水平面にレイが先に当たる点) を使う。見せ方は選択のハイライトの明滅。
 4. 戻ると `UpdateModelItems` が配置中の一覧を作り直し、`AddItemHistory` が履歴に積み、`ModelOperationWindow.Activate` がウィンドウを前に出す。
 
 メイドの機能を外しても、モデルの道で要るものは次の 5 つだけ。

@@ -253,6 +253,30 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
+        private bool _modFileIndexRequested = false;
+
+        /// <summary>メニューを読まずに索引だけをワーカーで作る。作り終えると modFileIndex が入る</summary>
+        public void BuildModFileIndexIfNeeded()
+        {
+            if (modFileIndex != null || isLoading || _modFileIndexRequested)
+            {
+                return;
+            }
+
+            _modFileIndexRequested = true;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
+                }
+                catch (Exception e)
+                {
+                    MTEUtils.LogException(e);
+                }
+            });
+        }
+
         private List<string> GetModRoots()
         {
             try
@@ -301,6 +325,26 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdateHistoryItems();
         }
 
+        private static SelfModelPlacer placer => SelfModelPlacer.instance;
+
+        /// <summary>item を画面中心の先に仮配置する。置けない item なら仮配置を消す</summary>
+        public void PreviewModel(ModItemBase item)
+        {
+            if (item is BgObjectItem bgObjectItem && bgObjectItem.info != null)
+            {
+                placer.ShowGamePreview(bgObjectItem.info.officialAssetName);
+            }
+            else if (item is MenuItem menuItem && menuItem.variationMenu != null)
+            {
+                placer.ShowModPreview(menuItem.variationMenu.fileName, menuItem.variationMenu.filePath);
+            }
+            else
+            {
+                placer.ClearPreview();
+            }
+        }
+
+        /// <summary>item を仮配置の位置に置く</summary>
         public void CreateModel(ModItemBase item)
         {
             if (item == null)
@@ -308,88 +352,40 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var created = false;
-            if (item is BgObjectItem bgObjectItem)
+            PreviewModel(item);
+            if (!placer.hasPreview)
             {
-                created = CreateBgObjectModel(bgObjectItem);
-            }
-            else if (item is MenuItem menuItem)
-            {
-                created = CreateMenuModel(menuItem);
+                MTEUtils.LogWarning("モデルを配置できません。" + item.itemPath);
+                return;
             }
 
-            if (created)
+            if (placer.CommitPreview(NextGroup(item), true) == null)
             {
-                AddItemHistory(item);
+                return;
             }
+
+            UpdateModelItems();
+            AddItemHistory(item);
         }
 
-        private bool CreateBgObjectModel(BgObjectItem item)
+        private int NextGroup(ModItemBase item)
         {
-            if (item.info == null)
+            var menu = (item as MenuItem)?.variationMenu;
+            if (menu == null)
             {
-                MTEUtils.LogWarning("背景オブジェクトの情報がありません。" + item.itemPath);
-                return false;
+                return 0;
             }
 
-            try
+            foreach (var model in modelPlacerManager.modelList)
             {
-                if (modelPlacerManager.CreateOfficialBgObject(item.info.officialAssetName, 0, true) == null)
+                if (model.infoWrapper?.fileName == menu.fileName)
                 {
-                    return false;
+                    var nextGroup = model.group + 1;
+                    if (nextGroup == 1) nextGroup = 2;
+                    return nextGroup;
                 }
-
-                UpdateModelItems();
-                return true;
             }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-                return false;
-            }
-        }
-
-        private bool CreateMenuModel(MenuItem item)
-        {
-            try
-            {
-                var group = 0;
-                var modelList = modelPlacerManager.modelList;
-                var menu = item.variationMenu;
-
-                if (menu == null)
-                {
-                    MTEUtils.LogWarning("Menuが見つかりません。" + item.itemPath);
-                    return false;
-                }
-
-                foreach (var model in modelList)
-                {
-                    if (model.infoWrapper?.fileName == menu.fileName)
-                    {
-                        var nextGroup = model.group + 1;
-                        if (nextGroup == 1) nextGroup = 2;
-                        group = Mathf.Max(group, nextGroup);
-                        break;
-                    }
-                }
-
-                var fileName = menu.fileName;
-
-                modelPlacerManager.CreateModel(
-                    fileName,
-                    menu.filePath,
-                    group,
-                    true);
-
-                UpdateModelItems();
-                return true;
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogException(e);
-                return false;
-            }
+            return 0;
         }
 
         public void DelItem(ModItemBase item)
@@ -1548,6 +1544,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             modelPlacerManager.DeleteAllSelfModels();
             UpdateModelItems();
+            SelfModelPlacer.instance.OnSceneLoaded(scene.name);
 
             if (plugin.isEnable)
             {

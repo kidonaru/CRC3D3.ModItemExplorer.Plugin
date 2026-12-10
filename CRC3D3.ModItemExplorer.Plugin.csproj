@@ -107,6 +107,11 @@
       <HintPath>$(ManagedDir)\Unity.ResourceManager.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- 仮配置を Overlay カメラで描き、ゲームのカメラに深度テクスチャを要求するのに要る。Overlay カメラの深度を消さない設定 (m_ClearDepth) は公開されていない -->
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime" Publicize="true">
+      <HintPath>$(ManagedDir)\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- アタッチ先のキャラを status.guid で探すのに要る (MaidStatus の基底型がある) -->
     <Reference Include="WfSystem.Serialization">
       <HintPath>$(ManagedDir)\WfSystem.Serialization.dll</HintPath>

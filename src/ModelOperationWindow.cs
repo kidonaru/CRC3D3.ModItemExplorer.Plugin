@@ -291,6 +291,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             view.DrawHorizontalLine();
 
+            view.DrawLabel("「既定」で選んだプリセットを起動時に読み込みます", -1, ROW_HEIGHT);
+
             // 高さ -1 は残りすべて
             view.BeginScrollView(-1, -1, GUIView.AutoScrollViewRect, false, true);
 
@@ -301,20 +303,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             foreach (var name in _presetNames)
             {
+                var isStartup = name == config.startupPresetName;
+
                 view.BeginHorizontal();
                 {
-                    view.DrawLabel(name, 200, ROW_HEIGHT,
-                        onClickAction: () => _presetName = name);
-
-                    if (view.DrawButton("読込", 50, ROW_HEIGHT))
+                    if (view.DrawButton(name, view.viewRect.width - 120, ROW_HEIGHT))
                     {
                         placer.LoadPreset(name);
                         modItemManager.UpdateModelItems();
+                        _presetName = name;
+                    }
+
+                    if (view.DrawButton("既定", 50, ROW_HEIGHT, true, isStartup ? GUIView.option.accentColor : (Color?)null))
+                    {
+                        config.startupPresetName = isStartup ? "" : name;
+                        config.dirty = true;
                     }
 
                     if (view.DrawButton("削除", 50, ROW_HEIGHT))
                     {
                         placer.DeletePreset(name);
+                        if (isStartup)
+                        {
+                            config.startupPresetName = "";
+                            config.dirty = true;
+                        }
                         _presetNamesDirty = true;
                     }
                 }

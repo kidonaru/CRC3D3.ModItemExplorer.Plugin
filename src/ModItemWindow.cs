@@ -1304,6 +1304,27 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
 
+                view.BeginHorizontal();
+                {
+                    view.DrawLabel("仮配置の最長距離 (m)", 200, 20);
+
+                    view.DrawSliderValue(new GUIView.SliderOption
+                    {
+                        fieldType = FloatFieldType.Float,
+                        min = 0.5f,
+                        max = 50f,
+                        step = 0.5f,
+                        defaultValue = 10f,
+                        value = config.previewMaxDistance,
+                        onChanged = newValue =>
+                        {
+                            config.previewMaxDistance = newValue;
+                            config.dirty = true;
+                        },
+                    });
+                }
+                view.EndLayout();
+
                 view.DrawLabel("追加の Mod フォルダー", 200, 20);
 
                 foreach (var dir in config.extraModDirs.ToArray())
@@ -1536,6 +1557,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (item == null || item.isDir || !isModelMode || !canCreateSelectedModel)
             {
+                SelfModelPlacer.instance.ClearPreview();
                 return;
             }
 
@@ -1543,6 +1565,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 CreateSelectedModel();
             }
+            else
+            {
+                PreviewSelectedModel();
+            }
+        }
+
+        private void PreviewSelectedModel()
+        {
+            var isPlacedModel = selectedItem is IModelItem;
+            if (!isModelMode || isPlacedModel)
+            {
+                SelfModelPlacer.instance.ClearPreview();
+                return;
+            }
+            modItemManager.PreviewModel(selectedItem);
         }
 
         private void CreateSelectedModel()
@@ -1581,6 +1618,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 selectedMenuItem.variationMenu = menu;
                 OnItemSelected(selectedItem);
+                PreviewSelectedModel();
             }
 
             if (selectedMenu == menu)
