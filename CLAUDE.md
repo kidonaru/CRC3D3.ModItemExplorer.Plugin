@@ -22,7 +22,7 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）を CRC 3D 3（URP）�
 | `src/` のそれ以外 (`Manager/`・`ModelPlacement/`・`ModItemWindow.cs` など) | 移植元のコミット `481f99a` から写したコード。ファイルごとの扱いは `docs/port-plan.md` の 1 節 |
 | `tools/port/copy-source.ps1` | 手順 a で移植元を写したスクリプト。写したファイルが移植元のコミットとバイト列で同じかを確かめる |
 | `tools/release/` | `bump-version.bat`・`release.bat`・`deploy.bat` の本体 |
-| `tests/CRC3D3.ModItemExplorer.Plugin.Tests/` | `Formats`・`Files`・`Rendering/Rules` と配置の履歴の単体テスト、コーパステスト |
+| `tests/CRC3D3.ModItemExplorer.Plugin.Tests/` | `Formats`・`Files`・`Rendering/Rules` の単体テスト、コーパステスト |
 | `MTEUtils/` | 上流サブモジュール。必要なファイルだけ csproj でリンクする |
 
 ## コマンド

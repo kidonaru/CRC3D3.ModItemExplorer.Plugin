@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin 移植計画
 
-状態: e まで済み (6 節の 0、a〜e)。d と e の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」と「仕上げの確認 (手順 e)」。残っている事象は 8 節の 12〜14。
+状態: e まで済み (6 節の 0、a〜e)。d と e の結果は `docs/experiments/runtime-report.md` の「移植版の実機確認 (手順 d)」と「仕上げの確認 (手順 e)」。残っている事象は 8 節の 12〜14。e の後に、ユーザーの指示で配置の Undo と Redo を外した (7 節の 3)。
 
 `W:\COM3D2_5\work\COM3D2.ModItemExplorer.Plugin` (コミット `481f99a`、v2.6.0.0) を、CRC 3D 3 の BepInEx プラグイン `CRC3D3.ModItemExplorer.Plugin` として移す。進め方はユーザーの指定どおり次の 3 段にする。
 
@@ -17,7 +17,7 @@
 | 名前 | `CRC3D3.ModItemExplorer.Plugin` |
 | 開閉キー | `Alt+I` |
 | Mod の読み込み先 | `<GameDir>\Mod` と、設定で足す追加のフォルダー |
-| 周辺機能 | ボーンへのアタッチ、配置プリセット、Undo/Redo、手動の再読込 (自動のホットリロードは無し) |
+| 周辺機能 | ボーンへのアタッチ、配置プリセット、手動の再読込 (自動のホットリロードは無し)。Undo/Redo は c で足し、e の後に外した (7 節の 3) |
 | 対象外 | `.arc`、`.asset_bg`、MyRoom、Prefab |
 
 この文書の行番号は移植元のコミット `481f99a` のもの。
@@ -30,10 +30,10 @@
 |---|---|---|
 | そのまま | 手を入れずに使う | 6 |
 | 削除 (着せ替え) | メイドの小物、衣装、無限色、カスタムパーツ、髪の長さ、メイドプリセット、一時記録、メイド情報、モーション | 9 |
-| 削除 (他プラグイン連携) | MotionTimelineEditor、SceneEditor、SceneCapture、NPRShader、ExternalPreset、`MTEHack/*`、`*Client` の利用 | 16 |
+| 削除 (他プラグイン連携) | MotionTimelineEditor、SceneEditor、SceneCapture、NPRShader、ExternalPreset、`MTEHack/*`、`*Client` の利用 | 17 |
 | 削除 (対象外) | `.asset_bg` と NEI、MyRoom、公式 BG オブジェクト、ハンドアイテム | 8 |
 | CRC 用に書き換え | 中身を CRC の実装に替える。替えた結果ファイルが消えるものを含む | 7 |
-| 編集 | 残すが、着せ替えなどの分岐を削る。手順 3 で一部を書き換えるものを含む | 17 |
+| 編集 | 残すが、着せ替えなどの分岐を削る。手順 3 で一部を書き換えるものを含む | 16 |
 
 | ファイル | 分類 | 理由 | 削る所・替える物 |
 |---|---|---|---|
@@ -76,7 +76,7 @@
 | `Manager/WindowManager.cs` | 編集 | ウィンドウの登録と入力の遮断 | `colorPaletteWindow`、`customPartsWindow`、`hairLengthWindow`、`motionWindow`。`GizmoRender` のロックと掴みの抑止 (`UpdateGizmoLock` と 236 行以降)。手順 3 でカメラ操作の停止を `CameraMain.inputEnabled`、NGUI の `UICamera.InputEnable` を uGUI の `EventSystem` に替え、フィールドのカーソルの解除を足す |
 | `ModItemBase.cs` | 編集 | タイルの型 | `ModItemType` の `Equipped`・`Preset`・`TempPreset`・`Anm`・`BgObject` (公式を外すなら `Official`)、`MenuItem.isSelected` と `canDelete` の着用中の判定 (96〜104 行)、`colorSet` (132、257〜261 行)、`HandMenuItem`、`ModelBgObjectItem`、`PresetItem`、`AnmItem`、`maidPresetManager` |
 | `ModItemWindow.cs` | 編集 | メインウィンドウ | 1.2 節 |
-| `ModelOperationWindow.cs` | 編集 | モデル操作ウィンドウ | `MODEL_LAYER_NAME`、`_useInspectorHost` と `EditorStateClient` (183 行)、`TimelineLayerGateDrawer.Begin` と `End`。Inspector に任せる分岐を外し、行を常に自分で描く。手順 3 で Undo と Redo を足す |
+| `ModelOperationWindow.cs` | 編集 | モデル操作ウィンドウ | `MODEL_LAYER_NAME`、`_useInspectorHost` と `EditorStateClient` (183 行)、`TimelineLayerGateDrawer.Begin` と `End`。Inspector に任せる分岐を外し、行を常に自分で描く |
 | `ModelPlacement/GizmoRenderHack.cs` | CRC 用に書き換え (削除) | COM3D2 本体の `GizmoRender` の掴み判定を止める。CRC に `GizmoRender` は無い (試作の実験 2) | 代わりは要らない |
 | `ModelPlacement/ModelGizmoManager.cs` | 編集 | 配置のギズモをまとめて持つ | `GizmoHostClient` の登録と配送 (40 行、210〜355 行)。手順 3 で `StandaloneDrawHook` (`OnPostRender`) を `RenderPipelineManager.endCameraRendering` に替える |
 | `ModelPlacement/ModelInspectorDrawer.cs` | 削除 (他プラグイン連携) | SceneEditor の Inspector に描く | |
@@ -85,7 +85,7 @@
 | `ModelPlacement/ModelMenuScript.cs` | CRC 用に書き換え | `.menu` を `GameUty.FileOpen` と `UTY` で読む | 試作の `Formats/MenuParser` (`ModelLoader` の中で使う) |
 | `ModelPlacement/ModelMeshLoader.cs` | CRC 用に書き換え | `.model` を `GameUty.FileOpen` と `ImportCM.ReadMaterial` で読み、CM3D2 のシェーダーでマテリアルを作る | 試作の `Rendering/ModelLoader` |
 | `ModelPlacement/ModelParentRowDrawer.cs` | そのまま | 親モデルの行 | |
-| `ModelPlacement/ModelPlacementHistory.cs` | 編集 | 配置の操作から Undo と Redo の項目を作る | 手順 3 で登録先の `HistoryClient` (SceneEditor) を自前の履歴に替え、`CharacterMgr.GetMaid` (466 行) を CRC の探し方に替える |
+| `ModelPlacement/ModelPlacementHistory.cs` | 削除 (他プラグイン連携) | 配置の操作から SceneEditor の履歴 (`HistoryClient`) に積む Undo と Redo の項目を作る | c で自前の履歴に替えたが、e の後に Undo と Redo ごと消した (7 節の 3) |
 | `ModelPlacement/ModelPlacementPreset.cs` | そのまま | プリセットの XML の型 | 手順 3 で `filePath` を 1 つ足す (8 節の 3) |
 | `ModelPlacement/ModelPlacementPresetProvider.cs` | 削除 (他プラグイン連携) | SceneEditor のシーンプリセット | |
 | `ModelPlacement/ModelPlacerManager.cs` | 編集 | 配置先を MTE と自前に振り分ける | `mteWrapper` と MTE の分岐、`CreateBgObject`、`CreateOfficialBgObject`、`CreateMyRoomObject` |
@@ -222,7 +222,7 @@
 | バリエーションのウィンドウ | 残る。ダブルクリックでそのバリエーションを置く |
 | カラーセットのウィンドウ | 消える (メイドに当てる機能のため) |
 | 設定画面 | カスタムパーツの 2 行と、公式を外すなら「公式アイテムをMPN毎に表示」が消える。追加の Mod フォルダーの行が増える。重複ファイルチェックは索引から出す |
-| モデル操作ウィンドウ | タイムラインの注意が消え、ギズモから下の行を常に描く (移植元で SceneEditor が無いときと同じ並び)。Undo と Redo が増える。タブの行の右端に [元に戻す][やり直す][リセット] を並べるため、最小と既定の幅を 380 から 510 に広げる (足したボタン 2 つと余白の分。480 では [モデル再読込] と [元に戻す] が重なった) |
+| モデル操作ウィンドウ | タイムラインの注意が消え、ギズモから下の行を常に描く (移植元で SceneEditor が無いときと同じ並び)。Undo と Redo は無い (移植元にもボタンとキーが無い)。最小と既定の幅は移植元と同じ 380 |
 | カラーパレット、カスタムパーツ、髪の長さ、モーションのウィンドウ | 消える |
 
 ```
@@ -284,14 +284,14 @@
 | (無い) ギズモを掴んでいる間のカメラ | (無い) | CRC のカメラは左ドラッグで回るので、`WindowManager.UpdateInputBlock` は `ModelGizmoManager.isDragging` の間もカメラとゲーム UI を止める (試作と同じ) |
 | (無い) キー入力がゲームに届く | (無い) | `GameHotkeyGuard` で `CRC.InputManager` と `Scourt.Utility.InputUtility` の `GetKey*` を止める |
 | `Camera.OnPostRender` (`StandaloneDrawHook`) | `ModelGizmoManager` | `RenderPipelineManager.endCameraRendering` で `Camera.main` のときだけ描く (URP では `OnPostRender` が呼ばれない) |
-| `GameMain.Instance.CharacterMgr.GetMaid(guid)` | `GetAttachedMaid`、`FindAttachTargetMaid`、`ModelPlacementHistory` | `GameMain.CharacterManager.allCharaList` から `status.guid` で探す |
+| `GameMain.Instance.CharacterMgr.GetMaid(guid)` | `GetAttachedMaid`、`FindAttachTargetMaid` | `GameMain.CharacterManager.allCharaList` から `status.guid` で探す |
 | `MTEUtils.GetReadyMaidList()` (`CharacterMgr`) | `ModelMaidAttachRowDrawer` | `MTEUtilsCrc` で `allCharaList` のうち `body0.m_trBones` のあるキャラを返す。男性を入れるかは 7 節の 5 |
 | `maid.status.fullNameJpStyle` | `ModelMaidAttachRowDrawer` | `status.lastName` + `status.firstName`。無ければ guid の先頭 |
 | `GameMain.Instance.CharacterMgr` | `ManagerBase` | 削る (使う所が消える) |
 | `GameMain.Instance.StartCoroutine` (`MTEUtils.ExecuteNextFrame`) | `ModItemWindow` | `MTEUtilsCrc` でプラグインの `MonoBehaviour` の `StartCoroutine` を使う |
 | `SystemDialog.OnClick` (`MTEUtils.ShowConfirmDialog`) | `ModItemWindow`、`ModelOperationWindow` | `MTEUtilsCrc` で `Action` を受ける版。中身は同じく `DialogPopupWindow` |
 | `GameMain.Instance.SysDlg.Close()` | `ModItemWindow` の確認のダイアログの「はい」 | 削る。CRC に `SysDlg` は無く、確認は `DialogPopupWindow` が自分で閉じる |
-| `HistoryClient` (SceneEditor の履歴) | `ModelPlacementHistory` | 自前の履歴 (4 節) |
+| `HistoryClient` (SceneEditor の履歴) | `ModelPlacementHistory` | 削る。配置の Undo と Redo は持たない (7 節の 3) |
 | `GizmoHostClient`、`InspectorHostClient`、`ModelSelectClient`、`ModelProviderClient`、`GizmoToolClient`、`AutoEditModeClient`、`TimelineLayerGateClient`、`EditorStateClient`、`MaidSelectClient`、`UIScaleClient` | 入口、`SelfModelPlacer`、`ModelGizmoManager`、2 つのウィンドウ | プラグインのコードからは削る。`UIScaleClient.Resolve(config.uiScale)` は相手がいないときの値の `GUIScale.ClampScale(config.uiScale)` にする。リンクする MTEUtils のファイルが呼ぶ分は試作の `MTEUtilsCrc/HostClients.cs` の「相手がいない」版で足りる |
 | 設定の保存先 `UnityInjector\Config` | `PluginUtils` | 変えない。DLL の隣の `Config` なので `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Config\` になる |
 | `MPN`、`MaidPartType` の変換 | `MenuInfo`、タグ、MPN ごとの表示 | そのまま。CRC にも `MPN` があり、`MaidPartUtils` が使う `MPN.null_mpn` もある |
@@ -315,7 +315,7 @@
 | `Input/ToggleKeyRule` | 使わない | | 開閉キーは移植元の `Config.keyBinds` で足りる |
 | `Placement/SpawnPoint` | そのまま | `SelfModelPlacer.GetDefaultPosition` | CRC の床は y = 0 ではない。一人称では注視点が原点のまま |
 | `Placement/PlacementManager` (追従のアタッチ、プリセット、Undo/Redo、シーンの切り替えの片付け)、`PlacedModel`、`State/*` | 使わない | | 移植元の `SelfModelPlacer`、`ModelPlacementHistory`、`ModelPlacementPreset`、`ModelMaidAttachRowDrawer`、`ModelParentRowDrawer`、`OnChangedSceneLevel` の `DeleteAll` に同じ機能がある。追従のアタッチは、8 節の 2 が実機で問題になったときの代わりの案として残す |
-| (新しく書く) 配置の Undo の積み場 | 新規 | `HistoryClient` の登録先 | 移植元の Undo/Redo は SceneEditor が受け持っていて、自前の積み場が無い。`ModelPlacementHistory` が作る項目 (説明、undo、redo、適用できるか) をそのまま積む 60 行ほどのクラスを足す。上限 100 件と、新しく積んだら Redo の分を捨てる規則は試作の `PlacementManager` と同じにする |
+| (新しく書く) 配置の Undo の積み場 | 作らない | `HistoryClient` の登録先 | c で `ModelPlacementUndoStack` として足したが、e の後に Undo と Redo ごと消した (7 節の 3) |
 | `UI/*` (`ExplorerWindow*`、`IconCache`、`SelectionHighlight`、`Rules/*`) | 使わない | | 画面は移植元を使う。`UI/WindowManager` のカメラ、`EventSystem`、カーソルの部分だけを移植元の `WindowManager` に入れる |
 | `Settings/*` | 使わない | | 設定は移植元の `Config` と `ConfigManager`。追加の Mod フォルダーは `Config` に足す |
 | `Diagnostics/RuntimeChecks*` | 書き直して使う | | `Census()` (`MIE:` の Mesh、Material、Texture2D、GameObject と `TextureStore` の数) はそのまま使う。寿命のループは `SelfModelPlacer` の API で書き直す |
@@ -378,7 +378,7 @@
 
 - 残す: `CorpusTests`、`MenuParserTests`、`ModelParserTests`、`MateParserTests`、`TexParserTests`、`MaterialRulesTests`、`ModFileIndexTests` と、補助の `Bytes`、`TempDir`。`CorpusTests` は `Catalog` で一覧とキャッシュの時間も測っていたので、その部分を消して解析と報告だけにする。
 - 消す: `MenuCatalogTests`、`HistoryTests`、`PresetStoreTests`、`UiRulesTests`。csproj の `Catalog`、`Placement/State`、`UI/Rules` のリンクも消す。
-- 足す: 配置の Undo の積み場 (上限、Redo の破棄、適用できない項目の飛ばし方)。UnityEngine の型を使わない作りにして、テストプロジェクトから動かす。
+- 足す: なし。c で配置の Undo の積み場のテストを足したが、e の後に Undo と Redo と一緒に消した。
 
 ## 6. コミットの順序
 
@@ -424,7 +424,7 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 | `feat: Mod フォルダーと追加のフォルダーから .menu を一覧にする` | `ModItemManager.Load` のワーカーの初めに索引を作る。`LoadModItems`、`GetOrLoadModMenu`、`DumpDuplicatedMods`、`modRootItem` のパス。`TextureManager` のアイコン。設定の追加フォルダーの行。`IsVisibleMenu` の絞り込み (7 節の 4) | エラーの一覧から `GameUty`、`UTY`、`TextureResource` が消える |
 | `feat: 選んだ .menu を URP のマテリアルで置く` | `SelfModelPlacer` の `CreateModel`、`ReloadModel` を `ModelLoader` と `TextureStore` に替え、`ModelInstance` を配置ごとに持つ。`SpawnPoint`。アタッチのキャラの探し方。`ModelMaidAttachRowDrawer`。`ModelMenuScript`、`ModelMeshLoader`、`RuntimeAssetReload` を消す。置くときは押したアイテムのフルパスを使い、プリセットに `filePath` を足す (8 節の 3)。モデル再読込で `.tex` を読み直す (8 節の 10)。外から破棄された配置の片付け (8 節の 2) | エラーの一覧から `ImportCM`、`CharacterMgr` が消える |
 | `fix: URP でギズモを描き、ウィンドウの上でゲームの入力を止める` | `ModelGizmoManager` の `endCameraRendering`。`WindowManager` のカメラ、`EventSystem`、カーソル。`WindowManager` の `GizmoRender` のロックと掴みの抑止を外し、`GizmoRenderHack` を消す (`WindowManager` が使うので、5 番目ではなくここで消す) | **ここでビルドが通る**。`dotnet test` が通る |
-| `feat: 配置の Undo と Redo を自前の履歴で行う` | 積み場のクラス、`ModelPlacementHistory` の登録先、ボタンとキー (7 節の 3) | ビルド、テスト (積み場の単体テスト) |
+| `feat: 配置の Undo と Redo を自前の履歴で行う` | 積み場のクラス、`ModelPlacementHistory` の登録先、ボタンとキー (7 節の 3) | ビルド、テスト (積み場の単体テスト)。e の後に外した (7 節の 3) |
 | `test: 実機の確認用の RuntimeChecks を足す` | `Census()` と、`SelfModelPlacer` を通した寿命のループ | ビルド |
 
 ### d. 実機で確かめる
@@ -439,7 +439,7 @@ csc は宣言 (型、フィールド、引数の型) にエラーがあると、
 6. ギズモがスクリーンショットに写る。掴んで動かせる。Z、X、C と表示対象が効く。ウィンドウの上ではカメラが動かない。
 7. 数値の入力、XYZ連動、親メイド (メイドと主人公の頭) の追従、親モデル、レイヤー、表示の切り替え、削除、リセットが動く。アタッチした小物の `lossyScale` を控える (8 節の 2)。
 8. プリセットの保存、読込、削除。保存した XML の中身。
-9. 各操作が Undo 1 回で戻り、Redo 1 回で進む。
+9. 各操作が Undo 1 回で戻り、Redo 1 回で進む。e の後に Undo と Redo を外したので、今は確かめる項目ではない。
 10. Mod の `.tex` を書き換えて [モデル再読込] を押すと反映される。
 11. 全削除の次のフレームと、セーブを読み直した後に、`Census()` がすべて 0。シーン全体の Material と Texture2D の数が始める前に戻る。
 12. 設定の追加フォルダー、アイテム更新、キャッシュを再構築、重複ファイルの出力が動く。
@@ -460,13 +460,19 @@ e で行ったこと:
 | `27079d8` | `/pstack:no-comments` でコメントを削った。コードのトークン列は変わっていない |
 | `0e713b3` | README、THIRD-PARTY-NOTICES、`CLAUDE.md`。移植の途中だけに使った `tools/port/build-errors.ps1` などを消した |
 
+e の後に行ったこと:
+
+| コミット | 中身 |
+|---|---|
+| `212b1d1` | 配置の Undo と Redo を外した (7 節の 3)。結果は `docs/experiments/runtime-report.md` の「Undo と Redo を外した後の確認」 |
+
 ## 7. 決めてほしいこと
 
 2026-12-10 時点では、どれも元に戻せるので推奨どおりに進める。ユーザーが変えたら、ここと該当のコミットを直す。
 
 1. **公式の表示**。CRC に COM3D2 の公式アイテムは無い。CRC 自身のアセットは `.menu` ではなく Addressables のカタログにあり、置くには新しい読み込みを作る必要がある。推奨は、公式をカテゴリと設定から外すこと。
 2. **追加の Mod フォルダーの見せ方**。推奨は、「Mod」の下に、追加のフォルダーごとにそのフォルダーの名前で 1 段のフォルダーを作ること。`<GameDir>\Mod` の中身は今と同じく「Mod」の直下に並べる。同じ相対パスのフォルダーが混ざらず、どのフォルダー由来かが見て分かる。c で実装した。追加のフォルダーの名前が `Mod` (例: `W:\COM3D2_5\Mod`) だと、パンくずは `Root \ Mod \ Mod \ …` になる (`docs/experiments/img/port-02-main-window.png`)。
-3. **Undo と Redo の操作**。移植元は SceneEditor の画面とキーに任せていて、自前の操作が無い。推奨は、モデル操作ウィンドウのタブの行に [元に戻す][やり直す] を置き、ウィンドウを開いている間だけ Ctrl+Z と Ctrl+Y を効かせること (`KeyBindType` に足して設定ファイルで変えられるようにする)。
+3. **Undo と Redo の操作**。移植元は SceneEditor の画面とキーに任せていて、自前の操作が無い。c では、モデル操作ウィンドウのタブの行に [元に戻す][やり直す] を置き、ウィンドウを開いている間だけ Ctrl+Z と Ctrl+Y を効かせた。e の後にユーザーが Undo と Redo を持たないと決めたので、履歴 (`ModelPlacementHistory`、`ModelPlacementUndoStack`、`ReplacementTable`)、ボタン、キー、`KeyBindType.Undo` と `Redo` を消し、ウィンドウの最小と既定の幅を移植元の 380 に戻した。設定ファイルのキーの名前は文字列で読み、`KeyBindType` に無い名前は読み飛ばす。enum のままだと、`Undo` と `Redo` を書いた設定ファイルで `XmlSerializer` が例外を出し、起動時に既定の設定で上書きする (実機で、知らない名前の `<key>` で例外が出ることを確かめた)。
 4. **置けない .menu の扱い**。`additem` の無い `.menu` (セット、色替え、削除用) と `mod_*.mod` は、モデルとして置けない。メイドのモードが無くなると、押しても何も起きない。推奨は、一覧に出さないこと。試作の一覧も同じ規則だった。
 5. **親メイドの候補**。CRC の `allCharaList` にはメイドと男性 (主人公を含む) が混ざる。試作では主人公の頭へのアタッチを確かめた。推奨は、ボーンのあるキャラを全部候補に入れ、行の名前は「親メイド」のままにすること。
 6. **モデル操作ウィンドウのレイヤーの行**。移植元の `ModelOperationWindow` は一覧より下に 7 行分 (`BOTTOM_ROW_COUNT`) を取るが、描く行は 8 つ (ギズモ、表示対象、位置、回転、拡縮、親メイド、親モデル、レイヤー) ある。このため最後のレイヤーの行は、ウィンドウをどの高さにしても見えない。d で、COM3D2.5 の移植元 v2.6.0.0 でも同じことを確かめた (`docs/experiments/img/port-11-source-model-operation.png`)。推奨どおり、e で `BOTTOM_ROW_COUNT` を 8 にしてレイヤーの行を出した (一覧が 1 行ぶん短くなる)。移植元の最小の高さ 340 は 7 行のときの値で、8 行では最小の高さでレイヤーの行が切れるので、最小の高さを行の数から求める式にした (354)。`docs/experiments/img/port-14-model-operation-layer-row.png` と `port-15-model-operation-min-height.png`。
@@ -474,7 +480,7 @@ e で行ったこと:
 ## 8. リスク
 
 1. **ビルドが c の途中まで通らない**。a から c の 6 番目まではビルドが赤いので、途中のコミットを二分探索に使えない。各コミットでエラーの一覧が減ることと、残りの名前が決まった集合に収まることを確かめて補う。
-2. **アタッチで小物が歪む、キャラが消えると巻き添えになる**。移植元はラッパーをボーンの子にするので、ボーンの拡縮を受け継ぐ。CRC の頭のボーンの `lossyScale` は軸ごとに 0.93〜1.04 で、小物は最大 7% ほど歪む。場面の途中でキャラが消えると配置の GameObject も消える。移植元では Mesh と Material が全削除かシーンの切り替えまで残るので、c の 5 番目で `SelfModelPlacer.ReleaseDestroyedModels` を足した。ウィンドウを閉じている間も入口の `Update` から毎フレーム呼び、ラッパーが外から破棄された配置を履歴に積まずに削除して、`ModelInstance` の Mesh、Material、テクスチャを返す。ボーンの子にする作りは移植元のまま進め、d の 7 で確かめる。目に見える問題なら、試作の `PlacementManager` の追従 (ボーンの子にせず `LateUpdate` で位置と回転だけを合わせる) に替える。d で、いちばん歪む頭 (`lossyScale` 0.964、0.982、1.000) に付けたヘイローと付けないヘイローを並べて撮り、輪の幅は画面で同じ 167 px だった (`docs/experiments/img/port-05-attach-skew.png`)。目に見えないので移植元の作りのままにする。
+2. **アタッチで小物が歪む、キャラが消えると巻き添えになる**。移植元はラッパーをボーンの子にするので、ボーンの拡縮を受け継ぐ。CRC の頭のボーンの `lossyScale` は軸ごとに 0.93〜1.04 で、小物は最大 7% ほど歪む。場面の途中でキャラが消えると配置の GameObject も消える。移植元では Mesh と Material が全削除かシーンの切り替えまで残るので、c の 5 番目で `SelfModelPlacer.ReleaseDestroyedModels` を足した。ウィンドウを閉じている間も入口の `Update` から毎フレーム呼び、ラッパーが外から破棄された配置を削除して、`ModelInstance` の Mesh、Material、テクスチャを返す。ボーンの子にする作りは移植元のまま進め、d の 7 で確かめる。目に見える問題なら、試作の `PlacementManager` の追従 (ボーンの子にせず `LateUpdate` で位置と回転だけを合わせる) に替える。d で、いちばん歪む頭 (`lossyScale` 0.964、0.982、1.000) に付けたヘイローと付けないヘイローを並べて撮り、輪の幅は画面で同じ 167 px だった (`docs/experiments/img/port-05-attach-skew.png`)。目に見えないので移植元の作りのままにする。
 3. **同じ名前の .menu の取り違え**。移植元は menu をファイル名で持ち、`GameUty` が選んだ 1 つを置く。コーパスでは 2,641 の名前が重複していた。CRC 版は `MenuInfo` にフルパスを持たせて、押したファイルを置く。プリセットには `fileName` に加えて `filePath` を書き、読むときはパスを先に試し、無ければ `ModFileIndex.Resolve(fileName, フォルダー)` で引く。足すのは要素だけなので、移植元の形式のプリセットも読める。
 4. **置く位置の高さ**。`.menu` のメッシュは体の座標で作られている (チョーカーは根元の 1.4 m 上)。床のコライダーの無い部屋 (6F の自室) では `SpawnPoint` が注視点を返すので、チョーカーが頭の上に出る。試作は見た目の底を床に合わせて直したが、移植元に無い動きなので入れない。気になれば後で足す。
 5. **アイコンのメモリ**。移植元の `TextureManager` は、見たアイコンをシーンの切り替えまで全部持つ。3 万件を超える Mod をフラットビューで眺めると、その分のテクスチャが残る。移植元と同じ動きなので変えない。
@@ -483,7 +489,7 @@ e で行ったこと:
 8. **CRC のタイトルのシーン名**。移植元は `"SceneTitle"` でプラグインを閉じる。CRC の名前が違えば、タイトルに戻ってもウィンドウが開いたままになる。c の 3 番目で確かめ、CRC も `SceneTitle` だった (実機の `SceneManager` のビルド設定は `_crc`、`SceneADV`、`SceneWorld`、`SceneTitle`、`SceneRomanceSystem` の 5 つ)。
 9. **MTEUtils のコミットの差**。5.3 節のとおり。曖昧な呼び出しのエラーが出たら、サブモジュールを `6d52afa` に戻す。
 10. **モデル再読込で .tex の変更が出ない**。移植元の `ReloadModel` は、新しい中身を読み終えてから古い中身と入れ替える (失敗したら古いものを残す)。`TextureStore` は解決したパスごとにテクスチャを共有するので、古い中身が持っている間に読むと、ファイルを読み直さずに同じテクスチャを返す。読み直すときは、その配置が使うパスを `TextureStore` で読み直させる手段を足す。試作は先に古い中身を片付けてから読んでいたが、それだと失敗したときに古いモデルが残らない。c の 5 番目で `ModelInstance.DetachTextures` (中で `TextureStore.Detach`) を足し、`ReloadModel` は読む前に古い中身のテクスチャを共有から外す。古い中身は外したテクスチャを使い続け、返したときに破棄される。新しい中身は同じパスをファイルから読み直す。CRC から借りたテクスチャは外さない。移植元の再読込は `.mate` か `.tex` が欠けていると失敗にして古いモデルを残したが、CRC 版の `ModelLoader` は警告を出して欠けたまま組み立てるので、その場合も入れ替わる。d の 10 で確かめる。
-11. **作り直した配置を指す履歴**。Undo で配置を消して Redo で作り直すと、ラッパーが別のインスタンスになる。その配置を指していた後の項目 (移動、表示、レイヤー、アタッチ) は古いラッパーを指したままなので、Redo で適用できずに捨てられる。移植元の `ModelPlacementHistory` の作りで、SceneEditor の履歴でも同じ。`RuntimeChecks` の寿命のループは、配置と削除の Undo と Redo を、ほかの操作を積む前に確かめる。d の 9 で確かめ、問題なら作り直したラッパーを古いラッパーから引ける表を履歴に持たせる。d で「置く、動かす、Undo、Undo、Redo、Redo」が動かした位置に戻らないことを確かめ、表 (`ReplacementTable`) を足して直した。
-12. **CRC が直接読む C のキー**。ギズモの拡縮の既定のキー C は、CRC の `NavigationWindowManager` (道案内の終了)、`MessengerManager` と `ARMessageWindowManager` (確認の「いいえ」) が `UnityEngine.Input.GetKeyDown(KeyCode.C)` で直接読む。`GameHotkeyGuard` がパッチする `InputManager` と `InputUtility` を通らないので、道案内の間にモデルのモードで C を押すか、検索欄に c を打つと道案内が終わる。Z、X (修飾キー無し)、Ctrl+Z、Ctrl+Y は、`SceneWorld` で使われていない (X はスクリーンショットで Shift か Alt と組み合わせたときだけ、Ctrl は ADV のスキップとカメラの回転 (`SpinEnabled` が false) だけ)。止めるには `UnityEngine.Input` そのものか呼び出し元の 3 つをパッチする必要があり、どちらも `HotkeyInputRule` の拡張では済まないので、手を入れていない。
+11. **作り直した配置を指す履歴**。Undo で配置を消して Redo で作り直すと、ラッパーが別のインスタンスになる。その配置を指していた後の項目 (移動、表示、レイヤー、アタッチ) は古いラッパーを指したままなので、Redo で適用できずに捨てられる。移植元の `ModelPlacementHistory` の作りで、SceneEditor の履歴でも同じ。`RuntimeChecks` の寿命のループは、配置と削除の Undo と Redo を、ほかの操作を積む前に確かめる。d の 9 で確かめ、問題なら作り直したラッパーを古いラッパーから引ける表を履歴に持たせる。d で「置く、動かす、Undo、Undo、Redo、Redo」が動かした位置に戻らないことを確かめ、表 (`ReplacementTable`) を足して直した。 e の後に Undo と Redo を外したので、この事象は無くなった。
+12. **CRC が直接読む C のキー**。ギズモの拡縮の既定のキー C は、CRC の `NavigationWindowManager` (道案内の終了)、`MessengerManager` と `ARMessageWindowManager` (確認の「いいえ」) が `UnityEngine.Input.GetKeyDown(KeyCode.C)` で直接読む。`GameHotkeyGuard` がパッチする `InputManager` と `InputUtility` を通らないので、道案内の間にモデルのモードで C を押すか、検索欄に c を打つと道案内が終わる。Z と X (修飾キー無し) は、`SceneWorld` で使われていない (X はスクリーンショットで Shift か Alt と組み合わせたときだけ)。止めるには `UnityEngine.Input` そのものか呼び出し元の 3 つをパッチする必要があり、どちらも `HotkeyInputRule` の拡張では済まないので、手を入れていない。
 13. **作り直した後の検索結果**。一覧を作り直す操作 (設定の「ModアイテムをMPN毎に表示する」、[キャッシュを再構築]、[設定をリセット]、追加の Mod フォルダーの [追加] と [削除]) の後、検索結果を開くと、作り直す前の検索結果のタイルが残り、フォルダーのタイルのアイコンが消える。`InitItemCache` は検索の文字列を空にし、`RemoveItemChildren(searchRootItem)` を呼ぶ。検索結果の `TempDirItem` は子の親を書き換えないので、`RemoveItem` は子を本来の親からは外すが検索結果からは外さず、フォルダーの子だけを空にする。続く `UpdateSearchItems` は文字列が空なので何もせず戻る。移植元の `481f99a` の `ModItemManager.cs` (`InitItemCache` 279〜293 行、`UpdateSearchItems` 2584〜2615 行の 2593 行の早期の戻り、`RemoveItem` 3206 行) と `ModItemBase.cs` (`TempDirItem` 451 行) が同じ作りで、移植元でも作り直す操作 (`ModItemWindow.cs` 1613、1620、1830、1840 行) の後に同じことが起きる。移植版で足したのは [追加] と [削除] の 2 つの入口だけなので、移植元と同じ動きとして手を入れていない。[アイテム更新] (作り直さない `Load()`) では起きないことを実機で確かめた (2026-12-10、「table」の 32 件と「水飲み」の 3 件が更新の後もアイコンを持つ)。
 14. **同じ名前の .menu を消した後のバリエーション**。Mod フォルダーに `ck_水飲み器` の 8 ファイルを写して [アイテム更新] を押し、写したものを消してもう一度 [アイテム更新] を押すと、`ck_水飲み器_z1.menu` が元のアイテムのバリエーションに加えて単独のアイテムとしても一覧に残った。作り直す操作で直る。原因は調べていない (8 節の 3 で足したパスの比較か、移植元の `CollectVariationMenu` の作りか)。
