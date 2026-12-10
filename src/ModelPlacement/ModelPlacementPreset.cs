@@ -2,12 +2,25 @@
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
+    /// <summary>配置の生成の種類。プリセットに文字列で書く</summary>
+    public static class ModelPlacementType
+    {
+        /// <summary>Mod の .menu</summary>
+        public const string Mod = "Mod";
+
+        /// <summary>Bg カタログの prefab</summary>
+        public const string Prefab = "Prefab";
+    }
+
     public class ModelPlacementPresetItem
     {
         public string fileName;
 
         /// <summary>.menu のフルパス。null なら fileName で Mod フォルダーから探す</summary>
         public string filePath;
+
+        /// <summary>要素の無い古いプリセットは Mod として読む</summary>
+        public string type = ModelPlacementType.Mod;
 
         public int group;
         public bool visible = true;

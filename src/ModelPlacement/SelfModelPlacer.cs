@@ -424,7 +424,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 instance = result.Instance;
                 SetLayerRecursively(instance.Root, GetModelLayer());
 
-                return RegisterCreatedModel(instance, fileName, filePath, group, visible);
+                return RegisterCreatedModel(instance.Root, instance, fileName, filePath, group, visible);
             }
             catch (Exception e)
             {
@@ -437,14 +437,77 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
+        /// <summary>Bg カタログの prefab を置く。失敗したら null</summary>
+        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
+        {
+            GameObject modelGo = null;
+            try
+            {
+                modelGo = GameResource.Instantiate<GameObject>(assetName, GetOrCreateParent().transform, false, null);
+                if (modelGo == null)
+                {
+                    MTEUtils.LogWarning("公式の小道具が見つかりません。{0}", assetName);
+                    return null;
+                }
+
+                modelGo.name = assetName;
+                SetLayerRecursively(modelGo, GetModelLayer());
+                PrepareGamePrefabInstance(modelGo);
+
+                // Mesh と Material は prefab のものなので、破棄するのは GameObject だけ
+                return RegisterCreatedModel(modelGo, null, assetName, null, group, visible, keepPrefabTransform: true);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogWarning("公式の小道具の配置に失敗しました。{0}", assetName);
+                MTEUtils.LogException(e);
+                if (modelGo != null)
+                {
+                    UnityEngine.Object.Destroy(modelGo);
+                }
+                return null;
+            }
+        }
+
+        private static void PrepareGamePrefabInstance(GameObject modelGo)
+        {
+            foreach (var renderer in modelGo.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer != null && renderer.gameObject.name.Contains("castshadow"))
+                {
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+            foreach (var collider in modelGo.GetComponentsInChildren<Collider>())
+            {
+                if (collider != null)
+                {
+                    collider.enabled = false;
+                }
+            }
+            foreach (var particle in modelGo.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (particle != null)
+                {
+                    var main = particle.main;
+                    main.loop = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// instance は .menu から作ったときだけ渡し、削除のときに Dispose する。
+        /// keepPrefabTransform なら modelGo のローカルの変換を prefab のまま残す
+        /// </summary>
         private StudioModelStatWrapper RegisterCreatedModel(
+            GameObject modelGo,
             ModelInstance instance,
             string fileName,
             string filePath,
             int group,
-            bool visible)
+            bool visible,
+            bool keepPrefabTransform = false)
         {
-            var modelGo = instance.Root;
             var resolvedGroup = ResolveGroup(fileName, group);
             var modelName = GetModelName(fileName, resolvedGroup);
             var wrapperGo = new GameObject(modelName);
@@ -454,9 +517,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
                 wrapperGo.transform.position = GetDefaultPosition();
                 modelGo.transform.SetParent(wrapperGo.transform, false);
-                modelGo.transform.localPosition = Vector3.zero;
-                modelGo.transform.localRotation = Quaternion.identity;
-                modelGo.transform.localScale = Vector3.one;
+                if (!keepPrefabTransform)
+                {
+                    modelGo.transform.localPosition = Vector3.zero;
+                    modelGo.transform.localRotation = Quaternion.identity;
+                    modelGo.transform.localScale = Vector3.one;
+                }
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -477,7 +543,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 };
 
                 _models.Add(wrapper);
-                _disposables[wrapper] = instance;
+                if (instance != null)
+                {
+                    _disposables[wrapper] = instance;
+                }
                 _modelContents[wrapper] = modelGo;
 
                 selectedModel = wrapper;
@@ -1140,6 +1209,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 fileName = fileName,
                 filePath = model.infoWrapper?.filePath,
+                type = ResolvePlacementType(fileName),
                 group = model.group,
                 visible = model.visible,
                 posX = t.localPosition.x, posY = t.localPosition.y, posZ = t.localPosition.z,
@@ -1196,17 +1266,33 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private const string MenuExtension = ".menu";
 
+        /// <summary>拡張子の無いものは Bg カタログの prefab のキー</summary>
+        internal static string ResolvePlacementType(string fileName)
+        {
+            return string.IsNullOrEmpty(fileName) || !string.IsNullOrEmpty(Path.GetExtension(fileName))
+                ? ModelPlacementType.Mod
+                : ModelPlacementType.Prefab;
+        }
+
         /// <summary>失敗したら null</summary>
         internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
         {
-            var filePath = ResolveMenuPath(item);
-            if (filePath == null)
+            StudioModelStatWrapper wrapper;
+            if (item.type == ModelPlacementType.Prefab)
             {
-                MTEUtils.LogWarning("menuが見つかりません。{0}", item.fileName);
-                return null;
+                wrapper = CreateGameModel(item.fileName, item.group, item.visible);
+            }
+            else
+            {
+                var filePath = ResolveMenuPath(item);
+                if (filePath == null)
+                {
+                    MTEUtils.LogWarning("menuが見つかりません。{0}", item.fileName);
+                    return null;
+                }
+                wrapper = CreateModel(item.fileName, filePath, item.group, item.visible);
             }
 
-            var wrapper = CreateModel(item.fileName, filePath, item.group, item.visible);
             if (wrapper?.obj as GameObject == null)
             {
                 return null;
