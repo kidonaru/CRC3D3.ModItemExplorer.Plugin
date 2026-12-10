@@ -9,19 +9,21 @@ CRC3D3.ModItemExplorer.Plugin は、以下の第三者のソフトウェアを�
 - 出典: https://github.com/kidonaru/COM3D2.MTEUtils
 - 対象（どちらも DLL に含まれます）:
   - サブモジュール `MTEUtils/` から csproj でリンクしたファイル
-  - `src/MTEUtilsCrc/`: MTEUtils のうち CRC 3D 3 で動かないファイルを書き直したもの（下の CRC3D3.FieldTweaks から複製）
+  - `src/MTEUtilsCrc/`: MTEUtils のうち CRC 3D 3 で動かないファイルの代わり。`MTEUtils.cs` と `HostClients.cs` は下の CRC3D3.FieldTweaks から、`Extensions.cs` と `ModMenuLoader.cs` はサブモジュールから写して書き直したもの
 - ライセンス: MIT License（全文はこのファイルの末尾。`MTEUtils/LICENSE` と同じ）
 - Copyright (c) 2026 kidonaru
 
 ### COM3D2.ModItemExplorer.Plugin
 
-- 対象: `src/` のモデルの読み込みと配置の部分
-- 本プラグインの移植元で、作者が同じ
+- 出典: https://github.com/kidonaru/COM3D2.ModItemExplorer.Plugin （コミット `481f99a`、v2.6.0.0）
+- 対象: `src/` のうち `Formats/`・`Files/`・`Rendering/`・`Placement/`・`Input/`・`Diagnostics/`・`MTEUtilsCrc/` を除くファイル（`Manager/`・`ModelPlacement/`・`ModItemWindow.cs` など）。写したうえで、メイドの着せ替えを外し、Mod の読み込みとモデルの配置を CRC 3D 3 用に書き換えた
+- ライセンス: MIT License（許諾文は末尾の COM3D2.MTEUtils のものと同じ）
+- Copyright (c) 2024 kidonaru
 
 ### CRC3D3.FieldTweaks
 
 - 出典: https://github.com/kidonaru/CRC3D3.FieldTweaks
-- 対象: `src/MTEUtilsCrc/`（上の COM3D2.MTEUtils のうち CRC 3D 3 で動かないファイルを書き直したもの）
+- 対象: `src/MTEUtilsCrc/` の `MTEUtils.cs` と `HostClients.cs`（上の COM3D2.MTEUtils のうち CRC 3D 3 で動かないファイルを書き直したもの）
 - 作者が同じ
 
 ## COM3D2.MTEUtils のライセンス全文
