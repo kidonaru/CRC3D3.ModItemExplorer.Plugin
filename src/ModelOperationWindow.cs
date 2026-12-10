@@ -14,7 +14,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <summary>ウィンドウの最小サイズ。タブの行のボタンが重ならない幅を下限にする</summary>
         public readonly static int MIN_WINDOW_WIDTH = 510;
-        public readonly static int MIN_WINDOW_HEIGHT = 340;
+
+        /// <summary>タブの行、最小の高さのモデル一覧、区切り線、下の行がすべて収まる高さ</summary>
+        public static int MIN_WINDOW_HEIGHT =>
+            HEADER_HEIGHT + (int)(GUIView.defaultPadding.y * 2 + GUIView.defaultMargin * 3)
+            + ROW_HEIGHT + MIN_MODEL_LIST_HEIGHT + HORIZONTAL_LINE_HEIGHT
+            + (ROW_HEIGHT + (int)GUIView.defaultMargin) * BOTTOM_ROW_COUNT;
 
         public readonly static int ROW_HEIGHT = 20;
 
@@ -25,11 +30,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public readonly static int MIN_MODEL_LIST_HEIGHT = MODEL_ROW_HEIGHT * 2;
 
         /// <summary>
-        /// モデル一覧より下に確保する行数（ギズモ + 表示対象 + 位置・回転・拡縮 + アタッチ + レイヤー）。
+        /// モデル一覧より下に確保する行数（ギズモ、表示対象、位置、回転、拡縮、親メイド、親モデル、レイヤー）。
         /// モデル未選択時は Transform が案内ラベル1行に縮むが、選択のたびに一覧の高さが
         /// 変わると操作しづらいため、常に最大の行数分を確保する
         /// </summary>
-        private readonly static int BOTTOM_ROW_COUNT = 7;
+        private readonly static int BOTTOM_ROW_COUNT = 8;
 
         /// <summary>GUIView.DrawHorizontalLine が描く区切り線の高さ</summary>
         private readonly static int HORIZONTAL_LINE_HEIGHT = 1;
