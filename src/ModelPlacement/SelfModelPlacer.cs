@@ -453,7 +453,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 instance = result.Instance;
                 SetLayerRecursively(instance.Root, GetModelLayer());
 
-                return RegisterCreatedModel(instance.Root, instance, fileName, filePath, group, visible);
+                return RegisterCreatedModel(instance.Root, instance, fileName, filePath, ModelPlacementType.Mod, group, visible);
             }
             catch (Exception e)
             {
@@ -482,7 +482,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 SetLayerRecursively(modelGo, GetModelLayer());
                 PrepareGamePrefabInstance(modelGo);
 
-                return RegisterCreatedModel(modelGo, null, assetName, null, group, visible, keepPrefabTransform: true);
+                return RegisterCreatedModel(modelGo, null, assetName, null, ModelPlacementType.Prefab, group, visible, keepPrefabTransform: true);
             }
             catch (Exception e)
             {
@@ -527,6 +527,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModelInstance instance,
             string fileName,
             string filePath,
+            string placementType,
             int group,
             bool visible,
             bool keepPrefabTransform = false)
@@ -562,6 +563,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         fileName = fileName,
                         filePath = filePath,
+                        placementType = placementType,
                     },
                 };
 
@@ -1232,7 +1234,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 fileName = fileName,
                 filePath = model.infoWrapper?.filePath,
-                type = ResolvePlacementType(fileName),
+                type = model.infoWrapper?.placementType ?? ModelPlacementType.Mod,
                 group = model.group,
                 visible = model.visible,
                 posX = t.localPosition.x, posY = t.localPosition.y, posZ = t.localPosition.z,
@@ -1288,13 +1290,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private const string MenuExtension = ".menu";
-
-        internal static string ResolvePlacementType(string fileName)
-        {
-            return string.IsNullOrEmpty(fileName) || !string.IsNullOrEmpty(Path.GetExtension(fileName))
-                ? ModelPlacementType.Mod
-                : ModelPlacementType.Prefab;
-        }
 
         /// <summary>失敗したら null</summary>
         internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)

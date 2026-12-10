@@ -54,9 +54,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static List<OfficialPrize> LoadPrizes()
         {
             return GachaponPrizesData.Deserialize().prizess.AllDataMap.Values
-                .OrderBy(prize => prize.id)
                 .Select(prize => new OfficialPrize
                 {
+                    id = prize.id,
                     assetName = prize.assetName,
                     displayName = prize.displayName,
                     category = prize.category,

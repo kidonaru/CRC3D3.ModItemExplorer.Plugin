@@ -716,16 +716,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public BgObjectInfo GetBgObjectInfo(string fileName)
         {
-            if (!IsBgObjectModelFileName(fileName))
-            {
-                return null;
-            }
             return _officialBgObjectInfoMap.GetOrDefault(fileName);
         }
 
-        private static bool IsBgObjectModelFileName(string fileName)
+        private static bool IsPrefabModel(StudioModelStatWrapper model)
         {
-            return SelfModelPlacer.ResolvePlacementType(fileName) == ModelPlacementType.Prefab;
+            return model?.infoWrapper?.placementType == ModelPlacementType.Prefab;
         }
 
         public string GetModelBaseName(StudioModelStatWrapper model)
@@ -777,7 +773,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
             }
 
-            if (IsBgObjectModelFileName(fileName))
+            if (IsPrefabModel(model))
             {
                 return PluginInfo.BgObjectIconTexture;
             }
@@ -1149,7 +1145,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var itemPath = MTEUtils.CombinePaths(ModelDirName, itemName);
                 var fileName = model.infoWrapper?.fileName;
 
-                if (IsBgObjectModelFileName(fileName))
+                if (IsPrefabModel(model))
                 {
                     GetOrCreateModelBgObjectItem(itemPath, fileName, model);
                     return;

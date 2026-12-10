@@ -11,6 +11,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public string fileName { get; set; }
         /// <summary>読んだ .menu のフルパス</summary>
         public string filePath { get; set; }
+        public string placementType { get; set; }
 
         public OfficialObjectInfoWrapper()
         {

@@ -19,7 +19,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         private static List<string> StageKeys() => ReadSurvey("probe_stage.tsv").Select(c => c[0]).ToList();
 
         private static List<OfficialPrize> Prizes() => ReadSurvey("gachapon.tsv")
-            .Select(c => new OfficialPrize { displayName = c[1], assetName = c[2], category = c[3] })
+            .Select(c => new OfficialPrize { id = int.Parse(c[0]), displayName = c[1], assetName = c[2], category = c[3] })
             .ToList();
 
         private static IEnumerable<string[]> ReadSurvey(string fileName)
@@ -73,9 +73,11 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
-        public void FirstPrizeRowWinsWhenRowsShareAnAsset()
+        public void LowestIdPrizeRowWinsWhenRowsShareAnAsset()
         {
-            var infos = ByKey(OfficialBgObjectNames.CreateInfoList(PropKeys(), Prizes()));
+            var prizes = Prizes();
+            prizes.Reverse();
+            var infos = ByKey(OfficialBgObjectNames.CreateInfoList(PropKeys(), prizes));
 
             Assert.Equal("強か", infos["crc_odogu_sdacsta_shitataka"].name);
             Assert.Equal("カプセルトイ", infos["crc_odogu_sdacsta_shitataka"].category);

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     public struct OfficialPrize
     {
+        public int id;
         public string assetName;
         public string displayName;
         public string category;
@@ -44,7 +46,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public static List<BgObjectInfo> CreateInfoList(IEnumerable<string> keys, IEnumerable<OfficialPrize> prizes)
         {
             var prizeMap = new Dictionary<string, OfficialPrize>(StringComparer.OrdinalIgnoreCase);
-            foreach (var prize in prizes)
+            foreach (var prize in prizes.OrderBy(prize => prize.id))
             {
                 if (!string.IsNullOrEmpty(prize.assetName) && !prizeMap.ContainsKey(prize.assetName))
                 {
