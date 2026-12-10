@@ -185,11 +185,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private class HighlightTarget
         {
-            public Material material;
+            public Renderer renderer;
+            public int materialIndex;
             public Color originalColor;
+            public bool hadPropertyBlock;
         }
 
+        private static readonly int ColorPropertyId = Shader.PropertyToID("_Color");
+
         private readonly List<HighlightTarget> _highlightTargets = new List<HighlightTarget>();
+
+        private readonly MaterialPropertyBlock _highlightBlock = new MaterialPropertyBlock();
 
         /// <summary>ギズモの操作種別。None はギズモ自体を隠す</summary>
         public enum GizmoDragType
@@ -319,20 +325,27 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
+            // 公式の小道具のマテリアルはゲーム側の物と共有なので、色は Renderer ごとの上書きで変える
             foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
             {
-                // materials は複製を作ってしまうため sharedMaterials を使う
-                foreach (var material in renderer.sharedMaterials)
+                var materials = renderer.sharedMaterials;
+                for (var i = 0; i < materials.Length; i++)
                 {
-                    if (material == null || !material.HasProperty("_Color"))
+                    var material = materials[i];
+                    if (material == null || !material.HasProperty(ColorPropertyId))
                     {
                         continue;
                     }
 
+                    renderer.GetPropertyBlock(_highlightBlock, i);
                     _highlightTargets.Add(new HighlightTarget
                     {
-                        material = material,
-                        originalColor = material.GetColor("_Color"),
+                        renderer = renderer,
+                        materialIndex = i,
+                        originalColor = _highlightBlock.HasColor(ColorPropertyId)
+                            ? _highlightBlock.GetColor(ColorPropertyId)
+                            : material.GetColor(ColorPropertyId),
+                        hadPropertyBlock = !_highlightBlock.isEmpty,
                     });
                 }
             }
@@ -342,13 +355,29 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             foreach (var target in _highlightTargets)
             {
-                if (target.material != null)
+                if (target.renderer == null)
                 {
-                    target.material.SetColor("_Color", target.originalColor);
+                    continue;
+                }
+
+                if (target.hadPropertyBlock)
+                {
+                    SetHighlightColor(target, target.originalColor);
+                }
+                else
+                {
+                    target.renderer.SetPropertyBlock(null, target.materialIndex);
                 }
             }
 
             _highlightTargets.Clear();
+        }
+
+        private void SetHighlightColor(HighlightTarget target, Color color)
+        {
+            target.renderer.GetPropertyBlock(_highlightBlock, target.materialIndex);
+            _highlightBlock.SetColor(ColorPropertyId, color);
+            target.renderer.SetPropertyBlock(_highlightBlock, target.materialIndex);
         }
 
         public void RefreshHighlight()
@@ -372,14 +401,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             foreach (var target in _highlightTargets)
             {
-                if (target.material == null)
+                if (target.renderer == null)
                 {
                     continue;
                 }
 
                 var color = Color.Lerp(target.originalColor, HighlightColor, t);
                 color.a = target.originalColor.a;
-                target.material.SetColor("_Color", color);
+                SetHighlightColor(target, color);
             }
         }
 
