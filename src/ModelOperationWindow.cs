@@ -314,7 +314,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         _presetName = name;
                     }
 
-                    // 選択中をもう一度押すと解除する
                     if (view.DrawButton("既定", 50, ROW_HEIGHT, true, isStartup ? GUIView.option.accentColor : (Color?)null))
                     {
                         config.startupPresetName = isStartup ? "" : name;

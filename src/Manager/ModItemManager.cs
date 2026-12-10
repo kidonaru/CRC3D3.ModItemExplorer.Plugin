@@ -253,27 +253,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
             });
         }
 
-        private bool _isBuildingModFileIndex = false;
+        private bool _modFileIndexRequested = false;
 
         /// <summary>メニューを読まずに索引だけをワーカーで作る。作り終えると modFileIndex が入る</summary>
         public void BuildModFileIndexIfNeeded()
         {
-            if (modFileIndex != null || isLoading || _isBuildingModFileIndex)
+            if (modFileIndex != null || isLoading || _modFileIndexRequested)
             {
                 return;
             }
 
-            _isBuildingModFileIndex = true;
+            _modFileIndexRequested = true;
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
                     modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
-                    _isBuildingModFileIndex = false;
                 }
                 catch (Exception e)
                 {
-                    // 失敗したまま毎フレーム作り直さないよう、フラグは立てたままにする
                     MTEUtils.LogException(e);
                 }
             });

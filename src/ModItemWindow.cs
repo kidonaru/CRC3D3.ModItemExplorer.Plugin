@@ -1571,10 +1571,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        /// <summary>配置済みモデルの項目は選ぶだけにする</summary>
         private void PreviewSelectedModel()
         {
-            if (!isModelMode || selectedItem is IModelItem)
+            var isPlacedModel = selectedItem is IModelItem;
+            if (!isModelMode || isPlacedModel)
             {
                 SelfModelPlacer.instance.ClearPreview();
                 return;

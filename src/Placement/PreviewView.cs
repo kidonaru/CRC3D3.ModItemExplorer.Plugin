@@ -5,8 +5,6 @@ using UnityEngine.Rendering.Universal;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// 仮配置を Layer に置いて、ゲームのカメラに重ねた Overlay カメラだけで描く。
-    /// ゲームのカメラの深度に仮配置が入らないので、画面中心の深度から仮配置の奥にある見えている面までの距離 (distance) が取れる。
     /// Begin から End までの間だけゲームのカメラを書き換え、End で元に戻す
     /// </summary>
     internal sealed class PreviewView
@@ -25,8 +23,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private RenderTexture _sample;
         private bool _pending;
 
-        /// <summary>読み出しの結果が End より後に届いたときに捨てるための番号</summary>
-        private int _generation;
+        private int _readbackGeneration;
 
         private bool _active;
 
@@ -44,7 +41,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             Restore();
             distance = null;
             _pending = false;
-            _generation++;
+            _readbackGeneration++;
             if (_sample != null)
             {
                 _sample.Release();
@@ -100,7 +97,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _overlay.targetTexture = null;
             var overlayData = _overlay.GetUniversalAdditionalCameraData();
             overlayData.renderType = CameraRenderType.Overlay;
-            // ゲームのカメラの深度で前後を判定し、手前の物に隠れるようにする
             overlayData.m_ClearDepth = false;
             data.cameraStack.Add(_overlay);
 
@@ -131,7 +127,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _overlay = null;
         }
 
-        /// <summary>ゲームのカメラを描き終えた直後に、深度の画面中心を 1 画素に写して GPU から非同期に読む</summary>
         private void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
             if (camera != _baseCamera || _pending)
@@ -155,14 +150,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var forward = camera.transform.forward;
             var near = camera.nearClipPlane;
             var far = camera.farClipPlane;
-            var generation = _generation;
+            var generation = _readbackGeneration;
             _pending = true;
 
             var cmd = new CommandBuffer { name = "ModItemExplorer Preview Depth" };
             cmd.Blit(depth, _sample, Vector2.zero, new Vector2(ScreenCenter.x, ScreenCenter.y));
             cmd.RequestAsyncReadback(_sample, request =>
             {
-                if (generation != _generation)
+                if (generation != _readbackGeneration)
                 {
                     return;
                 }
@@ -179,7 +174,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             cmd.Release();
         }
 
-        /// <summary>深度バッファーの値をカメラからの奥行きに直す。遠くの面 (何も描かれていない) なら null</summary>
         private static float? EyeDepth(float raw, float near, float far)
         {
             if (SystemInfo.usesReversedZBuffer)

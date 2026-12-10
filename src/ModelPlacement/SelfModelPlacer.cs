@@ -455,7 +455,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private class LoadedModel
         {
             public GameObject content;
-            /// <summary>公式の小道具は null</summary>
             public ModelInstance instance;
             public string fileName;
             public string filePath;
@@ -570,7 +569,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private LoadedModel _preview = null;
 
-        /// <summary>仮配置の中身の親。本配置での外側の配置オブジェクトと同じ置き方をする</summary>
         private GameObject _previewRoot = null;
 
         private readonly PreviewView _previewView = new PreviewView();
@@ -610,7 +608,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            DiscardPreview();
+            DiscardPreviewContent();
             _preview = loaded;
             _previewRoot = new GameObject(ParentObjectName + " Preview");
             _previewRoot.transform.position = PreviewPosition();
@@ -649,11 +647,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public void ClearPreview()
         {
             _previewView.End();
-            DiscardPreview();
+            DiscardPreviewContent();
         }
 
-        /// <summary>仮配置の中身を捨てる。Overlay カメラは差し替えのために残す</summary>
-        private void DiscardPreview()
+        private void DiscardPreviewContent()
         {
             if (_preview == null && _previewRoot == null)
             {
@@ -1261,7 +1258,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 && !string.IsNullOrEmpty(config.startupPresetName);
         }
 
-        /// <summary>menu の参照先を解決できるよう、Mod の索引ができてから適用する</summary>
         public void ApplyPendingStartupPreset()
         {
             if (!_startupPresetPending)
