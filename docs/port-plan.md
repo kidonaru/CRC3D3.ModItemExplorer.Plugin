@@ -244,8 +244,8 @@
 タイルを押してからモデルが置かれるまでの流れは、メイドのモードとは別の道を通る。
 
 1. `DrawTileView` のクリックで、次のフレームに `selectedItem` を入れて `OnItemSelected` を呼ぶ。フォルダーなら移動する。配置中のアイテムなら `SelectModel` でモデル操作ウィンドウの選択と合わせる。
-2. 続けて `CheckItemDoubleClick` がモデルのモードのダブルクリックを見て、`CreateSelectedModel` を呼ぶ。[配置] ボタンも同じ関数を呼ぶ。バリエーションのダブルクリックは `CheckVariationDoubleClick` から呼ぶ。
-3. `ModItemManager.CreateModel` → `CreateMenuModel` → `ModelPlacerManager.CreateModel` → `SelfModelPlacer.CreateModel` の順に進む。`SelfModelPlacer` は `RegisterCreatedModel` でラッパーを作ってギズモを付け、選んで履歴に積む。
+2. 続けて `CheckItemDoubleClick` がモデルのモードのダブルクリックを見て、`CreateSelectedModel` を呼ぶ。1 回目のクリックなら `ModItemManager.PreviewModel` で仮配置にする (移植元に無い動き。2026-12-11)。[配置] ボタンも `CreateSelectedModel` を呼ぶ。バリエーションは 1 回目で仮配置、ダブルクリックで `CheckVariationDoubleClick` から置く。
+3. `ModItemManager.CreateModel` は `PreviewModel` で仮配置を出し (同じモデルを仮配置中なら読み直さない)、`SelfModelPlacer.CommitPreview` で仮配置の位置のまま `RegisterCreatedModel` に渡す。`RegisterCreatedModel` はラッパーを作ってギズモを付け、選ぶ。仮配置は `SelfModelPlacer.Update` で毎フレーム `SpawnPoint.Default()` (画面中心のレイが BackGround 層に当たった点) へ動かし、選択のハイライトの明滅で見せる。
 4. 戻ると `UpdateModelItems` が配置中の一覧を作り直し、`AddItemHistory` が履歴に積み、`ModelOperationWindow.Activate` がウィンドウを前に出す。
 
 メイドの機能を外しても、モデルの道で要るものは次の 5 つだけ。

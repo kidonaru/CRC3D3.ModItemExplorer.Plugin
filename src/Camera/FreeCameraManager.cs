@@ -21,9 +21,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public bool isActive => _session != null;
 
-        /// <summary>フリーカメラが回っている注視点。フリーカメラでなければ null</summary>
-        public Vector3? pivot => _session?.orbit.target;
-
         private static Config config => ConfigManager.instance.config;
         private static WindowManager windowManager => WindowManager.instance;
 

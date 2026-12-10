@@ -312,15 +312,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
 
                 _isModelEditMode = value;
+                if (!value)
+                {
+                    ClearPreview();
+                }
                 ApplyDragType();
                 RefreshHighlight();
             }
         }
 
-        private void BeginHighlight(StudioModelStatWrapper model)
+        private void BeginHighlight(GameObject content)
         {
-            GameObject content;
-            if (model == null || !_modelContents.TryGetValue(model, out content) || content == null)
+            if (content == null)
             {
                 return;
             }
@@ -384,9 +387,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             EndHighlight();
 
-            if (_isModelEditMode && config.modelSelectHighlight)
+            if (_preview != null)
             {
-                BeginHighlight(selectedModel);
+                BeginHighlight(_preview.content);
+                return;
+            }
+
+            GameObject content;
+            if (_isModelEditMode && config.modelSelectHighlight
+                && selectedModel != null && _modelContents.TryGetValue(selectedModel, out content))
+            {
+                BeginHighlight(content);
             }
         }
 
@@ -436,37 +447,69 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public int modelCount => _models.Count;
 
+        private class LoadedModel
+        {
+            public GameObject content;
+            /// <summary>公式の小道具は null</summary>
+            public ModelInstance instance;
+            public string fileName;
+            public string filePath;
+            public string placementType;
+
+            public void Discard()
+            {
+                instance?.Dispose();
+                if (content != null)
+                {
+                    UnityEngine.Object.Destroy(content);
+                }
+            }
+        }
+
         /// <summary>失敗したら null。group は希望の番号で、使用中なら空いている番号に変える</summary>
         public StudioModelStatWrapper CreateModel(string fileName, string filePath, int group, bool visible)
         {
-            ModelInstance instance = null;
+            return Register(LoadModModel(fileName, filePath), group, visible, SpawnPoint.Default());
+        }
 
+        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
+        {
+            return Register(LoadGameModel(assetName), group, visible, SpawnPoint.Default());
+        }
+
+        private LoadedModel LoadModModel(string fileName, string filePath)
+        {
+            ModelInstance instance = null;
             try
             {
                 var result = ModelLoader.LoadFromMenu(filePath, modItemManager.modFileIndex, textureStore);
                 if (!result.Ok)
                 {
-                    MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", result.Error);
+                    MTEUtils.LogWarning("モデルの読み込みに失敗しました。{0}", result.Error);
                     return null;
                 }
 
                 instance = result.Instance;
                 SetLayerRecursively(instance.Root, GetModelLayer());
-
-                return RegisterCreatedModel(instance.Root, instance, fileName, filePath, ModelPlacementType.Mod, group, visible);
+                return new LoadedModel
+                {
+                    content = instance.Root,
+                    instance = instance,
+                    fileName = fileName,
+                    filePath = filePath,
+                    placementType = ModelPlacementType.Mod,
+                };
             }
             catch (Exception e)
             {
-                MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", fileName);
+                MTEUtils.LogWarning("モデルの読み込みに失敗しました。{0}", fileName);
                 MTEUtils.LogException(e);
-
                 instance?.Dispose();
-
                 return null;
             }
         }
 
-        public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
+        private LoadedModel LoadGameModel(string assetName)
         {
             GameObject modelGo = null;
             try
@@ -481,18 +524,155 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 modelGo.name = assetName;
                 SetLayerRecursively(modelGo, GetModelLayer());
                 PrepareGamePrefabInstance(modelGo);
-
-                return RegisterCreatedModel(modelGo, null, assetName, null, ModelPlacementType.Prefab, group, visible, keepPrefabTransform: true);
+                return new LoadedModel
+                {
+                    content = modelGo,
+                    fileName = assetName,
+                    placementType = ModelPlacementType.Prefab,
+                };
             }
             catch (Exception e)
             {
-                MTEUtils.LogWarning("公式の小道具の配置に失敗しました。{0}", assetName);
+                MTEUtils.LogWarning("公式の小道具の読み込みに失敗しました。{0}", assetName);
                 MTEUtils.LogException(e);
                 if (modelGo != null)
                 {
                     UnityEngine.Object.Destroy(modelGo);
                 }
                 return null;
+            }
+        }
+
+        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position)
+        {
+            if (loaded == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return RegisterCreatedModel(loaded, group, visible, position);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogWarning("モデルの配置に失敗しました。{0}", loaded.fileName);
+                MTEUtils.LogException(e);
+                loaded.Discard();
+                return null;
+            }
+        }
+
+        private LoadedModel _preview = null;
+
+        /// <summary>仮配置の中身の親。本配置での外側の配置オブジェクトと同じ置き方をする</summary>
+        private GameObject _previewRoot = null;
+
+        public bool hasPreview => _preview != null;
+
+        /// <summary>仮配置を出す。同じモデルを仮配置中なら何もしない</summary>
+        public void ShowModPreview(string fileName, string filePath)
+        {
+            if (IsPreviewing(fileName, filePath))
+            {
+                return;
+            }
+            SetPreview(LoadModModel(fileName, filePath));
+        }
+
+        public void ShowGamePreview(string assetName)
+        {
+            if (IsPreviewing(assetName, null))
+            {
+                return;
+            }
+            SetPreview(LoadGameModel(assetName));
+        }
+
+        private bool IsPreviewing(string fileName, string filePath)
+        {
+            return _preview != null && _previewRoot != null
+                && _preview.fileName == fileName && _preview.filePath == filePath;
+        }
+
+        private void SetPreview(LoadedModel loaded)
+        {
+            ClearPreview();
+            if (loaded == null)
+            {
+                return;
+            }
+
+            _preview = loaded;
+            _previewRoot = new GameObject(ParentObjectName + " Preview");
+            _previewRoot.transform.position = SpawnPoint.Default();
+            PlaceContent(loaded, _previewRoot);
+            RefreshHighlight();
+        }
+
+        /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
+        public StudioModelStatWrapper CommitPreview(int group, bool visible)
+        {
+            if (_preview == null || _previewRoot == null)
+            {
+                ClearPreview();
+                return null;
+            }
+
+            var loaded = _preview;
+            var position = _previewRoot.transform.position;
+            _preview = null;
+            EndHighlight();
+            var model = Register(loaded, group, visible, position);
+            UnityEngine.Object.Destroy(_previewRoot);
+            _previewRoot = null;
+            return model;
+        }
+
+        public void ClearPreview()
+        {
+            if (_preview == null && _previewRoot == null)
+            {
+                return;
+            }
+
+            EndHighlight();
+            _preview?.Discard();
+            _preview = null;
+            if (_previewRoot != null)
+            {
+                UnityEngine.Object.Destroy(_previewRoot);
+            }
+            _previewRoot = null;
+            RefreshHighlight();
+        }
+
+        private void UpdatePreview()
+        {
+            if (_preview == null)
+            {
+                return;
+            }
+
+            // シーンの切り替えで外から破棄される
+            if (_previewRoot == null || _preview.content == null)
+            {
+                ClearPreview();
+                return;
+            }
+
+            _previewRoot.transform.position = SpawnPoint.Default();
+        }
+
+        private static void PlaceContent(LoadedModel loaded, GameObject parent)
+        {
+            var t = loaded.content.transform;
+            t.SetParent(parent.transform, false);
+            if (loaded.placementType != ModelPlacementType.Prefab)
+            {
+                t.localPosition = Vector3.zero;
+                t.localRotation = Quaternion.identity;
+                t.localScale = Vector3.one;
             }
         }
 
@@ -522,31 +702,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private StudioModelStatWrapper RegisterCreatedModel(
-            GameObject modelGo,
-            ModelInstance instance,
-            string fileName,
-            string filePath,
-            string placementType,
-            int group,
-            bool visible,
-            bool keepPrefabTransform = false)
+        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position)
         {
+            var fileName = loaded.fileName;
             var resolvedGroup = ResolveGroup(fileName, group);
             var modelName = GetModelName(fileName, resolvedGroup);
             var wrapperGo = new GameObject(modelName);
+            var modelGo = loaded.content;
+            var instance = loaded.instance;
 
             try
             {
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
-                wrapperGo.transform.position = GetDefaultPosition();
-                modelGo.transform.SetParent(wrapperGo.transform, false);
-                if (!keepPrefabTransform)
-                {
-                    modelGo.transform.localPosition = Vector3.zero;
-                    modelGo.transform.localRotation = Quaternion.identity;
-                    modelGo.transform.localScale = Vector3.one;
-                }
+                wrapperGo.transform.position = position;
+                PlaceContent(loaded, wrapperGo);
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -562,8 +731,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     infoWrapper = new OfficialObjectInfoWrapper
                     {
                         fileName = fileName,
-                        filePath = filePath,
-                        placementType = placementType,
+                        filePath = loaded.filePath,
+                        placementType = loaded.placementType,
                     },
                 };
 
@@ -621,6 +790,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 cache.rotation = t.localRotation;
             }
 
+            UpdatePreview();
             UpdateHighlight();
         }
 
@@ -1457,11 +1627,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             SetModelLayer(model, go, ToLayer(layerType));
-        }
-
-        private static Vector3 GetDefaultPosition()
-        {
-            return SpawnPoint.Default();
         }
 
         private GameObject GetOrCreateParent()

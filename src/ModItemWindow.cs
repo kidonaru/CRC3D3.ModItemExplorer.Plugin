@@ -1536,6 +1536,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (item == null || item.isDir || !isModelMode || !canCreateSelectedModel)
             {
+                SelfModelPlacer.instance.ClearPreview();
                 return;
             }
 
@@ -1543,6 +1544,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 CreateSelectedModel();
             }
+            else
+            {
+                PreviewSelectedModel();
+            }
+        }
+
+        /// <summary>配置済みモデルの項目は選ぶだけにする</summary>
+        private void PreviewSelectedModel()
+        {
+            if (!isModelMode || selectedItem is IModelItem)
+            {
+                SelfModelPlacer.instance.ClearPreview();
+                return;
+            }
+            modItemManager.PreviewModel(selectedItem);
         }
 
         private void CreateSelectedModel()
@@ -1581,6 +1597,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 selectedMenuItem.variationMenu = menu;
                 OnItemSelected(selectedItem);
+                PreviewSelectedModel();
             }
 
             if (selectedMenu == menu)
