@@ -186,6 +186,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var rng = new System.Random(run.round);
 
+            run.phase = "collision";
+            placer.ShowGamePreview("crc_odogu_salonscreen");
+            var screen = placer.CommitPreview(0, true);
+            run.Expect(screen != null, "スクリーンを配置できない");
+            if (screen == null)
+                yield break;
+
+            var root = ((GameObject)screen.obj).transform;
+            root.position = Vector3.up * 600f;
+            placer.SetLayerType(screen, ModelLayerType.Charactor);
+            Physics.SyncTransforms();
+            var ray = new Ray(root.position + Vector3.up * 2f, Vector3.back);
+            var mask = LayerMask.GetMask("BackGround");
+            run.Expect(Physics.Raycast(ray, out var hit, 6f, mask, QueryTriggerInteraction.Ignore)
+                && hit.transform.IsChildOf(root), "配置したスクリーンをレイが通り抜ける");
+            placer.SetVisible(screen, false);
+            run.Expect(!Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "非表示のスクリーンに当たる");
+            placer.DeleteModel(screen);
+
             run.phase = "add";
             var models = new List<StudioModelStatWrapper>();
             foreach (var path in paths)

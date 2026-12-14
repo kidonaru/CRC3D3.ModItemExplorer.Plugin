@@ -14,6 +14,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private const string ParentObjectName = "ModItemExplorer Model Parent";
 
+        private const string CollisionObjectName = ObjectNames.Model + "Collision";
+
         private const int DefaultLayer = 0;
 
         private const int MaxLayer = 31;
@@ -95,6 +97,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 replacementGo.transform.localPosition = oldContent.transform.localPosition;
                 replacementGo.transform.localRotation = oldContent.transform.localRotation;
                 replacementGo.transform.localScale = oldContent.transform.localScale;
+                AddColliders(replacementGo);
             }
             catch (Exception e)
             {
@@ -738,6 +741,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
                 wrapperGo.transform.position = position;
                 PlaceContent(loaded, wrapperGo);
+                AddColliders(modelGo);
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -776,11 +780,34 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
+        private static void AddColliders(GameObject content)
+        {
+            var layer = LayerMask.NameToLayer("BackGround");
+            foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
+                    continue;
+
+                var mesh = renderer is SkinnedMeshRenderer skinned
+                    ? skinned.sharedMesh
+                    : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                if (mesh == null || mesh.vertexCount == 0)
+                    continue;
+
+                // 床判定用のレイヤーを描画レイヤーから独立させる。
+                var collision = new GameObject(CollisionObjectName) { layer = layer };
+                collision.transform.SetParent(renderer.transform, false);
+                collision.AddComponent<MeshCollider>().sharedMesh = mesh;
+            }
+        }
+
         private static void SetLayerRecursively(GameObject go, int layer)
         {
             go.layer = layer;
             foreach (Transform child in go.transform)
             {
+                if (child.name == CollisionObjectName)
+                    continue;
                 SetLayerRecursively(child.gameObject, layer);
             }
         }
