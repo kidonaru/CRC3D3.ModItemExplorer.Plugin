@@ -8,6 +8,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         private readonly TextureStore _textures;
         private readonly List<Material> _materials = new List<Material>();
+        private readonly Dictionary<Texture2D, Cubemap> _cubemaps = new Dictionary<Texture2D, Cubemap>();
         private readonly List<TextureLease> _leases = new List<TextureLease>();
 
         /// <summary>名前は "MIE:モデル名"。ボーンと SkinnedMeshRenderer はこの子孫にある</summary>
@@ -32,6 +33,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             _leases.Add(lease);
             return lease.Texture;
+        }
+
+        internal Cubemap GetCubemap(Texture2D source, IMaterialProvider provider)
+        {
+            if (!_cubemaps.TryGetValue(source, out var cube))
+            {
+                cube = provider.CreateCubemap(source);
+                _cubemaps.Add(source, cube);
+            }
+            return cube;
         }
 
         internal void AddMaterial(Material material) => _materials.Add(material);
@@ -59,6 +70,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     UnityEngine.Object.Destroy(material);
             }
             _materials.Clear();
+            foreach (var cube in _cubemaps.Values)
+                UnityEngine.Object.Destroy(cube);
+            _cubemaps.Clear();
             foreach (var lease in _leases)
                 _textures.Release(lease);
             _leases.Clear();

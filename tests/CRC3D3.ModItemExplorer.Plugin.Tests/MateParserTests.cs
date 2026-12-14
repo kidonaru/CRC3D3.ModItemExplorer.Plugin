@@ -30,6 +30,22 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void CubeKeepsFollowingPropertiesAligned()
+        {
+            var result = MateParser.Parse(Mate("mat", w =>
+            {
+                w.Write("tex"); w.Write("_Cube"); w.Write("cube"); w.Write("sky"); w.Write("sky.png");
+                w.WriteFloats(0, 0, 1, 1);
+                w.Write("f"); w.Write("_Gloss"); w.Write(0.7f);
+            }));
+
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal(MatePropertyKind.Cube, result.Value.Properties[0].Kind);
+            Assert.Equal("sky", result.Value.Properties[0].TextureName);
+            Assert.Equal(0.7f, result.Value.Properties[1].Float);
+        }
+
+        [Fact]
         public void ReadsEveryPropertyKind()
         {
             var data = Mate("mat1", w =>
@@ -147,7 +163,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         {
             var data = Mate("mat1", w =>
             {
-                w.Write("tex"); w.Write("_MainTex"); w.Write("cube");
+                w.Write("tex"); w.Write("_MainTex"); w.Write("unknown");
                 w.Write("f"); w.Write("_X"); w.Write(2f);
             });
 
