@@ -54,8 +54,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public GizmoTargetType gizmoTargetType = GizmoTargetType.All;
         public ModelLayerType defaultModelLayerType = ModelLayerType.Default;
         public bool modelSelectHighlight = true;
-        /// <summary>仮配置を置く点までの最長距離 (m)</summary>
-        public float previewMaxDistance = 10f;
         public bool freeCameraEnabled = true;
         /// <summary>ワールドのシーンを読み込むたびに適用する配置プリセット。空なら適用しない</summary>
         public string startupPresetName = "";

@@ -6,6 +6,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// <summary>yaw と pitch は Unity の eulerAngles と同じ度数。pitch は正で下を向く</summary>
     public struct FreeCameraOrbit
     {
+        public FreeCameraOrbit(Vector3 target, float distance, float yaw, float pitch) : this()
+        {
+            this.target = targetGoal = target;
+            this.distance = targetDistance = distance;
+            this.yaw = yaw;
+            this.pitch = pitch;
+        }
+
         public Vector3 target;
         /// <summary>入力で動く注視点。target はここへ毎フレーム寄っていく</summary>
         public Vector3 targetGoal;
@@ -50,47 +58,92 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public const float SmoothingMove = 0.3f;
         public const float MinDistance = 0.1f;
 
-        public const float MaxDistance = 100f;
+        private const float NormalZoomScaleDistance = 10f;
         public const float FastMultiplier = 4f;
         public const float MaxPitch = 89f;
+        private const float OverheadDistance = 30f;
+        private const float MinOverheadDistance = 1f;
+        private const float BaseMoveHeight = 3f;
+        private const float MinOverheadPitch = 45f;
+        // 注視点より奥の地形も描画できるように余白を残す。
+        private const float FarClipFraction = 0.95f;
 
         private const double Deg2Rad = Math.PI / 180.0;
         private const double Rad2Deg = 180.0 / Math.PI;
 
-        /// <summary>position から forward を向くカメラの distance 先を注視点にする。distance は MinDistance〜MaxDistance、pitch は ±MaxPitch に収める</summary>
+        /// <summary>position から forward を向くカメラの distance 先を注視点にする</summary>
         public static FreeCameraOrbit Enter(Vector3 position, Vector3 forward, float distance)
         {
             var horizontal = Math.Sqrt((double)forward.x * forward.x + (double)forward.z * forward.z);
             var yaw = (float)(Math.Atan2(forward.x, forward.z) * Rad2Deg);
             var pitch = Clamp((float)(Math.Atan2(-forward.y, horizontal) * Rad2Deg), -MaxPitch, MaxPitch);
-            distance = Clamp(distance, MinDistance, MaxDistance);
+            distance = Math.Max(distance, MinDistance);
             var target = position + Forward(yaw, pitch) * distance;
-            return new FreeCameraOrbit
-            {
-                target = target,
-                targetGoal = target,
-                distance = distance,
-                targetDistance = distance,
-                yaw = yaw,
-                pitch = pitch,
-            };
+            return new FreeCameraOrbit(target, distance, yaw, pitch);
         }
 
-        public static FreeCameraOrbit Step(FreeCameraOrbit orbit, FreeCameraInput input)
+        public static FreeCameraOrbit EnterOverhead(FreeCameraOrbit orbit, float groundY)
         {
+            var center = orbit.target;
+            center.y = groundY;
+            var distance = Math.Max(Position(orbit).y - groundY, OverheadDistance);
+            return new FreeCameraOrbit(center, distance, orbit.yaw, 90f);
+        }
+
+        public static FreeCameraOrbit Focus(FreeCameraOrbit orbit, Bounds bounds, float fieldOfView, float aspect,
+            float farClipPlane, bool overhead)
+        {
+            // 縦横の狭い方の画角に、モデル全体を包む球を余白付きで収める。
+            var halfAngle = Math.Atan(Math.Tan(fieldOfView * Deg2Rad / 2) * Math.Min(1f, aspect));
+            var distance = (float)(bounds.extents.magnitude * 1.1 / Math.Sin(halfAngle));
+            var target = bounds.center;
+            if (overhead)
+            {
+                // 視線を地面まで延ばし、中ドラッグの基準面を保つ。
+                var forward = Forward(orbit.yaw, orbit.pitch);
+                var offset = (orbit.target.y - target.y) / forward.y;
+                target += forward * offset;
+                distance += offset;
+            }
+            distance = Clamp(distance, overhead ? MinOverheadDistance : MinDistance, farClipPlane * FarClipFraction);
+            return new FreeCameraOrbit(target, distance, orbit.yaw, orbit.pitch);
+        }
+
+        public static FreeCameraOrbit Step(FreeCameraOrbit orbit, FreeCameraInput input, float farClipPlane, bool overhead = false)
+        {
+            var maxDistance = farClipPlane * FarClipFraction;
             var forward = Forward(orbit.yaw, orbit.pitch);
             var right = Right(orbit.yaw);
-            var up = Up(orbit.yaw, orbit.pitch);
-
             orbit.xVelocity += input.rotate.x * RotateSpeedX;
             orbit.yVelocity -= input.rotate.y * RotateSpeedY;
-            orbit.targetDistance = Clamp(orbit.targetDistance - input.zoom * ZoomSpeed, MinDistance, MaxDistance);
-            orbit.targetGoal += (right * -input.pan.x + up * -input.pan.y) * MoveSpeed;
             var moveSpeed = input.fast ? MoveSpeed * FastMultiplier : MoveSpeed;
-            orbit.targetGoal += (right * input.move.x + Vector3.up * input.move.y + forward * input.move.z) * moveSpeed;
+            if (overhead)
+            {
+                var height = -forward.y * orbit.distance;
+                moveSpeed *= Math.Max(1f, height / BaseMoveHeight);
+                var groundForward = Forward(orbit.yaw, 0f);
+                orbit.targetGoal += (right * input.move.x + groundForward * input.move.z) * moveSpeed;
+
+                // 昇降ではカメラの水平位置を、ズームでは地上の注視点を保つ。
+                var distance = Clamp(orbit.targetDistance + input.move.y * moveSpeed / -forward.y, MinOverheadDistance, maxDistance);
+                orbit.targetGoal += new Vector3(forward.x, 0f, forward.z) * (distance - orbit.targetDistance);
+                orbit.targetDistance = Clamp(distance * (float)Math.Exp(-input.zoom), MinOverheadDistance, maxDistance);
+            }
+            else
+            {
+                var zoomSpeed = ZoomSpeed * Math.Max(1f, orbit.targetDistance / NormalZoomScaleDistance);
+                orbit.targetDistance = Clamp(orbit.targetDistance - input.zoom * zoomSpeed, MinDistance, maxDistance);
+                orbit.targetGoal += (right * -input.pan.x + Up(orbit.yaw, orbit.pitch) * -input.pan.y) * MoveSpeed;
+                orbit.targetGoal += (right * input.move.x + Vector3.up * input.move.y + forward * input.move.z) * moveSpeed;
+            }
 
             orbit.yaw += orbit.xVelocity;
-            orbit.pitch = Clamp(orbit.pitch + orbit.yVelocity, -MaxPitch, MaxPitch);
+            var pitch = orbit.pitch + orbit.yVelocity;
+            orbit.pitch = overhead ? Clamp(pitch, MinOverheadPitch, 90f) : Clamp(pitch, -MaxPitch, MaxPitch);
+            if (overhead && orbit.pitch != pitch)
+            {
+                orbit.yVelocity = 0f;
+            }
             orbit.xVelocity *= DampeningX;
             orbit.yVelocity *= DampeningY;
 

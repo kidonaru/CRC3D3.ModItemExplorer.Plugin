@@ -20,6 +20,12 @@ CRC3D3.ModItemExplorer.Plugin は、以下の第三者のソフトウェアを�
 - ライセンス: MIT License（許諾文は末尾の COM3D2.MTEUtils のものと同じ）
 - Copyright (c) 2024 kidonaru
 
+### COM3D2.SceneEditor.Plugin
+
+- `assets/icons/Focus.png` を `src/PluginInfo.cs` に埋め込んで使用
+- MIT License（許諾文は末尾の COM3D2.MTEUtils と共通）
+- Copyright (c) 2026 kidonaru
+
 ### CRC3D3.FieldTweaks
 
 - 出典: https://github.com/kidonaru/CRC3D3.FieldTweaks

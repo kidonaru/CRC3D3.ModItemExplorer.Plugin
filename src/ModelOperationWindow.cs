@@ -372,7 +372,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var rowWidth = view.viewRect.width - view.padding.x * 2;
             var nameWidth = rowWidth
-                - (BUTTON_WIDTH + view.margin) * 2
+                - (BUTTON_WIDTH + view.margin) * 3
                 - (MODEL_ROW_HEIGHT + view.margin);
 
             foreach (var model in models)
@@ -384,6 +384,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     view.currentPos.y += buttonOffsetY;
                     view.DrawToggle(model.visible, BUTTON_WIDTH, ROW_HEIGHT,
                         value => placer.SetVisible(model, value));
+                    if (view.DrawTextureButton(PluginInfo.FocusIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 4f,
+                        enabled: FreeCameraManager.instance.isActive, tooltip: "フォーカス"))
+                    {
+                        placer.FocusModel(model);
+                    }
                     view.currentPos.y -= buttonOffsetY;
 
                     DrawModelThumb(view, model);

@@ -63,6 +63,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private readonly Dictionary<StudioModelStatWrapper, GameObject> _modelContents
             = new Dictionary<StudioModelStatWrapper, GameObject>();
 
+        public void FocusModel(StudioModelStatWrapper model)
+        {
+            var camera = FreeCameraManager.instance;
+            if (!camera.isActive || model == null || !_modelContents.TryGetValue(model, out var content) || content == null)
+            {
+                return;
+            }
+
+            Bounds? bounds = null;
+            foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.enabled || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
+                {
+                    continue;
+                }
+                var combined = bounds ?? renderer.bounds;
+                combined.Encapsulate(renderer.bounds);
+                bounds = combined;
+            }
+
+            ClearPreview();
+            SetSelectedModel(model);
+            camera.Focus(bounds ?? new Bounds(content.transform.position, Vector3.one));
+        }
+
         public bool CanReloadModel(StudioModelStatWrapper model)
         {
             GameObject content;

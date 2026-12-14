@@ -662,6 +662,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     config.freeCameraEnabled = newValue;
                     config.dirty = true;
                 });
+                var camera = FreeCameraManager.instance;
+                if (camera.isActive)
+                {
+                    view.DrawToggle("俯瞰 (F)", camera.isOverhead, 80, 20, _ => camera.ToggleOverhead());
+                }
             }
             catch (Exception e)
             {
@@ -1303,27 +1308,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
-
-                view.BeginHorizontal();
-                {
-                    view.DrawLabel("仮配置の最長距離 (m)", 200, 20);
-
-                    view.DrawSliderValue(new GUIView.SliderOption
-                    {
-                        fieldType = FloatFieldType.Float,
-                        min = 0.5f,
-                        max = 50f,
-                        step = 0.5f,
-                        defaultValue = 10f,
-                        value = config.previewMaxDistance,
-                        onChanged = newValue =>
-                        {
-                            config.previewMaxDistance = newValue;
-                            config.dirty = true;
-                        },
-                    });
-                }
-                view.EndLayout();
 
                 view.DrawLabel("追加の Mod フォルダー", 200, 20);
 
