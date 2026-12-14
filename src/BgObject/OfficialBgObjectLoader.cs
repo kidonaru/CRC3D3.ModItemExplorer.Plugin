@@ -53,7 +53,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static List<OfficialPrize> LoadPrizes()
         {
-            return GachaponPrizesData.Deserialize().prizess.AllDataMap.Values
+            return MinigamePrizesData.Deserialize().prizess.AllDataMap.Values
                 .Select(prize => new OfficialPrize
                 {
                     id = prize.id,
