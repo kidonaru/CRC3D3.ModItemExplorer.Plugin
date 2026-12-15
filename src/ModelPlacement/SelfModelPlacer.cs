@@ -594,7 +594,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion? rotation = null)
+        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion? rotation = null, float scale = 1f)
         {
             if (loaded == null)
             {
@@ -603,7 +603,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                return RegisterCreatedModel(loaded, group, visible, position, rotation ?? Quaternion.identity);
+                return RegisterCreatedModel(loaded, group, visible, position, rotation ?? Quaternion.identity, scale);
             }
             catch (Exception e)
             {
@@ -621,6 +621,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private readonly PreviewView _previewView = new PreviewView();
 
         public bool hasPreview => _preview != null;
+        internal float initialScale { get; set; } = 1f;
 
         /// <summary>仮配置を出す。同じモデルを仮配置中なら何もしない</summary>
         public void ShowModPreview(string fileName, string filePath)
@@ -669,6 +670,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var pose = SpawnPoint.Preview(_previewView.distance);
             _previewRoot.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            _previewRoot.transform.localScale = Vector3.one * initialScale;
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
@@ -686,7 +688,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _previewView.End();
             EndHighlight();
             SetLayerRecursively(loaded.content, GetModelLayer());
-            var model = Register(loaded, group, visible, preview.position, preview.rotation);
+            var model = Register(loaded, group, visible, preview.position, preview.rotation, initialScale);
             UnityEngine.Object.Destroy(_previewRoot);
             _previewRoot = null;
             return model;
@@ -785,7 +787,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return skyParts;
         }
 
-        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion rotation)
+        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion rotation, float scale)
         {
             var fileName = loaded.fileName;
             var resolvedGroup = ResolveGroup(fileName, group);
@@ -799,6 +801,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
                 PlaceContent(loaded, wrapperGo, visible);
                 wrapperGo.transform.SetPositionAndRotation(position, rotation);
+                wrapperGo.transform.localScale = Vector3.one * scale;
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);

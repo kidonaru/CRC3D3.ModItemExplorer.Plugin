@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using COM3D2.MotionTimelineEditor;
@@ -18,7 +19,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582870;
         public readonly static int VARIATION_WINDOW_ID = 4474065;
-        public readonly static int MIN_WINDOW_WIDTH = 480;
+        public readonly static int MIN_WINDOW_WIDTH = 580;
         public readonly static int DRAG_EDGE_WIDTH = 5;
         public readonly static int MIN_WINDOW_HEIGHT = 320;
         public readonly static int INFO_HEIGHT = (20 + 5) * 3 + 10;
@@ -45,6 +46,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Rect _variationWindowRect;
 
         private readonly UIScaleSliderRow _uiScaleRow = new UIScaleSliderRow();
+        private string _initialScaleText = "1";
+        private bool _initialScaleValid = true;
 
         private int _windowWidth = 960;
         private int _windowHeight = 480;
@@ -641,6 +644,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     camera.ToggleDestination();
                 }
+                if (view.DrawButton("脱出", 50, 20, PlayerEscape.CanEscape, tooltip: "近くの空いた地面にプレイヤーを移動")
+                    && !PlayerEscape.TryEscape())
+                {
+                    MTEUtils.ShowDialog("近くに移動できる地面が見つかりませんでした。");
+                }
             }
 
             view.EndLayout();
@@ -659,7 +667,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                if (view.DrawButton("配置", 50, 20, canCreateSelectedModel))
+                if (view.DrawButton("配置", 50, 20, canCreateSelectedModel && _initialScaleValid))
                 {
                     CreateSelectedModel();
                 }
@@ -681,11 +689,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     view.DrawToggle("俯瞰 (F)", camera.isOverhead, 80, 20, _ => camera.ToggleOverhead());
                 }
-                if (view.DrawButton("脱出", 50, 20, PlayerEscape.CanEscape, tooltip: "近くの空いた地面にプレイヤーを移動")
-                    && !PlayerEscape.TryEscape())
-                {
-                    MTEUtils.ShowDialog("近くに移動できる地面が見つかりませんでした。");
-                }
+                DrawInitialScale(view);
             }
             catch (Exception e)
             {
@@ -693,6 +697,40 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             view.EndLayout();
+        }
+
+        private void DrawInitialScale(GUIView view)
+        {
+            const string control = "ModItemExplorer.InitialScale";
+            const float sensitivity = ModelTransformRowDrawer.ScaleSensitivity;
+            view.DrawDragLabel("初期スケール", 85, 20, sensitivity, DragInitialScale);
+
+            var e = Event.current;
+            if (e.type == EventType.MouseDrag && e.button == 0 && GUIUtility.hotControl != 0
+                && GUIUtility.hotControl == GUIUtility.keyboardControl && GUI.GetNameOfFocusedControl() == control)
+            {
+                DragInitialScale(e.delta.x * sensitivity * (e.shift ? 0.1f : 1f));
+                e.Use();
+            }
+
+            view.DrawTextField(null, 0, _initialScaleText, 55, 20, text =>
+            {
+                _initialScaleText = text;
+                _initialScaleValid = float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture,
+                    out var scale) && scale > 0 && !float.IsInfinity(scale);
+                if (_initialScaleValid)
+                {
+                    SelfModelPlacer.instance.initialScale = scale;
+                }
+            }, controlName: control);
+        }
+
+        private void DragInitialScale(float delta)
+        {
+            var placer = SelfModelPlacer.instance;
+            placer.initialScale = Mathf.Max(0.001f, placer.initialScale + delta);
+            _initialScaleText = placer.initialScale.ToString("0.###", CultureInfo.InvariantCulture);
+            _initialScaleValid = true;
         }
 
         private void DrawSettingInfo()
@@ -1584,6 +1622,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void CreateSelectedModel()
         {
+            if (!_initialScaleValid)
+            {
+                return;
+            }
             modItemManager.CreateModel(selectedItem);
 
             windowManager.modelOperationWindow.Activate();
