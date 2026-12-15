@@ -107,7 +107,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var isGizmoDragging = ModelGizmoManager.instance.isDragging;
             UpdateCameraControl((isMouseOverWindow && !_isCameraDragFromOutside) || isGizmoDragging);
-            UpdateUIInput(isMouseOverWindow || isExternalUIInputBlocked || isGizmoDragging);
+            UpdateUIInput(isMouseOverWindow || isExternalUIInputBlocked || isGizmoDragging || FreeCameraManager.instance.pickingDestination);
         }
 
         private void UpdateCameraDragFromOutside(bool isMouseOverWindow)

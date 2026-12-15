@@ -202,7 +202,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 try
                 {
-                    modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
+                    BuildIndexes();
 
                     if (reset)
                     {
@@ -268,13 +268,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 try
                 {
-                    modFileIndex = ModFileIndexBuilder.Build(GetModRoots(), message => MTEUtils.LogWarning("{0}", message));
+                    BuildIndexes();
                 }
                 catch (Exception e)
                 {
                     MTEUtils.LogException(e);
                 }
             });
+        }
+
+        private void BuildIndexes()
+        {
+            var roots = GetModRoots();
+            void Warn(string message) => MTEUtils.LogWarning("{0}", message);
+            var items = new Dictionary<string, BgObjectInfo>(StringComparer.OrdinalIgnoreCase);
+            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(ComPrefabCatalog.Load(roots, Warn)))
+                items[info.officialAssetName] = info;
+            _officialBgObjectInfoMap = items;
+            modFileIndex = ModFileIndexBuilder.Build(roots, Warn);
         }
 
         private List<string> GetModRoots()
@@ -526,21 +537,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialBgObjectItems");
             loadState = LoadState.LoadOfficialBgObjectItems;
 
-            _officialBgObjectInfoMap = RegisterOfficialBgObjectItems(
-                OfficialBgObjectDirName, OfficialBgObjectLoader.LoadAll());
-        }
-
-        private Dictionary<string, BgObjectInfo> RegisterOfficialBgObjectItems(
-            string dirName, List<BgObjectInfo> infoList)
-        {
-            var infoMap = new Dictionary<string, BgObjectInfo>(infoList.Count, StringComparer.OrdinalIgnoreCase);
             var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var info in infoList)
+            foreach (var info in _officialBgObjectInfoMap.Values)
             {
                 try
                 {
-                    infoMap[info.officialAssetName] = info;
+                    var dirName = info.cachePath == null ? OfficialBgObjectDirName : "COM3D2";
 
                     var itemPath = MTEUtils.CombinePaths(OfficialDirName, dirName, info.category, info.name);
                     if (!usedPaths.Add(itemPath))
@@ -558,8 +561,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     MTEUtils.LogException(e);
                 }
             }
-
-            return infoMap;
         }
 
         private bool IsVisibleMenu(MenuInfo menu)

@@ -5,5 +5,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public string category;
         public string name;
         public string officialAssetName;
+        public string cachePath;
     }
 }

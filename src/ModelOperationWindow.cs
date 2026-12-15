@@ -22,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public readonly static int MIN_MODEL_LIST_HEIGHT = MODEL_ROW_HEIGHT * 2;
 
-        private readonly static int BOTTOM_ROW_COUNT = 8;
+        private readonly static int BOTTOM_ROW_COUNT = 9;
 
         /// <summary>GUIView.DrawHorizontalLine が描く区切り線の高さ</summary>
         private readonly static int HORIZONTAL_LINE_HEIGHT = 1;
@@ -221,7 +221,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly static int RESET_BUTTON_WIDTH = 60;
 
-        public readonly static int RELOAD_BUTTON_WIDTH = 100;
+        internal static void DrawModelAction(GUIView view)
+        {
+            var model = placer.selectedModel;
+            if (view.DrawButton("モデル再読込", 100, ROW_HEIGHT, placer.CanReloadModel(model)))
+            {
+                placer.ReloadModel(model);
+            }
+        }
 
         private void DrawTabRow(GUIView view)
         {
@@ -229,10 +236,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 _tabType = view.DrawTabs(_tabType, TAB_WIDTH, ROW_HEIGHT);
 
-                if (_tabType == TabType.操作
-                    && view.DrawButton("モデル再読込", RELOAD_BUTTON_WIDTH, ROW_HEIGHT, placer.CanReloadModel(selectedModel)))
+                if (_tabType == TabType.操作)
                 {
-                    placer.ReloadModel(selectedModel);
+                    DrawModelAction(view);
                 }
 
                 view.currentPos.x = view.viewRect.width - view.padding.x * 2 - RESET_BUTTON_WIDTH;
@@ -473,6 +479,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _maidAttachRowDrawer.Draw(view, model, "親メイド", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
             _parentRowDrawer.Draw(view, model, "親モデル", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
             DrawLayerRow(view, model);
+
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("設定", LABEL_WIDTH, ROW_HEIGHT, style: GUIView.gsLabelRight);
+                view.DrawToggle("コリジョン", model.collisionEnabled, 100, ROW_HEIGHT,
+                    value => model.collisionEnabled = value, "このモデルの当たり判定を有効にする");
+                if (model.hasSky)
+                {
+                    view.DrawToggle("スカイドーム", model.skyVisible, 110, ROW_HEIGHT,
+                        value => model.skyVisible = value, "背景の空・雲・太陽・月を表示");
+                }
+            }
+            view.EndLayout();
         }
 
         private void DrawLayerRow(GUIView view, StudioModelStatWrapper model)

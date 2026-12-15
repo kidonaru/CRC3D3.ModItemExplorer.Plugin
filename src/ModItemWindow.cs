@@ -294,6 +294,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
+            if (FreeCameraManager.instance.pickingDestination && !windowManager.isMouseOverWindow)
+            {
+                var mouse = Event.current.mousePosition;
+                var canMove = FreeCameraManager.instance.canMoveHere;
+                var rect = new Rect(mouse.x + 16, mouse.y + 16, 254, 26);
+                if (rect.xMax > Screen.width) rect.x = mouse.x - rect.width - 16;
+                if (rect.yMax > Screen.height) rect.y = mouse.y - rect.height - 16;
+                var color = GUI.color;
+                GUI.color = new Color(0.04f, 0.06f, 0.08f, 0.92f);
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = canMove ? new Color(0.4f, 1f, 0.65f) : new Color(1f, 0.5f, 0.45f);
+                GUI.DrawTexture(new Rect(rect.x, rect.y, 4, rect.height), Texture2D.whiteTexture);
+                GUI.Box(rect, canMove ? "移動可　左クリックで移動・右で取消" : "移動不可　別の床を選択・右で取消");
+                GUI.color = color;
+            }
+
             // GUI.Window は入れ子にできないため、variation は本体窓のコールバックの外で兄弟ウィンドウとして描く
             var scale = GUIScale.scale;
             Vector2 offset;
@@ -619,6 +635,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (!modItemManager.isLoading)
             {
                 DrawCategoryComboBox(view);
+                var camera = FreeCameraManager.instance;
+                if (camera.isActive && view.DrawButton(camera.pickingDestination ? "指定取消" : "移動先指定",
+                    85, 20, PlayerEscape.CanEscape, tooltip: "床を左クリックしてプレイヤーを移動。右クリックで取消"))
+                {
+                    camera.ToggleDestination();
+                }
             }
 
             view.EndLayout();
@@ -647,15 +669,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     windowManager.modelOperationWindow.ToggleVisible();
                 }
 
-                var placer = SelfModelPlacer.instance;
-                if (view.DrawButton(
-                    "モデル再読込",
-                    ModelOperationWindow.RELOAD_BUTTON_WIDTH,
-                    20,
-                    placer.CanReloadModel(placer.selectedModel)))
-                {
-                    placer.ReloadModel(placer.selectedModel);
-                }
+                ModelOperationWindow.DrawModelAction(view);
 
                 view.DrawToggle("フリーカメラ", config.freeCameraEnabled, 100, 20, newValue =>
                 {
@@ -666,6 +680,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (camera.isActive)
                 {
                     view.DrawToggle("俯瞰 (F)", camera.isOverhead, 80, 20, _ => camera.ToggleOverhead());
+                }
+                if (view.DrawButton("脱出", 50, 20, PlayerEscape.CanEscape, tooltip: "近くの空いた地面にプレイヤーを移動")
+                    && !PlayerEscape.TryEscape())
+                {
+                    MTEUtils.ShowDialog("近くに移動できる地面が見つかりませんでした。");
                 }
             }
             catch (Exception e)

@@ -145,7 +145,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool TryBeginDrag(Camera camera, Vector2 rtPoint)
         {
-            if (isDragging || !isPluginEnabled)
+            if (isDragging || !isPluginEnabled || FreeCameraManager.instance.pickingDestination)
             {
                 return false;
             }

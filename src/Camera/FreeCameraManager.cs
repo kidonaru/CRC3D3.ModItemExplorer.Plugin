@@ -18,11 +18,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public FreeCameraOrbit orbit;
             public FreeCameraOrbit? previousOrbit;
             public Vector3? dragAnchor;
+            public bool pickingDestination;
+            public bool canMoveHere;
         }
 
         private Session _session = null;
 
         public bool isActive => _session != null;
+        public bool pickingDestination => _session?.pickingDestination == true;
+
+        public bool canMoveHere => _session?.canMoveHere == true;
+
+        public void ToggleDestination()
+        {
+            if (_session == null) return;
+            _session.pickingDestination = !_session.pickingDestination;
+            _session.canMoveHere = false;
+            _session.dragAnchor = null;
+        }
+
         public bool isOverhead => _session?.previousOrbit != null;
 
         private static Config config => ConfigManager.instance.config;
@@ -140,6 +154,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             if (_session == null)
             {
+                return;
+            }
+
+            if (pickingDestination)
+            {
+                if (Input.GetMouseButtonDown(1) || !PlayerEscape.CanEscape)
+                    _session.pickingDestination = false;
+                else if (!windowManager.isMouseOverWindow)
+                {
+                    var camera = _session.camera.camera;
+                    var clicked = Input.GetMouseButtonDown(0);
+                    _session.canMoveHere = PlayerEscape.TryMoveTo(camera.ScreenPointToRay(Input.mousePosition),
+                        camera.farClipPlane, previewOnly: !clicked);
+                    if (clicked && _session.canMoveHere)
+                        _session.pickingDestination = false;
+                }
                 return;
             }
 

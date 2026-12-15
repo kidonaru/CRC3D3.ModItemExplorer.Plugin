@@ -14,7 +14,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private const string ParentObjectName = "ModItemExplorer Model Parent";
 
-        private const string CollisionObjectName = ObjectNames.Model + "Collision";
+        internal const string CollisionObjectName = ObjectNames.Model + "Collision";
 
         private const int DefaultLayer = 0;
 
@@ -107,6 +107,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModelInstance oldInstance;
             _disposables.TryGetValue(model, out oldInstance);
             ModelInstance replacement = null;
+            List<(Collider, Renderer)> colliders;
             try
             {
                 oldInstance?.DetachTextures();
@@ -122,7 +123,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 replacementGo.transform.localPosition = oldContent.transform.localPosition;
                 replacementGo.transform.localRotation = oldContent.transform.localRotation;
                 replacementGo.transform.localScale = oldContent.transform.localScale;
-                AddColliders(replacementGo);
+                colliders = AddColliders(replacementGo, enabled: model.collisionEnabled);
             }
             catch (Exception e)
             {
@@ -138,6 +139,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             oldContent.transform.SetParent(null, false);
             _modelContents[model] = replacement.Root;
             _disposables[model] = replacement;
+            model.colliders = colliders;
             replacement.Root.SetActive(wasActive);
             UnityEngine.Object.Destroy(oldContent);
             oldInstance?.Dispose();
@@ -487,6 +489,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public string fileName;
             public string filePath;
             public string placementType;
+            public HashSet<Renderer> skyParts;
 
             public void Discard()
             {
@@ -544,9 +547,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private LoadedModel LoadGameModel(string assetName)
         {
             GameObject modelGo = null;
+            ModelInstance instance = null;
             try
             {
-                modelGo = GameResource.Instantiate<GameObject>(assetName, GetOrCreateParent().transform, false, null);
+                if (assetName.StartsWith(ComPrefabCatalog.Prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    instance = ComPrefabLoader.Load(assetName, modItemManager.GetBgObjectInfo(assetName)?.cachePath);
+                    modelGo = instance.Root;
+                }
+                else
+                {
+                    modelGo = GameResource.Instantiate<GameObject>(assetName, GetOrCreateParent().transform, false, null);
+                }
                 if (modelGo == null)
                 {
                     MTEUtils.LogWarning("公式の小道具が見つかりません。{0}", assetName);
@@ -555,17 +567,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 modelGo.name = assetName;
                 SetLayerRecursively(modelGo, GetModelLayer());
-                PrepareGamePrefabInstance(modelGo);
                 return new LoadedModel
                 {
+                    skyParts = PrepareGamePrefabInstance(modelGo),
                     content = modelGo,
+                    instance = instance,
                     fileName = assetName,
                     placementType = ModelPlacementType.Prefab,
                 };
             }
             catch (Exception e)
             {
-                MTEUtils.LogWarning("公式の小道具の読み込みに失敗しました。{0}", assetName);
+                instance?.Dispose();
+                MTEUtils.LogWarning("プレハブの読み込みに失敗しました。{0}", assetName);
                 MTEUtils.LogException(e);
                 if (modelGo != null)
                 {
@@ -575,7 +589,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position)
+        private StudioModelStatWrapper Register(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion? rotation = null)
         {
             if (loaded == null)
             {
@@ -584,7 +598,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                return RegisterCreatedModel(loaded, group, visible, position);
+                return RegisterCreatedModel(loaded, group, visible, position, rotation ?? Quaternion.identity);
             }
             catch (Exception e)
             {
@@ -639,16 +653,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             DiscardPreviewContent();
             _preview = loaded;
             _previewRoot = new GameObject(ParentObjectName + " Preview");
-            _previewRoot.transform.position = PreviewPosition();
+            UpdatePreviewPose();
             SetLayerRecursively(loaded.content, PreviewView.Layer);
             PlaceContent(loaded, _previewRoot);
             _previewView.Begin();
             RefreshHighlight();
         }
 
-        private Vector3 PreviewPosition()
+        private void UpdatePreviewPose()
         {
-            return SpawnPoint.Default(_previewView.distance);
+            var pose = SpawnPoint.Preview(_previewView.distance);
+            _previewRoot.transform.SetPositionAndRotation(pose.position, pose.rotation);
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
@@ -661,12 +676,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var loaded = _preview;
-            var position = _previewRoot.transform.position;
+            var preview = _previewRoot.transform;
             _preview = null;
             _previewView.End();
             EndHighlight();
             SetLayerRecursively(loaded.content, GetModelLayer());
-            var model = Register(loaded, group, visible, position);
+            var model = Register(loaded, group, visible, preview.position, preview.rotation);
             UnityEngine.Object.Destroy(_previewRoot);
             _previewRoot = null;
             return model;
@@ -711,7 +726,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             _previewView.Update();
-            _previewRoot.transform.position = PreviewPosition();
+            UpdatePreviewPose();
         }
 
         private static void PlaceContent(LoadedModel loaded, GameObject parent)
@@ -726,10 +741,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private static void PrepareGamePrefabInstance(GameObject modelGo)
+        private static HashSet<Renderer> PrepareGamePrefabInstance(GameObject modelGo)
         {
+            HashSet<Renderer> skyParts = null;
+            var isBackground = modelGo.name.StartsWith(ComPrefabCatalog.Prefix + "bg_", StringComparison.OrdinalIgnoreCase);
             foreach (var renderer in modelGo.GetComponentsInChildren<Renderer>())
             {
+                if (isBackground && ComPrefabCatalog.IsSkyPart(renderer.name))
+                {
+                    skyParts ??= new HashSet<Renderer>();
+                    skyParts.Add(renderer);
+                    renderer.enabled = false;
+                }
                 if (renderer != null && renderer.gameObject.name.Contains("castshadow"))
                 {
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -750,9 +773,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     main.loop = true;
                 }
             }
+            return skyParts;
         }
 
-        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position)
+        private StudioModelStatWrapper RegisterCreatedModel(LoadedModel loaded, int group, bool visible, Vector3 position, Quaternion rotation)
         {
             var fileName = loaded.fileName;
             var resolvedGroup = ResolveGroup(fileName, group);
@@ -764,9 +788,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             try
             {
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
-                wrapperGo.transform.position = position;
+                wrapperGo.transform.SetPositionAndRotation(position, rotation);
                 PlaceContent(loaded, wrapperGo);
-                AddColliders(modelGo);
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);
@@ -779,6 +802,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     obj = wrapperGo,
                     pluginName = PluginName,
                     visible = visible,
+                    hasSky = loaded.skyParts != null,
+                    colliders = AddColliders(modelGo, loaded.skyParts),
                     infoWrapper = new OfficialObjectInfoWrapper
                     {
                         fileName = fileName,
@@ -805,12 +830,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private static void AddColliders(GameObject content)
+        private static List<(Collider, Renderer)> AddColliders(GameObject content, HashSet<Renderer> skyParts = null, bool enabled = true)
         {
+            var colliders = new List<(Collider, Renderer)>();
             var layer = LayerMask.NameToLayer("BackGround");
             foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
             {
-                if (!renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
+                var isSky = skyParts?.Contains(renderer) == true;
+                if ((!renderer.enabled && !isSky) || renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
                     continue;
 
                 var mesh = renderer is SkinnedMeshRenderer skinned
@@ -822,8 +849,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 // 床判定用のレイヤーを描画レイヤーから独立させる。
                 var collision = new GameObject(CollisionObjectName) { layer = layer };
                 collision.transform.SetParent(renderer.transform, false);
-                collision.AddComponent<MeshCollider>().sharedMesh = mesh;
+                var collider = collision.AddComponent<MeshCollider>();
+                collider.sharedMesh = mesh;
+                collider.enabled = enabled && !isSky;
+                colliders.Add((collider, isSky ? renderer : null));
             }
+            return colliders;
         }
 
         private static void SetLayerRecursively(GameObject go, int layer)
@@ -1509,6 +1540,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 type = model.infoWrapper?.placementType ?? ModelPlacementType.Mod,
                 group = model.group,
                 visible = model.visible,
+                skyVisible = model.skyVisible,
+                collisionEnabled = model.collisionEnabled,
                 posX = t.localPosition.x, posY = t.localPosition.y, posZ = t.localPosition.z,
                 rotX = euler.x, rotY = euler.y, rotZ = euler.z,
                 sclX = t.localScale.x, sclY = t.localScale.y, sclZ = t.localScale.z,
@@ -1587,6 +1620,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
 
+            wrapper.collisionEnabled = item.collisionEnabled;
+            wrapper.skyVisible = item.skyVisible;
             RestoreAttachState(wrapper, item);
 
             ApplyTransform(wrapper, item);

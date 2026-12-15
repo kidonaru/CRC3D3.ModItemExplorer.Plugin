@@ -194,13 +194,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 yield break;
 
             var root = ((GameObject)screen.obj).transform;
-            root.position = Vector3.up * 600f;
+            var right = GameMain.MainCamera.camera.transform.right;
+            run.Expect(Vector3.Dot(root.right, right.normalized) > 0.999f && Vector3.Dot(root.up, Vector3.up) > 0.999f,
+                "仮配置の向きがカメラの水平角と違う");
+            root.SetPositionAndRotation(Vector3.up * 600f, Quaternion.identity);
             placer.SetLayerType(screen, ModelLayerType.Charactor);
             Physics.SyncTransforms();
             var ray = new Ray(root.position + Vector3.up * 2f, Vector3.back);
             var mask = LayerMask.GetMask("BackGround");
             run.Expect(Physics.Raycast(ray, out var hit, 6f, mask, QueryTriggerInteraction.Ignore)
                 && hit.transform.IsChildOf(root), "配置したスクリーンをレイが通り抜ける");
+            screen.collisionEnabled = false;
+            run.Expect(!Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "コリジョンを切ったスクリーンに当たる");
+            screen.collisionEnabled = true;
+            run.Expect(Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "コリジョンを戻したスクリーンを通り抜ける");
             placer.SetVisible(screen, false);
             run.Expect(!Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "非表示のスクリーンに当たる");
             placer.DeleteModel(screen);
@@ -245,6 +252,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             run.phase = "visible";
+            models[0].collisionEnabled = false;
             placer.SetVisible(models[1], false);
             run.Expect(!((GameObject)models[1].obj).activeSelf, "非表示にならない");
 
@@ -363,6 +371,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return string.Join(",", new[]
             {
                 item.fileName, item.filePath, item.group.ToString(), item.visible.ToString(),
+                item.collisionEnabled.ToString(), item.skyVisible.ToString(),
                 F(item.posX), F(item.posY), F(item.posZ), F(item.rotX), F(item.rotY), F(item.rotZ),
                 F(item.sclX), F(item.sclY), F(item.sclZ),
                 item.attachMaidGuid, item.attachBoneName, item.attachModelName, item.layer.ToString(),

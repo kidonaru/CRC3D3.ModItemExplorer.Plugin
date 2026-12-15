@@ -59,11 +59,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     SetTexture(material, pair.Key, pair.Value, overrideDirectory, index, owner);
             }
 
+            ApplyRecipe(material, recipe);
+            if (recipe.RenderQueue.HasValue)
+                material.renderQueue = RenderQueueOf(mate, recipe.RenderQueue.Value, nearDirectory, index);
+        }
+
+        internal static Material CreatePrefabMaterial(string shaderName)
+        {
+            var recipe = MaterialRules.ForPrefab(shaderName);
+            var material = new Material(FindShader(recipe.ShaderName));
+            ApplyRecipe(material, recipe);
+            material.renderQueue = recipe.RenderQueue.Value;
+            return material;
+        }
+
+        private static void ApplyRecipe(Material material, MaterialRecipe recipe)
+        {
             foreach (var keyword in recipe.Keywords)
                 SetKeyword(material, keyword.Key, keyword.Value, true);
             SetBlend(material, recipe.Blend);
-            if (recipe.RenderQueue.HasValue)
-                material.renderQueue = RenderQueueOf(mate, recipe.RenderQueue.Value, nearDirectory, index);
         }
 
         private static void ApplyProperty(

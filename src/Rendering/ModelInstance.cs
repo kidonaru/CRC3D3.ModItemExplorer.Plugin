@@ -7,6 +7,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public sealed class ModelInstance : IDisposable
     {
         private readonly TextureStore _textures;
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly List<Material> _materials = new List<Material>();
         private readonly Dictionary<Texture2D, Cubemap> _cubemaps = new Dictionary<Texture2D, Cubemap>();
         private readonly List<TextureLease> _leases = new List<TextureLease>();
@@ -45,6 +46,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return cube;
         }
 
+        internal void Own(UnityEngine.Object asset) => _owned.Add(asset);
+
         internal void AddMaterial(Material material) => _materials.Add(material);
 
         /// <summary>借りているテクスチャを TextureStore の共有から外す。次に同じ .tex を読むモデルはファイルから読み直す</summary>
@@ -70,6 +73,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     UnityEngine.Object.Destroy(material);
             }
             _materials.Clear();
+            foreach (var asset in _owned)
+                UnityEngine.Object.Destroy(asset);
+            _owned.Clear();
             foreach (var cube in _cubemaps.Values)
                 UnityEngine.Object.Destroy(cube);
             _cubemaps.Clear();

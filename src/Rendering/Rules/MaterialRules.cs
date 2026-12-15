@@ -84,11 +84,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private static MaterialRecipe MyUrp(string original, string target, int? queue, bool isFallback)
+        public static MaterialRecipe ForPrefab(string shaderName)
+        {
+            return MyUrp(shaderName, MyUrpShader, QueueOf(shaderName), false, mainTextureOnly: true);
+        }
+
+        private static MaterialRecipe MyUrp(string original, string target, int? queue, bool isFallback, bool mainTextureOnly = false)
         {
             var keywords = new KeyValuePair<string, bool>[KeywordRules.Length];
             for (var i = 0; i < KeywordRules.Length; i++)
-                keywords[i] = new KeyValuePair<string, bool>(KeywordRules[i].keyword, original.Contains(KeywordRules[i].word));
+            {
+                var (word, keyword) = KeywordRules[i];
+                var enabled = (!mainTextureOnly || word == "Cutout") && original.Contains(word);
+                keywords[i] = new KeyValuePair<string, bool>(keyword, enabled);
+            }
             return new MaterialRecipe
             {
                 ShaderName = target,

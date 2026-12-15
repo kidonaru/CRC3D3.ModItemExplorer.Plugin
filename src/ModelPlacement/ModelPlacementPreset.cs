@@ -19,6 +19,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public int group;
         public bool visible = true;
+        [System.ComponentModel.DefaultValue(false)]
+        public bool skyVisible;
+        [System.ComponentModel.DefaultValue(true)]
+        public bool collisionEnabled = true;
 
         public float posX, posY, posZ;
         public float rotX, rotY, rotZ;

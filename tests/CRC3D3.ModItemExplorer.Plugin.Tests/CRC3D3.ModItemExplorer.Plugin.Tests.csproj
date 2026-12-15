@@ -26,7 +26,9 @@
     <Compile Include="../../src/Formats/**/*.cs" Link="Linked/Formats/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Files/**/*.cs" Link="Linked/Files/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Rendering/Rules/**/*.cs" Link="Linked/Rendering/Rules/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/ModelPlacement/ModelPlacementPreset.cs" Link="Linked/ModelPlacement/ModelPlacementPreset.cs" />
     <Compile Include="../../src/Camera/FreeCameraMotion.cs" Link="Linked/Camera/FreeCameraMotion.cs" />
+    <Compile Include="../../src/BgObject/PrefabCacheData.cs" Link="Linked/BgObject/PrefabCacheData.cs" />
     <Compile Include="../../src/BgObject/BgObjectInfo.cs" Link="Linked/BgObject/BgObjectInfo.cs" />
     <Compile Include="../../src/BgObject/OfficialBgObjectNames.cs" Link="Linked/BgObject/OfficialBgObjectNames.cs" />
   </ItemGroup>

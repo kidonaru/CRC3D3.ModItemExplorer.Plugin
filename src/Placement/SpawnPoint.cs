@@ -5,20 +5,26 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     public static class SpawnPoint
     {
+        public static Vector3 Default(float? surfaceDistance = null) => Preview(surfaceDistance).position;
+
         /// <summary>
         /// surfaceDistance は深度から求めた見えている面までの距離で、無ければ代わりに、ゲームが床や壁の判定に使う
         /// BackGround 層のコライダーと、プレイヤーの足の高さの水平面 (コライダーの無い床の代わり) に当てる
         /// </summary>
-        public static Vector3 Default(float? surfaceDistance = null)
+        internal static Pose Preview(float? surfaceDistance)
         {
             var cameraMain = GameMain.MainCamera;
             if (cameraMain == null || cameraMain.camera == null)
-                return Vector3.zero;
+                return Pose.identity;
 
             // ViewportPointToRay の始点は近くのクリップ面にあるので、距離の起点をカメラの位置にそろえる
             var camera = cameraMain.camera;
             var ray = new Ray(camera.transform.position, camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)).direction);
-            return ray.GetPoint(surfaceDistance ?? ColliderOrFloorDistance(ray, camera.farClipPlane));
+            var position = ray.GetPoint(surfaceDistance ?? ColliderOrFloorDistance(ray, camera.farClipPlane));
+            // 真下を向く俯瞰でも水平角が取れるよう、カメラの右方向を使う。
+            var right = camera.transform.right;
+            var yaw = Mathf.Atan2(-right.z, right.x) * Mathf.Rad2Deg;
+            return new Pose(position, Quaternion.Euler(0f, yaw, 0f));
         }
 
         private static float ColliderOrFloorDistance(Ray ray, float farClipPlane)
