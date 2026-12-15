@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin
 
-COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`・`.asset_bg`・`.nei`）、COM3D2.5 本体の背景・小道具、CRC 3D 3 の小道具を探して、CRC 3D 3 のシーンに置く BepInEx プラグインです。
+COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`・`.asset_bg`・`.nei`）、COM3D2.5 本体の背景・小道具・マイルームアイテム、CRC 3D 3 の小道具を探して、CRC 3D 3 のシーンに置く BepInEx プラグインです。
 COM3D2 / COM3D2.5 向けの [COM3D2.ModItemExplorer.Plugin](https://github.com/kidonaru/COM3D2.ModItemExplorer.Plugin) v2.6.0.0 を CRC 3D 3（Unity 2022 / URP）へ移植しました。
 画面と操作は移植元のモデル配置モードと同じです。メイドの着せ替えはできません。
 
@@ -32,14 +32,16 @@ COM3D2 / COM3D2.5 向けの [COM3D2.ModItemExplorer.Plugin](https://github.com/k
 名前はガチャやクレーンの景品にあるものはその名前、無いものはアセットの名前です。アイコンはどれも共通です。
 置いた小道具も、移動、アタッチ、プリセットへの保存ができます。ステージや建物、NPC、衣装のパーツは並びません。
 
-## COM3D2.5 の背景と小道具
+## COM3D2.5 の背景・小道具・マイルームアイテム
 
 **公式 → COM3D2** に、フォトモードの **背景・昼**、**背景・夜**、**家具** などが並びます。ダブルクリックか **配置** で置けます。背景も独立した配置物なので、CRC のフィールドはそのまま残ります。プリセットを復元するときもキャッシュが必要です。
 
-### 初回準備と DLC 追加後の更新
+マイルームアイテムは **公式 → COM3D2** の **マイルーム・** で始まるカテゴリから選べます。背景はフォトモードの一覧から選んでください。以前のキャッシュをお使いの場合は、次の手順で DLL を更新し、キャッシュを作り直してください。
+
+### 初回準備と DLL 更新・DLC 追加後の手順
 
 1. CRC と COM3D2.5 を終了します。
-2. 初回は COM3D2.5 側の `BepInEx\plugins` に `COM3D2.ModItemExplorer.Cache.dll` を入れます。ソースから作る場合はこのリポジトリで `dotnet build Com3d2Cache -c Release -p:ComDir="<COM3D2.5 のフォルダー>"` を実行します。DLL は `Com3d2Cache\bin\Release\netstandard2.1` にできます。
+2. COM3D2.5 側の `BepInEx\plugins` に最新版の `COM3D2.ModItemExplorer.Cache.dll` を入れます。ソースから作る場合はこのリポジトリで `dotnet build Com3d2Cache -c Release -p:ComDir="<COM3D2.5 のフォルダー>"` を実行します。DLL は `Com3d2Cache\bin\Release\netstandard2.1` にできます。
 3. COM3D2.5 のフォルダーで PowerShell を開き、`.\COM3D2x64.exe -mie-cache` を実行します。ゲームはキャッシュを作ると自動で終了します。`BepInEx\LogOutput.log` の「キャッシュ作成完了」で件数を確認できます。
 4. CRC を起動し、ModItemExplorer の **設定 → COM3D2 本体フォルダー** でパスと件数を確認します。既定では Windows のレジストリから COM3D2.5、次に COM3D2 の順で `InstallPath` を探します。
 
@@ -149,7 +151,7 @@ UI 倍率、Mod の表示のしかた、検索の範囲、履歴の件数、配�
 ## できないこと
 
 - 衣装として着せることはできません。シーンに置くだけです。
-- CRC 側から `.arc`、MyRoom を直接開くことはできません。CRC 3D 3 本体の prefab は小道具だけを置けます。
+- CRC 側から `.arc` を直接開くことはできません。CRC 3D 3 本体の prefab は小道具だけを置けます。
 - `additem` の無い `.menu`（セット、色替え、削除用）と、`category` が編集できる部位でない `.menu` は一覧に出ません。
 - COM3D2 本体のテクスチャを参照する Mod は、そのテクスチャが CRC に無いので、テクスチャ無しで描きます。ログに警告が出ます。
 - CRC3D3.ShaderServant を導入すると、生成時に外部シェーダーを使えます。該当するマテリアルがない場合は CRC のシェーダーを使います。

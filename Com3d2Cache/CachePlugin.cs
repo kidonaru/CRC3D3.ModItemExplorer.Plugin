@@ -30,20 +30,12 @@ namespace ModItemExplorer
             Debug.Log("[MIE] キャッシュ作成開始 " + folder);
             var rows = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            void Save(string category, string label, string key, string resource, string bundle)
+            void Save(string category, string label, string key, Func<GameObject> load)
             {
                 if (key.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !seen.Add(key)) return;
                 try
                 {
-                    GameObject prefab = null;
-                    if (resource != null)
-                        prefab = Resources.Load<GameObject>("Prefab/" + resource + "_for25")
-                            ?? Resources.Load<GameObject>("Prefab/" + resource);
-                    else if (bundle != null)
-                        prefab = GameMain.Instance.BgMgr.CreateAssetBundle(bundle);
-                    if (key.StartsWith("bg_", StringComparison.Ordinal) && prefab == null)
-                        prefab = Resources.Load<GameObject>("BG/" + bundle)
-                            ?? Resources.Load<GameObject>("BG/2_0/" + bundle);
+                    var prefab = load();
                     var path = Path.Combine(folder, key + ".bin");
                     if (prefab == null || !WritePrefab(prefab, path + ".tmp"))
                     {
@@ -61,8 +53,12 @@ namespace ModItemExplorer
 
             foreach (var bg in PhotoBGData.data)
             {
-                if (string.IsNullOrEmpty(bg.create_prefab_name)) continue;
-                Save("背景・" + bg.category, bg.name, "bg_" + bg.create_prefab_name, null, bg.create_prefab_name);
+                var name = bg.create_prefab_name;
+                if (string.IsNullOrEmpty(name)) continue;
+                Save("背景・" + bg.category, bg.name, "bg_" + name, () =>
+                    GameMain.Instance.BgMgr.CreateAssetBundle(name)
+                    ?? Resources.Load<GameObject>("BG/" + name)
+                    ?? Resources.Load<GameObject>("BG/2_0/" + name));
                 yield return null;
             }
             foreach (var prop in PhotoBGObjectData.data)
@@ -70,7 +66,18 @@ namespace ModItemExplorer
                 var resource = string.IsNullOrEmpty(prop.create_prefab_name) ? null : prop.create_prefab_name;
                 var name = resource ?? prop.create_asset_bundle_name;
                 if (string.IsNullOrEmpty(name)) continue;
-                Save(prop.category, prop.name, "obj_" + name.Replace('/', '_'), resource, prop.create_asset_bundle_name);
+                Save(prop.category, prop.name, "obj_" + name.Replace('/', '_'), () => resource == null
+                    ? GameMain.Instance.BgMgr.CreateAssetBundle(name)
+                    : Resources.Load<GameObject>("Prefab/" + resource + "_for25")
+                        ?? Resources.Load<GameObject>("Prefab/" + resource));
+                yield return null;
+            }
+            foreach (var item in MyRoomCustom.PlacementData.GetAllDatas(true))
+            {
+                if (string.IsNullOrEmpty(item.drawName)) continue;
+                var category = MyRoomCustom.PlacementData.GetCategoryName(item.categoryID);
+                if (category == "背景") continue;
+                Save("マイルーム・" + category, item.drawName, "myroom_" + item.ID, item.GetPrefab);
                 yield return null;
             }
             var index = Path.Combine(folder, "index.tsv");
