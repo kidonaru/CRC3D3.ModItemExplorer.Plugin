@@ -134,7 +134,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
         private bool canCreateSelectedModel
-            => selectedItem is MenuItem || selectedItem is BgObjectItem;
+            => selectedItem is MenuItem || selectedItem is BgObjectItem || selectedItem is ModelTemplateItem;
 
         public bool isModelMode => _contentMode == ContentMode.モデル;
 

@@ -59,12 +59,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return null;
         }
 
-        public void CaptureOnce(string fileName, GameObject model)
+        public void CaptureTemplate(ModelTemplateItem item, GameObject model)
+        {
+            var yaw = item.template.parts[0].model.rotY;
+            CaptureOnce(item.thumbnailKey, model, Quaternion.Euler(30f, yaw - 120f, 0f));
+        }
+
+        public void CaptureOnce(string fileName, GameObject model, Quaternion? viewRotation = null)
         {
             if (string.IsNullOrEmpty(fileName) || Get(fileName) != null) return;
             try
             {
-                var texture = Render(model);
+                var texture = Render(model, viewRotation ?? Quaternion.Euler(20f, -30f, 0f));
                 if (texture == null) return;
                 textures[fileName] = texture;
 
@@ -87,7 +93,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             textures.Clear();
         }
 
-        private static Texture2D Render(GameObject model)
+        private static Texture2D Render(GameObject model, Quaternion viewRotation)
         {
             var layers = new Dictionary<GameObject, int>();
             var bounds = new Bounds();
@@ -126,7 +132,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 camera.useOcclusionCulling = false;
                 camera.orthographic = true;
                 camera.aspect = 1f;
-                camera.transform.rotation = Quaternion.Euler(20f, -30f, 0f);
+                camera.transform.rotation = viewRotation;
                 camera.transform.position = bounds.center - camera.transform.forward * (radius * 2f);
                 camera.nearClipPlane = radius * 0.1f;
                 camera.farClipPlane = radius * 4f;

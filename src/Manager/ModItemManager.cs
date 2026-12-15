@@ -73,6 +73,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             children = new List<ITileViewContent>(16),
         };
 
+        public DirItem templateRootItem { get; } = new DirItem
+        {
+            name = "テンプレート",
+            itemName = "Templates",
+            itemPath = "Templates",
+            canFavorite = false,
+            children = new List<ITileViewContent>(),
+        };
+
         public TempDirItem searchRootItem { get; private set; } = new TempDirItem
         {
             name = "検索結果",
@@ -152,6 +161,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             rootItem.AddChild(officialRootItem);
             rootItem.AddChild(modRootItem);
             rootItem.AddChild(modelRootItem);
+            rootItem.AddChild(templateRootItem);
             rootItem.AddChild(searchRootItem);
             rootItem.AddChild(favoriteRootItem);
             rootItem.AddChild(historyRootItem);
@@ -172,6 +182,88 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 RemoveItemChildren(item);
                 _itemPathMap[item.itemPath] = item;
+            }
+
+            try
+            {
+                if (!Directory.Exists(TemplateDirectory)) return;
+                foreach (var path in Directory.GetFiles(TemplateDirectory, "*.xml"))
+                {
+                    try
+                    {
+                        AddTemplate(path, ModelTemplate.Read(path));
+                    }
+                    catch (Exception e)
+                    {
+                        MTEUtils.LogWarning("テンプレートを読み込めません。{0}", path);
+                        MTEUtils.LogException(e);
+                    }
+                }
+                SortItemChildren(templateRootItem);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogException(e);
+            }
+        }
+
+        private static string TemplateDirectory => Path.Combine(PluginUtils.PluginConfigDirPath, "ModelTemplates");
+
+        private ModelTemplateItem AddTemplate(string path, ModelTemplate template)
+        {
+            var item = new ModelTemplateItem
+            {
+                name = Path.GetFileNameWithoutExtension(path),
+                itemName = Path.GetFileName(path),
+                itemPath = Path.Combine(templateRootItem.itemPath, Path.GetFileName(path)),
+                fullPath = path,
+                itemType = ModItemType.Template,
+                tag = "テンプレート",
+                tagColor = Color.gray,
+                lastWriteAt = GetLastWriteAt(path),
+                template = template,
+            };
+            templateRootItem.AddChild(item);
+            _itemPathMap[item.itemPath] = item;
+            return item;
+        }
+
+        public bool TryRegisterTemplate(string name, StudioModelStatWrapper root, out string error)
+        {
+            if (isLoading || !placer.HasChildren(root))
+            {
+                error = "読み込み完了後に親モデルを選択してください。";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                error = "ファイル名に使える文字で入力してください。";
+                return false;
+            }
+
+            try
+            {
+                var path = Path.Combine(TemplateDirectory, name + ".xml");
+                if (File.Exists(path))
+                {
+                    error = "同名のテンプレートがあります。別の名前を入力してください。";
+                    return false;
+                }
+                var template = placer.BuildTemplate(root);
+                Directory.CreateDirectory(TemplateDirectory);
+                template.Save(path);
+                var item = AddTemplate(path, template);
+                placer.CaptureTemplateThumbnail(item, root);
+                SortItemChildren(templateRootItem);
+                UpdateSearchItems();
+                error = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogException(e);
+                error = "テンプレートを登録できませんでした。";
+                return false;
             }
         }
 
@@ -325,7 +417,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>item を画面中心の先に仮配置する。置けない item なら仮配置を消す</summary>
         public void PreviewModel(ModItemBase item)
         {
-            if (item is BgObjectItem bgObjectItem && bgObjectItem.info != null)
+            if (item is ModelTemplateItem templateItem)
+            {
+                placer.ShowTemplatePreview(templateItem);
+            }
+            else if (item is BgObjectItem bgObjectItem && bgObjectItem.info != null)
             {
                 placer.ShowGamePreview(bgObjectItem.info.assetName);
             }

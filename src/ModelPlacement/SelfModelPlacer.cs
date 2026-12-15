@@ -422,9 +422,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             EndHighlight();
 
-            if (_preview != null)
+            if (hasPreview)
             {
-                BeginHighlight(_preview.content, PreviewHighlightColor);
+                BeginHighlight(_previewRoot, PreviewHighlightColor);
                 return;
             }
 
@@ -481,6 +481,34 @@ namespace CRC3D3.ModItemExplorer.Plugin
             => new List<StudioModelStatWrapper>(_models);
 
         public int modelCount => _models.Count;
+
+        internal List<(StudioModelStatWrapper model, int depth, int parentIndex, bool hasChildren)> GetModelRows(
+            ISet<StudioModelStatWrapper> collapsed)
+            => ModelHierarchy.Rows(_models, GetParentModel, collapsed: collapsed);
+
+        internal bool HasChildren(StudioModelStatWrapper model)
+            => model != null && _models.Exists(child => GetAttachState(child)?.parentModelName == model.name);
+
+        internal ModelTemplate BuildTemplate(StudioModelStatWrapper root)
+        {
+            var template = new ModelTemplate();
+            foreach (var (model, _, parentIndex, _) in ModelHierarchy.Rows(_models, GetParentModel, root))
+            {
+                var item = BuildPresetItem(model);
+                item.attachModelName = item.attachBoneName = item.attachMaidGuid = null;
+                if (model == root)
+                {
+                    var t = ((GameObject)model.obj).transform;
+                    var rotation = t.eulerAngles;
+                    var scale = t.lossyScale;
+                    item.posX = item.posY = item.posZ = 0;
+                    item.rotX = rotation.x; item.rotY = rotation.y; item.rotZ = rotation.z;
+                    item.sclX = scale.x; item.sclY = scale.y; item.sclZ = scale.z;
+                }
+                template.parts.Add(new ModelTemplate.Part { parentIndex = parentIndex, model = item });
+            }
+            return template;
+        }
 
         private class LoadedModel
         {
@@ -614,13 +642,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private LoadedModel _preview = null;
+        private readonly List<LoadedModel> _preview = new List<LoadedModel>();
+        private ModelTemplate _previewTemplate;
 
         private GameObject _previewRoot = null;
 
         private readonly PreviewView _previewView = new PreviewView();
 
-        public bool hasPreview => _preview != null;
+        public bool hasPreview => _preview.Count > 0;
         internal float initialScale { get; set; } = 1f;
         internal float initialYaw { get; set; }
 
@@ -645,8 +674,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool IsPreviewing(string fileName, string filePath)
         {
-            return _preview != null && _previewRoot != null
-                && _preview.fileName == fileName && _preview.filePath == filePath;
+            return hasPreview && _previewTemplate == null && _previewRoot != null
+                && _preview[0].fileName == fileName && _preview[0].filePath == filePath;
         }
 
         private void SetPreview(LoadedModel loaded)
@@ -658,10 +687,69 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             DiscardPreviewContent();
-            _preview = loaded;
+            _preview.Add(loaded);
             _previewRoot = new GameObject(ParentObjectName + " Preview");
             SetLayerRecursively(loaded.content, PreviewView.Layer);
             PlaceContent(loaded, _previewRoot, true);
+            StartPreview();
+        }
+
+        internal void CaptureTemplateThumbnail(ModelTemplateItem item, StudioModelStatWrapper root)
+        {
+            EndHighlight();
+            try
+            {
+                TextureManager.instance.modelThumbnails.CaptureTemplate(item, (GameObject)root.obj);
+            }
+            finally
+            {
+                RefreshHighlight();
+            }
+        }
+
+        internal void ShowTemplatePreview(ModelTemplateItem templateItem)
+        {
+            var template = templateItem.template;
+            if (_previewTemplate == template && _previewRoot != null) return;
+            ClearPreview();
+            _previewTemplate = template;
+            _previewRoot = new GameObject(ParentObjectName + " Preview");
+            var parents = new List<Transform>();
+            try
+            {
+                foreach (var part in template.parts)
+                {
+                    var item = part.model;
+                    var loaded = LoadPresetModel(item);
+                    if (loaded == null)
+                    {
+                        ClearPreview();
+                        DialogPopupWindow.ShowDialog("テンプレートのモデルを読み込めません。\n" + item.fileName);
+                        return;
+                    }
+                    _preview.Add(loaded);
+                    var node = new GameObject(item.fileName);
+                    node.transform.SetParent(part.parentIndex < 0 ? _previewRoot.transform : parents[part.parentIndex], false);
+                    node.transform.localPosition = new Vector3(item.posX, item.posY, item.posZ);
+                    node.transform.localEulerAngles = new Vector3(item.rotX, item.rotY, item.rotZ);
+                    node.transform.localScale = new Vector3(item.sclX, item.sclY, item.sclZ);
+                    node.SetActive(item.visible);
+                    parents.Add(node.transform);
+                    SetLayerRecursively(loaded.content, PreviewView.Layer);
+                    PlaceContent(loaded, node, item.visible);
+                }
+                TextureManager.instance.modelThumbnails.CaptureTemplate(templateItem, _previewRoot);
+                StartPreview();
+            }
+            catch (Exception e)
+            {
+                ClearPreview();
+                MTEUtils.LogException(e);
+            }
+        }
+
+        private void StartPreview()
+        {
             UpdatePreviewPose();
             _previewView.Begin();
             RefreshHighlight();
@@ -677,22 +765,58 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
         public StudioModelStatWrapper CommitPreview(int group, bool visible)
         {
-            if (_preview == null || _previewRoot == null)
+            if (!hasPreview || _previewRoot == null)
             {
                 ClearPreview();
                 return null;
             }
 
-            var loaded = _preview;
             var preview = _previewRoot.transform;
-            _preview = null;
             _previewView.End();
             EndHighlight();
-            SetLayerRecursively(loaded.content, GetModelLayer());
-            var model = Register(loaded, group, visible, preview.position, preview.rotation, initialScale);
-            UnityEngine.Object.Destroy(_previewRoot);
-            _previewRoot = null;
-            return model;
+            var previous = selectedModel;
+            var created = new List<StudioModelStatWrapper>();
+            try
+            {
+                for (var i = 0; i < _preview.Count; i++)
+                {
+                    var loaded = _preview[i];
+                    var part = _previewTemplate?.parts[i];
+                    var item = part?.model;
+                    SetLayerRecursively(loaded.content, GetModelLayer());
+                    _preview[i] = null;
+                    var model = Register(loaded, item?.group ?? group, item?.visible ?? visible,
+                        preview.position, preview.rotation, initialScale);
+                    if (model == null) throw new InvalidOperationException("モデルを配置できません。");
+                    created.Add(model);
+                    if (item == null) continue;
+
+                    if (part.parentIndex >= 0 && !AttachToModel(model, created[part.parentIndex], ""))
+                    {
+                        throw new InvalidOperationException("親モデルに接続できません。");
+                    }
+                    ApplyModelSettings(model, item);
+                    if (i == 0)
+                    {
+                        var t = ((GameObject)model.obj).transform;
+                        t.SetPositionAndRotation(preview.position, preview.rotation * t.localRotation);
+                        t.localScale *= initialScale;
+                    }
+                }
+                selectedModel = created[0];
+                return selectedModel;
+            }
+            catch (Exception e)
+            {
+                for (var i = created.Count - 1; i >= 0; i--) DeleteModel(created[i]);
+                selectedModel = previous;
+                MTEUtils.LogException(e);
+                return null;
+            }
+            finally
+            {
+                DiscardPreviewContent();
+            }
         }
 
         public void ClearPreview()
@@ -703,14 +827,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void DiscardPreviewContent()
         {
-            if (_preview == null && _previewRoot == null)
+            if (!hasPreview && _previewRoot == null)
             {
                 return;
             }
 
             EndHighlight();
-            _preview?.Discard();
-            _preview = null;
+            foreach (var loaded in _preview) loaded?.Discard();
+            _preview.Clear();
+            _previewTemplate = null;
             if (_previewRoot != null)
             {
                 UnityEngine.Object.Destroy(_previewRoot);
@@ -721,13 +846,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void UpdatePreview()
         {
-            if (_preview == null)
+            if (!hasPreview)
             {
                 return;
             }
 
             // シーンの切り替えで外から破棄される
-            if (_previewRoot == null || _preview.content == null)
+            if (_previewRoot == null || _preview.Exists(loaded => loaded.content == null))
             {
                 ClearPreview();
                 return;
@@ -1092,7 +1217,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 current = GetParentModel(current);
             }
-            return true;
+            return current == null;
         }
 
         public void AttachToModelFromUI(StudioModelStatWrapper model, StudioModelStatWrapper parent)
@@ -1609,37 +1734,40 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private const string MenuExtension = ".menu";
 
-        /// <summary>失敗したら null</summary>
-        internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
+        private LoadedModel LoadPresetModel(ModelPlacementPresetItem item)
         {
-            StudioModelStatWrapper wrapper;
             if (item.type == ModelPlacementType.Prefab)
             {
-                wrapper = CreateGameModel(item.fileName, item.group, item.visible);
+                return LoadGameModel(item.fileName);
             }
-            else
+            var filePath = ResolveMenuPath(item);
+            if (filePath == null)
             {
-                var filePath = ResolveMenuPath(item);
-                if (filePath == null)
-                {
-                    MTEUtils.LogWarning("menuが見つかりません。{0}", item.fileName);
-                    return null;
-                }
-                wrapper = CreateModel(item.fileName, filePath, item.group, item.visible);
+                MTEUtils.LogWarning("menuが見つかりません。{0}", item.fileName);
+                return null;
             }
+            return LoadModModel(item.fileName, filePath);
+        }
 
+        internal StudioModelStatWrapper RestoreModel(ModelPlacementPresetItem item)
+        {
+            var wrapper = Register(LoadPresetModel(item), item.group, item.visible, SpawnPoint.Default());
             if (wrapper?.obj as GameObject == null)
             {
                 return null;
             }
 
+            RestoreAttachState(wrapper, item);
+            ApplyModelSettings(wrapper, item);
+            return wrapper;
+        }
+
+        private void ApplyModelSettings(StudioModelStatWrapper wrapper, ModelPlacementPresetItem item)
+        {
             wrapper.collisionEnabled = item.collisionEnabled;
             wrapper.skyVisible = item.skyVisible;
-            RestoreAttachState(wrapper, item);
-
             ApplyTransform(wrapper, item);
             ApplyLayer(wrapper, item);
-            return wrapper;
         }
 
         private static string ResolveMenuPath(ModelPlacementPresetItem item)
@@ -1695,27 +1823,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private int ResolveGroup(string fileName, int hint)
         {
-            var used = new HashSet<int>();
+            var used = new HashSet<string>();
             foreach (var model in _models)
             {
-                if (model.infoWrapper?.fileName == fileName)
-                {
-                    used.Add(model.group);
-                }
+                used.Add(model.name);
             }
 
-            if (!used.Contains(hint))
+            if (!used.Contains(GetModelName(fileName, hint)))
             {
                 return hint;
             }
 
-            if (!used.Contains(0))
+            if (!used.Contains(GetModelName(fileName, 0)))
             {
                 return 0;
             }
             for (int group = 2; ; group++)
             {
-                if (!used.Contains(group))
+                if (!used.Contains(GetModelName(fileName, group)))
                 {
                     return group;
                 }
