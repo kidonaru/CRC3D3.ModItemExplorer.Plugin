@@ -648,6 +648,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private GameObject _previewRoot = null;
 
         private readonly PreviewView _previewView = new PreviewView();
+        private BoxCollider _previewBox;
+        private bool _canPlace;
 
         public bool hasPreview => _preview.Count > 0;
         internal float initialScale { get; set; } = 1f;
@@ -750,6 +752,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void StartPreview()
         {
+            _previewBox = SpawnPoint.CreateBox(_previewRoot);
             UpdatePreviewPose();
             _previewView.Begin();
             RefreshHighlight();
@@ -757,9 +760,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void UpdatePreviewPose()
         {
-            var position = SpawnPoint.Default(_previewView.distance);
-            _previewRoot.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, initialYaw, 0f));
-            _previewRoot.transform.localScale = Vector3.one * initialScale;
+            var root = _previewRoot.transform;
+            root.rotation = Quaternion.Euler(0f, initialYaw, 0f);
+            root.localScale = Vector3.one * initialScale;
+            root.position = SpawnPoint.Target(_previewView.distance, out var hit);
+            _canPlace = _previewBox == null || SpawnPoint.TryFit(_previewBox, hit);
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
@@ -772,6 +777,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var preview = _previewRoot.transform;
+            if (!_canPlace)
+            {
+                DialogPopupWindow.ShowDialog("周囲にモデルが収まりません。配置位置や倍率を変えてください。");
+                return null;
+            }
             _previewView.End();
             EndHighlight();
             var previous = selectedModel;
@@ -841,6 +851,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 UnityEngine.Object.Destroy(_previewRoot);
             }
             _previewRoot = null;
+            _previewBox = null;
             RefreshHighlight();
         }
 

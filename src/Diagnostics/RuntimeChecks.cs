@@ -39,6 +39,47 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 + $" modItems={CountMenuItems(modItemManager.modRootItem)} placed={placer.modelCount}";
         }
 
+        public static string CheckPlacement()
+        {
+            var root = new GameObject("配置検証");
+            var wall = new GameObject("配置検証の壁") { layer = LayerMask.NameToLayer("BackGround") };
+            try
+            {
+                var origin = Vector3.up * 600f;
+                wall.transform.position = origin;
+                var front = wall.AddComponent<BoxCollider>();
+                front.center = Vector3.forward * 0.5f;
+                front.size = new Vector3(10f, 10f, 1f);
+                var side = wall.AddComponent<BoxCollider>();
+                side.center = Vector3.right * 0.75f;
+                side.size = new Vector3(1f, 10f, 10f);
+                Physics.SyncTransforms();
+
+                var box = root.AddComponent<BoxCollider>();
+                box.enabled = false;
+                box.center = Vector3.left * 2f;
+                box.size = new Vector3(1f, 1f, 2f);
+                root.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, -90f, 0f));
+                var ray = new Ray(origin + Vector3.back * 3f, Vector3.forward);
+                if (!front.Raycast(ray, out var hit, 4f) || !SpawnPoint.TryFit(box, hit))
+                    return "壁際に配置できません";
+                var center = root.transform.TransformPoint(box.center) - origin;
+                if ((center - new Vector3(-0.75f, 0f, -0.5f)).magnitude > 0.001f)
+                    return "正面と横の壁に接していません " + center;
+
+                side.enabled = false;
+                root.transform.position = origin;
+                if (!SpawnPoint.TryFit(box, hit) || Mathf.Abs(root.transform.position.x) > 0.001f)
+                    return "無効な壁で位置がずれました";
+                return "成功";
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(root);
+                UnityEngine.Object.Destroy(wall);
+            }
+        }
+
         /// <summary>
         /// 名前が MIE: で始まる生きたオブジェクトの数、配置の数、TextureStore のテクスチャの数、一覧のアイコンの数、
         /// 描けないシェーダーのレンダラーの数
