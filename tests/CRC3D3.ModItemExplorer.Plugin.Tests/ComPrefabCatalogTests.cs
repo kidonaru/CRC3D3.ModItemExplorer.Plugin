@@ -25,22 +25,44 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void ExplicitDirectoryTakesPriorityEvenWhenItsCacheIsMissing()
+        {
+            var path = ComPrefabCatalog.ResolveDirectory(@"D:\Games\COM3D2", _ => @"E:\COM3D2");
+            Assert.Equal(@"D:\Games\COM3D2", path);
+        }
+
+        [Fact]
+        public void AutomaticDirectoryPrefers25AndFallsBackTo2()
+        {
+            string ReadPath(string key) => key.EndsWith("3D2.5") ? @"E:\COM3D2_5" : @"D:\COM3D2";
+            Assert.Equal(@"E:\COM3D2_5", ComPrefabCatalog.ResolveDirectory("", ReadPath));
+            Assert.Equal(@"D:\COM3D2", ComPrefabCatalog.ResolveDirectory("  ",
+                key => key.EndsWith("3D2") ? @"D:\COM3D2" : null));
+        }
+
+        [Fact]
+        public void MissingRegistrationLeavesCatalogEmpty()
+        {
+            var path = ComPrefabCatalog.ResolveDirectory("", _ => null);
+            Assert.Empty(ComPrefabCatalog.Load(path, Assert.Fail));
+        }
+
+        [Fact]
         public void ListsInstalledBackgroundsAndPropsOnceWithStableKeys()
         {
             var root = Directory.CreateTempSubdirectory();
             try
             {
-                var mod = root.CreateSubdirectory("Mod").FullName;
                 var folder = root.CreateSubdirectory(Path.Combine("BepInEx", PrefabCacheData.DirectoryName)).FullName;
                 File.WriteAllLines(Path.Combine(folder, "index.tsv"), new[]
                 {
                     "bg_room\t背景・昼\t部屋", "obj_room\t家具\t部屋",
-                    "bg_absent\t背景・夜\t部屋", "../outside\t家具\t対象外", "不正な行",
+                    "bg_room\t背景・昼\t重複", "bg_absent\t背景・夜\t部屋", "../outside\t家具\t対象外", "不正な行",
                 });
                 File.WriteAllText(Path.Combine(folder, "bg_room.bin"), "");
                 File.WriteAllText(Path.Combine(folder, "obj_room.bin"), "");
                 File.WriteAllText(Path.Combine(folder, "..", "outside.bin"), "");
-                var items = ComPrefabCatalog.Load(new[] { mod, mod }, Assert.Fail);
+                var items = ComPrefabCatalog.Load(root.FullName, Assert.Fail);
                 Assert.Equal(new[] { "COM3D2_bg_room", "COM3D2_obj_room" }, items.Select(i => i.officialAssetName));
                 Assert.Equal("背景・昼", items[0].category);
                 Assert.Equal("部屋", items[0].name);

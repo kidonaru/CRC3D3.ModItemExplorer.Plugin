@@ -57,9 +57,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public bool freeCameraEnabled = true;
         /// <summary>ワールドのシーンを読み込むたびに適用する配置プリセット。空なら適用しない</summary>
         public string startupPresetName = "";
-        [XmlArray("extraModDirs")]
-        [XmlArrayItem("value")]
-        public List<string> extraModDirs = new List<string>();
+        public string com3d2Directory = "";
 
         public float uiScale = 1f;
         public int windowWidth = 960;

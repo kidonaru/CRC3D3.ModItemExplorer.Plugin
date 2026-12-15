@@ -1184,7 +1184,37 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private static List<string> _duplicatedModsSearchPatterns = new List<string> { "*.menu", "*.mod", "*.model" };
-        private string _extraModDirInput = "";
+        private string _com3d2DirectoryInput;
+
+        private void DrawCom3d2Directory(GUIView view)
+        {
+            var automatic = string.IsNullOrWhiteSpace(config.com3d2Directory);
+            var mode = automatic ? "自動（レジストリ）" : "手動";
+            var status = string.IsNullOrEmpty(modItemManager.com3d2Directory) ? "未登録"
+                : modItemManager.com3d2ItemCount == 0 ? "公式キャッシュなし" : $"公式 {modItemManager.com3d2ItemCount} 件";
+            view.DrawLabel($"COM3D2 本体フォルダー　{mode}　{status}", -1, 20,
+                tooltip: "本体直下の Mod と公式の背景・小道具を読み込みます");
+
+            view.BeginHorizontal();
+            {
+                var width = view.GetDrawRect(-1, 20).width - 150 - view.margin * 2;
+                view.DrawTextField(_com3d2DirectoryInput ?? modItemManager.com3d2Directory, width, 20,
+                    value => _com3d2DirectoryInput = value);
+                if (view.DrawButton("適用", 60, 20, _com3d2DirectoryInput != null))
+                    ApplyCom3d2Directory(_com3d2DirectoryInput.Trim().Trim('"'));
+                if (view.DrawButton("自動に戻す", 90, 20, !automatic || _com3d2DirectoryInput != null))
+                    ApplyCom3d2Directory("");
+            }
+            view.EndLayout();
+        }
+
+        private void ApplyCom3d2Directory(string directory)
+        {
+            _com3d2DirectoryInput = null;
+            config.com3d2Directory = directory;
+            config.dirty = true;
+            modItemManager.Load(rebuild: true);
+        }
 
         private void DrawContentSetting()
         {
@@ -1328,41 +1358,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
 
-                view.DrawLabel("追加の Mod フォルダー", 200, 20);
-
-                foreach (var dir in config.extraModDirs.ToArray())
-                {
-                    view.BeginHorizontal();
-                    {
-                        view.DrawLabel(dir, 500, 20);
-
-                        if (view.DrawButton("削除", 60, 20))
-                        {
-                            config.extraModDirs.Remove(dir);
-                            config.dirty = true;
-                            modItemManager.Load(rebuild: true);
-                        }
-                    }
-                    view.EndLayout();
-                }
-
-                view.BeginHorizontal();
-                {
-                    view.DrawTextField(_extraModDirInput, 500, 20, newValue => _extraModDirInput = newValue);
-
-                    if (view.DrawButton("追加", 60, 20))
-                    {
-                        var dir = _extraModDirInput.Trim();
-                        if (dir.Length > 0 && !config.extraModDirs.Contains(dir))
-                        {
-                            config.extraModDirs.Add(dir);
-                            config.dirty = true;
-                            modItemManager.Load(rebuild: true);
-                        }
-                        _extraModDirInput = "";
-                    }
-                }
-                view.EndLayout();
+                DrawCom3d2Directory(view);
 
                 view.BeginHorizontal();
                 {
@@ -1415,6 +1411,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         MTEUtils.ShowConfirmDialog("設定を初期化しますか？", () =>
                         {
+                            _com3d2DirectoryInput = null;
                             configManager.ResetConfig();
                             modItemManager.Load(rebuild: true);
                         }, null);

@@ -103,8 +103,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public bool isLoading { get; private set; }
         public int modMenuLoadedIndex { get; private set; }
         public int modMenuTotalCount { get; private set; }
+        public string com3d2Directory { get; private set; } = "";
+        public int com3d2ItemCount { get; private set; }
 
-        /// <summary>Mod フォルダーと追加のフォルダーのファイル名の索引。Load のたびに作り直す。最初の Load の前は null</summary>
+        /// <summary>CRC と COM3D2 の Mod フォルダーの索引。Load のたびに作り直す。最初の Load の前は null</summary>
         public ModFileIndex modFileIndex { get; private set; }
 
         public enum LoadState
@@ -279,35 +281,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void BuildIndexes()
         {
-            var roots = GetModRoots();
             void Warn(string message) => MTEUtils.LogWarning("{0}", message);
             var items = new Dictionary<string, BgObjectInfo>(StringComparer.OrdinalIgnoreCase);
-            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(ComPrefabCatalog.Load(roots, Warn)))
+            com3d2Directory = ComPrefabCatalog.ResolveDirectory(config.com3d2Directory);
+            var prefabs = ComPrefabCatalog.Load(com3d2Directory, Warn);
+            com3d2ItemCount = prefabs.Count;
+            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(prefabs))
                 items[info.officialAssetName] = info;
             _officialBgObjectInfoMap = items;
-            modFileIndex = ModFileIndexBuilder.Build(roots, Warn);
-        }
-
-        private List<string> GetModRoots()
-        {
-            try
-            {
-                Directory.CreateDirectory(ModDirPath);
-            }
-            catch (Exception e)
-            {
-                MTEUtils.LogWarning("Mod フォルダーを作れませんでした: {0} ({1})", ModDirPath, e.Message);
-            }
-
-            var roots = new List<string> { ModDirPath };
-            foreach (var dir in config.extraModDirs)
-            {
-                if (!string.IsNullOrWhiteSpace(dir))
-                {
-                    roots.Add(dir.Trim());
-                }
-            }
-            return roots;
+            modFileIndex = ModFileIndexBuilder.BuildForGames(BepInEx.Paths.GameRootPath, com3d2Directory, Warn);
         }
 
         public T GetItemByPath<T>(string path)
