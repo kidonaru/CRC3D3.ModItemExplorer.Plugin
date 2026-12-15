@@ -550,7 +550,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModelInstance instance = null;
             try
             {
-                if (assetName.StartsWith(ComPrefabCatalog.Prefix, StringComparison.OrdinalIgnoreCase))
+                if (assetName.EndsWith(ModBgObjectCatalog.Extension, StringComparison.OrdinalIgnoreCase))
+                {
+                    instance = AssetBgLoader.Load(assetName, modItemManager.GetBgObjectInfo(assetName)?.bundlePath);
+                    modelGo = instance.Root;
+                }
+                else if (assetName.StartsWith(ComPrefabCatalog.Prefix, StringComparison.OrdinalIgnoreCase))
                 {
                     instance = ComPrefabLoader.Load(assetName, modItemManager.GetBgObjectInfo(assetName)?.cachePath);
                     modelGo = instance.Root;

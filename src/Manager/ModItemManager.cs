@@ -112,7 +112,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public enum LoadState
         {
             None,
-            LoadOfficialBgObjectItems,
+            LoadBgObjectItems,
             LoadModItems,
             CollectVariationMenu,
         }
@@ -137,7 +137,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Dictionary<int, string> _variationMenuPathMap = new Dictionary<int, string>(menuCapacity);
         private Dictionary<string, List<MenuInfo>> _variationMenuMap = new Dictionary<string, List<MenuInfo>>(1024);
 
-        private Dictionary<string, BgObjectInfo> _officialBgObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string, BgObjectInfo> _bgObjectInfoMap = new Dictionary<string, BgObjectInfo>(512, StringComparer.OrdinalIgnoreCase);
 
         public static readonly string OfficialBgObjectDirName = "背景オブジェクト";
 
@@ -221,11 +221,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         LoadMenuCache();
                     }
 
-                    LoadOfficialBgObjectItems();
+                    LoadModItems(".menu");
+                    LoadBgObjectItems();
                     ValidateItemChildren(officialRootItem);
                     SortItemChildren(officialRootItem);
 
-                    LoadModItems(".menu");
                     ValidateItemChildren(modRootItem);
                     SortItemChildren(modRootItem);
 
@@ -286,10 +286,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             com3d2Directory = ComPrefabCatalog.ResolveDirectory(config.com3d2Directory);
             var prefabs = ComPrefabCatalog.Load(com3d2Directory, Warn);
             com3d2ItemCount = prefabs.Count;
-            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(prefabs))
-                items[info.officialAssetName] = info;
-            _officialBgObjectInfoMap = items;
-            modFileIndex = ModFileIndexBuilder.BuildForGames(BepInEx.Paths.GameRootPath, com3d2Directory, Warn);
+            var index = ModFileIndexBuilder.BuildForGames(BepInEx.Paths.GameRootPath, com3d2Directory, Warn);
+            var mods = ModBgObjectCatalog.Load(index, NeiReader.ReadRows, Warn);
+            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(prefabs).Concat(mods))
+                items[info.assetName] = info;
+            _bgObjectInfoMap = items;
+            modFileIndex = index;
         }
 
         public T GetItemByPath<T>(string path)
@@ -325,7 +327,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (item is BgObjectItem bgObjectItem && bgObjectItem.info != null)
             {
-                placer.ShowGamePreview(bgObjectItem.info.officialAssetName);
+                placer.ShowGamePreview(bgObjectItem.info.assetName);
             }
             else if (item is MenuItem menuItem && menuItem.variationMenu != null)
             {
@@ -514,25 +516,30 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private void LoadOfficialBgObjectItems()
+        private void LoadBgObjectItems()
         {
-            MTEUtils.LogDebug("[ModMenuItemManager] LoadOfficialBgObjectItems");
-            loadState = LoadState.LoadOfficialBgObjectItems;
+            MTEUtils.LogDebug("[ModMenuItemManager] LoadBgObjectItems");
+            loadState = LoadState.LoadBgObjectItems;
 
             var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var info in _officialBgObjectInfoMap.Values)
+            foreach (var info in _bgObjectInfoMap.Values)
             {
                 try
                 {
-                    var dirName = info.cachePath == null ? OfficialBgObjectDirName : "COM3D2";
+                    var directory = info.neiPath != null
+                        ? Path.Combine(ModDirName, Path.GetDirectoryName(GetModRelativePath(info.neiPath)))
+                        : MTEUtils.CombinePaths(OfficialDirName, info.cachePath == null ? OfficialBgObjectDirName : "COM3D2", info.category);
+                    var name = info.name;
+                    if (info.neiPath != null)
+                        foreach (var ch in Path.GetInvalidFileNameChars())
+                            name = name.Replace(ch, '_');
 
-                    var itemPath = MTEUtils.CombinePaths(OfficialDirName, dirName, info.category, info.name);
-                    if (!usedPaths.Add(itemPath))
+                    var itemPath = MTEUtils.CombinePaths(directory, name);
+                    var existing = GetItemByPath<ModItemBase>(itemPath);
+                    if ((existing != null && !(existing is BgObjectItem)) || !usedPaths.Add(itemPath))
                     {
-                        itemPath = MTEUtils.CombinePaths(
-                            OfficialDirName, dirName, info.category,
-                            info.name + "_" + info.officialAssetName);
+                        itemPath = MTEUtils.CombinePaths(directory, name + "_" + info.assetName);
                         usedPaths.Add(itemPath);
                     }
 
@@ -695,7 +702,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public BgObjectInfo GetBgObjectInfo(string fileName)
         {
-            return _officialBgObjectInfoMap.GetOrDefault(fileName);
+            return _bgObjectInfoMap.GetOrDefault(fileName);
         }
 
         private static bool IsPrefabModel(StudioModelStatWrapper model)
@@ -804,6 +811,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
+                if (item is BgObjectItem bg && bg.info != GetBgObjectInfo(bg.info.assetName))
+                {
+                    RemoveItem(item);
+                    return;
+                }
                 if (!string.IsNullOrEmpty(item.fullPath))
                 {
                     if (!File.Exists(item.fullPath))
@@ -1370,6 +1382,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (item != null)
             {
                 item.info = info;
+                item.name = info.name;
+                item.fullPath = info.neiPath;
                 return item;
             }
 
@@ -1389,6 +1403,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 itemName = itemName,
                 itemPath = itemPath,
                 itemType = ModItemType.BgObject,
+                fullPath = info.neiPath,
                 info = info,
             };
 

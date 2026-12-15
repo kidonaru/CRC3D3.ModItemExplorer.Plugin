@@ -7,6 +7,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public sealed class ModelInstance : IDisposable
     {
         private readonly TextureStore _textures;
+        private readonly Action _releaseBundle;
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly List<Material> _materials = new List<Material>();
         private readonly Dictionary<Texture2D, Cubemap> _cubemaps = new Dictionary<Texture2D, Cubemap>();
@@ -20,8 +21,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public IReadOnlyList<Material> Materials => _materials;
         public bool IsDisposed { get; private set; }
 
-        internal ModelInstance(string name, TextureStore textures)
+        internal ModelInstance(string name, TextureStore textures, Action releaseBundle = null)
         {
+            _releaseBundle = releaseBundle;
             _textures = textures;
             Root = new GameObject(ObjectNames.Model + name);
         }
@@ -82,6 +84,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             foreach (var lease in _leases)
                 _textures.Release(lease);
             _leases.Clear();
+            _releaseBundle?.Invoke();
         }
     }
 }

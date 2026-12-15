@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin
 
-COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）、COM3D2.5 本体の背景・小道具、CRC 3D 3 の小道具を探して、CRC 3D 3 のシーンに置く BepInEx プラグインです。
+COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`・`.asset_bg`・`.nei`）、COM3D2.5 本体の背景・小道具、CRC 3D 3 の小道具を探して、CRC 3D 3 のシーンに置く BepInEx プラグインです。
 COM3D2 / COM3D2.5 向けの [COM3D2.ModItemExplorer.Plugin](https://github.com/kidonaru/COM3D2.ModItemExplorer.Plugin) v2.6.0.0 を CRC 3D 3（Unity 2022 / URP）へ移植しました。
 画面と操作は移植元のモデル配置モードと同じです。メイドの着せ替えはできません。
 
@@ -19,6 +19,12 @@ COM3D2 / COM3D2.5 向けの [COM3D2.ModItemExplorer.Plugin](https://github.com/k
 - ゲームフォルダーの `Mod` を読みます。無ければ作ります。
 - **設定 → COM3D2 本体フォルダー** の直下に `Mod` があれば、自動で読み込みます。公式の背景・小道具のキャッシュがなくても Mod は使えます。
 - Mod を足したり書き換えたりしたら、**設定** の **アイテム更新** を押します。一覧は自動では更新されません。
+
+## 背景と小道具の Mod
+
+`.asset_bg` と対応する一覧ファイルを Mod フォルダーに入れ、**設定 → アイテム更新** を押します。小道具は `*_photo_bg_object_list.nei`、背景は `*_bg_list.nei` に対応しています。**Mod** の一覧で `.nei` があるフォルダーを開くと、登録名で選べます。ダブルクリックか **配置** で置けます。
+
+プリセットは `.asset_bg` のファイル名を記録します。復元には一覧と本体の両方が必要です。COM3D2.5 の公式キャッシュは不要です。色とメインテクスチャを CRC のシェーダーで描くため、独自の発光や反射は元の見た目と異なる場合があります。
 
 ## 公式の小道具
 
@@ -140,7 +146,7 @@ UI 倍率、Mod の表示のしかた、検索の範囲、履歴の件数、配�
 ## できないこと
 
 - 衣装として着せることはできません。シーンに置くだけです。
-- CRC 側から `.arc`、`.asset_bg`、MyRoom を直接開くことはできません。CRC 3D 3 本体の prefab は小道具だけを置けます。
+- CRC 側から `.arc`、MyRoom を直接開くことはできません。CRC 3D 3 本体の prefab は小道具だけを置けます。
 - `additem` の無い `.menu`（セット、色替え、削除用）と、`category` が編集できる部位でない `.menu` は一覧に出ません。
 - COM3D2 本体のテクスチャを参照する Mod は、そのテクスチャが CRC に無いので、テクスチャ無しで描きます。ログに警告が出ます。
 - CRC3D3.ShaderServant を導入すると、生成時に外部シェーダーを使えます。該当するマテリアルがない場合は CRC のシェーダーを使います。
