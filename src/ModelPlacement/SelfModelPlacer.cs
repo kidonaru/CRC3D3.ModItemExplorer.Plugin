@@ -622,6 +622,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public bool hasPreview => _preview != null;
         internal float initialScale { get; set; } = 1f;
+        internal float initialYaw { get; set; }
 
         /// <summary>仮配置を出す。同じモデルを仮配置中なら何もしない</summary>
         public void ShowModPreview(string fileName, string filePath)
@@ -668,8 +669,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void UpdatePreviewPose()
         {
-            var pose = SpawnPoint.Preview(_previewView.distance);
-            _previewRoot.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            var position = SpawnPoint.Default(_previewView.distance);
+            _previewRoot.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, initialYaw, 0f));
             _previewRoot.transform.localScale = Vector3.one * initialScale;
         }
 

@@ -194,9 +194,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 yield break;
 
             var root = ((GameObject)screen.obj).transform;
-            var right = GameMain.MainCamera.camera.transform.right;
-            run.Expect(Vector3.Dot(root.right, right.normalized) > 0.999f && Vector3.Dot(root.up, Vector3.up) > 0.999f,
-                "仮配置の向きがカメラの水平角と違う");
+            run.Expect(Quaternion.Angle(root.rotation, Quaternion.AngleAxis(placer.initialYaw, Vector3.up)) < 0.1f,
+                "配置したモデルの向きが初期Y軸回転と違う");
             root.SetPositionAndRotation(Vector3.up * 600f, Quaternion.identity);
             placer.SetLayerType(screen, ModelLayerType.Charactor);
             Physics.SyncTransforms();

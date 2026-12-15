@@ -701,6 +701,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     onChanged = value => { if (!float.IsNaN(value)) placer.initialScale = value; },
                     onReset = () => placer.initialScale = 1f,
                 });
+                view.DrawDragFloatField(new GUIView.DragFloatFieldOption
+                {
+                    label = "回転",
+                    labelWidth = 35,
+                    fieldWidth = 65,
+                    dragSensitivity = ModelTransformRowDrawer.RotationSensitivity,
+                    value = placer.initialYaw,
+                    onChanged = value => { if (!float.IsNaN(value) && !float.IsInfinity(value)) placer.initialYaw = value; },
+                    onReset = () => placer.initialYaw = 0f,
+                });
             }
             catch (Exception e)
             {
