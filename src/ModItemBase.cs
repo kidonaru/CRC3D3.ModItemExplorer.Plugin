@@ -102,7 +102,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     return _thum;
                 }
 
-                return null;
+                return textureManager.modelThumbnails.Get(menu?.fileName);
             }
             set => _thum = value;
         }

@@ -658,9 +658,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             DiscardPreviewContent();
             _preview = loaded;
             _previewRoot = new GameObject(ParentObjectName + " Preview");
-            UpdatePreviewPose();
             SetLayerRecursively(loaded.content, PreviewView.Layer);
-            PlaceContent(loaded, _previewRoot);
+            PlaceContent(loaded, _previewRoot, true);
+            UpdatePreviewPose();
             _previewView.Begin();
             RefreshHighlight();
         }
@@ -734,7 +734,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             UpdatePreviewPose();
         }
 
-        private static void PlaceContent(LoadedModel loaded, GameObject parent)
+        private static void PlaceContent(LoadedModel loaded, GameObject parent, bool visible)
         {
             var t = loaded.content.transform;
             t.SetParent(parent.transform, false);
@@ -744,6 +744,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 t.localRotation = Quaternion.identity;
                 t.localScale = Vector3.one;
             }
+
+            if (!visible) return;
+            if (loaded.placementType == ModelPlacementType.Mod && !string.IsNullOrEmpty(modItemManager.GetMenu(loaded.fileName)?.iconName)) return;
+            TextureManager.instance.modelThumbnails.CaptureOnce(loaded.fileName, loaded.content);
         }
 
         private static HashSet<Renderer> PrepareGamePrefabInstance(GameObject modelGo)
@@ -793,8 +797,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             try
             {
                 wrapperGo.transform.SetParent(GetOrCreateParent().transform, false);
+                PlaceContent(loaded, wrapperGo, visible);
                 wrapperGo.transform.SetPositionAndRotation(position, rotation);
-                PlaceContent(loaded, wrapperGo);
 
                 AddGizmo(wrapperGo);
                 wrapperGo.SetActive(visible);

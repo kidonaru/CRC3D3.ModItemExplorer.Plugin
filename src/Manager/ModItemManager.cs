@@ -748,23 +748,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public Texture2D GetModelThum(StudioModelStatWrapper model)
         {
             var fileName = model?.infoWrapper?.fileName;
-
-            var menu = GetMenu(fileName);
-            if (menu != null)
-            {
-                var thum = TextureManager.instance.GetTexture(menu.iconName, menu.iconData);
-                if (thum != null)
-                {
-                    return thum;
-                }
-            }
-
+            var manager = TextureManager.instance;
             if (IsPrefabModel(model))
             {
-                return PluginInfo.BgObjectIconTexture;
+                return manager.modelThumbnails.GetPrefab(fileName);
             }
 
-            return null;
+            var menu = GetMenu(fileName);
+            return string.IsNullOrEmpty(menu?.iconName)
+                ? manager.modelThumbnails.Get(menu?.fileName ?? fileName)
+                : manager.GetTexture(menu.iconName, menu.iconData);
         }
 
         private MenuInfo GetOrLoadModMenu(string menuFilePath, long lastWriteAt)
