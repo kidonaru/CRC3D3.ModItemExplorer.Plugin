@@ -27,8 +27,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (player == null) return false;
 
             if (!previewOnly) Physics.SyncTransforms();
-            if (!Physics.Raycast(ray, out var hit, distance, LayerMask.GetMask("BackGround"), QueryTriggerInteraction.Ignore)
-                || hit.normal.y < 0.9f)
+            if (!DestinationGround.Raycast(ray, distance, out var hit) || hit.normal.y < 0.9f)
                 return false;
 
             var body = player.CharacterController;

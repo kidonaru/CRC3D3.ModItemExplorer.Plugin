@@ -87,6 +87,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void Exit()
         {
+            DestinationGround.Clear();
             var session = _session;
             if (session == null)
             {
@@ -140,7 +141,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             // カメラが消えたかゲームが種類を戻したなら、ゲームの操作に任せて戻さない
             if (_session != null && (_session.camera == null || _session.camera.cameraType != CameraMain.CameraType.Free))
             {
-                _session = null;
+                Exit();
             }
 
             if (config.freeCameraEnabled && _session == null)
