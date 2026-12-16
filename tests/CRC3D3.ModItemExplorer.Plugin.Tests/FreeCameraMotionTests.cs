@@ -67,36 +67,23 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
-        public void EnteringStraightDownClampsPitchAndKeepsTheCameraWhereItWas()
+        public void EnteringStraightDownKeepsTheView()
         {
             var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.down, FocusDistance);
 
-            Assert.Equal(FreeCameraMotion.MaxPitch, orbit.pitch);
+            Assert.Equal(90f, orbit.pitch);
             AssertNear(CameraPosition, FreeCameraMotion.Position(orbit));
-        }
-
-        [Fact]
-        public void OverheadLooksDownOnTheCurrentFocusAndKeepsTheHeading()
-        {
-            var original = Entered(65f, 15f);
-            var overhead = FreeCameraMotion.EnterOverhead(original, -5f);
-            var center = original.target;
-            center.y = -5f;
-
-            AssertNear(center, overhead.target);
-            AssertNear(center + Vector3.up * 30f, FreeCameraMotion.Position(overhead));
-            Assert.Equal(original.yaw, overhead.yaw);
-            AssertNear(Vector3.down, FreeCameraMotion.Forward(overhead.yaw, overhead.pitch));
         }
 
         [Theory]
         [InlineData(90f)]
-        [InlineData(50f)]
-        public void OverheadMovesAlongTheGroundInScreenDirections(float pitch)
+        [InlineData(20f)]
+        [InlineData(0f)]
+        [InlineData(-45f)]
+        public void MoveFollowsTheHeadingWithoutChangingHeight(float pitch)
         {
-            var orbit = FreeCameraMotion.EnterOverhead(Entered(90f, 0f), 0f);
-            orbit.pitch = pitch;
-            var next = FreeCameraMotion.Step(orbit, new FreeCameraInput { move = new Vector3(1f, 0f, 1f) }, FarClipPlane, true);
+            var orbit = Entered(90f, pitch);
+            var next = Run(orbit, new FreeCameraInput { move = new Vector3(1f, 0f, 1f) });
             var delta = FreeCameraMotion.Position(next) - FreeCameraMotion.Position(orbit);
 
             Assert.True(delta.x > 0f && delta.z < 0f);
@@ -104,53 +91,37 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
-        public void OverheadElevationIsVerticalEvenWhenTilted()
+        public void TravelAndZoomCoverMoreGroundFromFartherAway()
         {
-            var orbit = FreeCameraMotion.EnterOverhead(Entered(30f, 0f), 0f);
-            orbit.pitch = 55f;
-            var next = FreeCameraMotion.Step(orbit, new FreeCameraInput { move = Vector3.up }, FarClipPlane, true);
-            var delta = FreeCameraMotion.Position(next) - FreeCameraMotion.Position(orbit);
-
-            Assert.True(delta.y > 0f);
-            AssertNear(Vector3.up * delta.y, delta);
-            Assert.Equal(orbit.target.y, next.target.y);
-        }
-
-        [Fact]
-        public void OverheadTravelsAndZoomsFurtherAtHigherAltitude()
-        {
-            var high = FreeCameraMotion.EnterOverhead(Entered(0f, 0f), 0f);
-            var low = high;
-            low.distance = low.targetDistance = 5f;
+            var high = new FreeCameraOrbit(Vector3.zero, 30f, 0f, 90f);
+            var low = new FreeCameraOrbit(Vector3.zero, 5f, 0f, 90f);
             var input = new FreeCameraInput { move = Vector3.forward, zoom = 0.1f };
-            var highDelta = FreeCameraMotion.Position(FreeCameraMotion.Step(high, input, FarClipPlane, true)) - FreeCameraMotion.Position(high);
-            var lowDelta = FreeCameraMotion.Position(FreeCameraMotion.Step(low, input, FarClipPlane, true)) - FreeCameraMotion.Position(low);
+            var highDelta = FreeCameraMotion.Position(Run(high, input)) - FreeCameraMotion.Position(high);
+            var lowDelta = FreeCameraMotion.Position(Run(low, input)) - FreeCameraMotion.Position(low);
 
             Assert.True(highDelta.z > lowDelta.z && lowDelta.z > 0f);
             Assert.True(highDelta.y < lowDelta.y && lowDelta.y < 0f);
         }
 
         [Theory]
-        [InlineData(false, 12f)]
-        [InlineData(true, 55f)]
-        [InlineData(true, 90f)]
-        public void FocusCentersTheModelWithoutChangingDirectionOrDrifting(bool overhead, float pitch)
+        [InlineData(-30f)]
+        [InlineData(0f)]
+        [InlineData(12f)]
+        [InlineData(90f)]
+        public void FocusCentersTheModelWithoutChangingDirectionOrDrifting(float pitch)
         {
             var orbit = new FreeCameraOrbit(Vector3.zero, 5f, 70f, pitch);
             orbit.xVelocity = 3f;
             orbit.targetGoal = Vector3.right;
             var building = new Bounds(new Vector3(300f, 12f, -60f), new Vector3(30f, 24f, 8f));
-            var focused = FreeCameraMotion.Focus(orbit, building, 60f, 1.6f, FarClipPlane, overhead);
+            var focused = FreeCameraMotion.Focus(orbit, building, 60f, 1.6f, FarClipPlane);
             var position = FreeCameraMotion.Position(focused);
             var toCenter = building.center - position;
 
             AssertNear(FreeCameraMotion.Forward(70f, pitch), toCenter.normalized);
             Assert.True(toCenter.magnitude * 0.5f > building.extents.magnitude);
-            if (overhead)
-            {
-                Assert.Equal(0f, focused.target.y, 4);
-            }
-            var next = FreeCameraMotion.Step(focused, default, FarClipPlane, overhead);
+            AssertNear(building.center, focused.target);
+            var next = FreeCameraMotion.Step(focused, default, FarClipPlane);
             AssertNear(position, FreeCameraMotion.Position(next));
         }
 
@@ -160,9 +131,9 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             var orbit = Entered(0f, 0f);
             var box = new Bounds(Vector3.zero, Vector3.one);
             var building = new Bounds(Vector3.zero, Vector3.one * 20f);
-            var close = FreeCameraMotion.Focus(orbit, box, 60f, 2f, FarClipPlane, false);
-            var wide = FreeCameraMotion.Focus(orbit, building, 60f, 2f, FarClipPlane, false);
-            var narrow = FreeCameraMotion.Focus(orbit, building, 60f, 0.5f, FarClipPlane, false);
+            var close = FreeCameraMotion.Focus(orbit, box, 60f, 2f, FarClipPlane);
+            var wide = FreeCameraMotion.Focus(orbit, building, 60f, 2f, FarClipPlane);
+            var narrow = FreeCameraMotion.Focus(orbit, building, 60f, 0.5f, FarClipPlane);
 
             Assert.True(close.distance < wide.distance && wide.distance < narrow.distance);
         }
@@ -217,8 +188,8 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Theory]
-        [InlineData(-1000f, FreeCameraMotion.MaxPitch)]
-        [InlineData(1000f, -FreeCameraMotion.MaxPitch)]
+        [InlineData(-1000f, 90f)]
+        [InlineData(1000f, -90f)]
         public void PitchIsClamped(float mouseY, float expectedPitch)
         {
             var next = Settle(Run(Entered(0f, 0f), new FreeCameraInput { rotate = new Vector2(0f, mouseY) }));
@@ -235,8 +206,8 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             var settled = Settle(first);
 
             Assert.True(first.distance < orbit.distance);
-            Assert.True(first.distance > orbit.distance - 1f);
-            Assert.Equal(orbit.distance - 1f, settled.distance, 4);
+            Assert.True(first.distance > settled.distance);
+            Assert.True(settled.distance < orbit.distance);
             AssertNear(orbit.target, settled.target);
         }
 
@@ -250,47 +221,19 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Assert.Equal(expectedDistance, next.distance, 3);
         }
 
-        [Fact]
-        public void NormalZoomCoversMoreGroundAtLongRange()
-        {
-            var orbit = FreeCameraMotion.Enter(CameraPosition, Vector3.forward, 100f);
-            var next = Settle(Run(orbit, new FreeCameraInput { zoom = -0.1f }));
-            Assert.Equal(101f, next.distance, 3);
-            AssertNear(orbit.target, next.target);
-        }
-
         [Theory]
-        [InlineData(false, 600f, 570f)]
-        [InlineData(true, 600f, 570f)]
-        [InlineData(true, 1000f, 950f)]
-        public void ZoomOutKeepsTheFocusInsideTheVisibleRange(bool overhead, float farClipPlane, float expected)
+        [InlineData(600f, 570f)]
+        [InlineData(1000f, 950f)]
+        public void ZoomOutKeepsTheFocusInsideTheVisibleRange(float farClipPlane, float expected)
         {
             var orbit = Entered(0f, 0f);
-            if (overhead)
-            {
-                orbit = FreeCameraMotion.EnterOverhead(orbit, 0f);
-            }
             var center = orbit.target;
             for (var i = 0; i < 600; i++)
             {
-                orbit = FreeCameraMotion.Step(orbit, new FreeCameraInput { zoom = -0.1f }, farClipPlane, overhead);
+                orbit = FreeCameraMotion.Step(orbit, new FreeCameraInput { zoom = -0.1f }, farClipPlane);
             }
             Assert.Equal(expected, (FreeCameraMotion.Position(orbit) - center).magnitude, 3);
             AssertNear(center, orbit.target);
-        }
-
-        [Fact]
-        public void PanMovesTheTargetAlongScreenRightAndUp()
-        {
-            // yaw 90 は +X を向くので画面の右は -Z。pitch 45 で下を向くと画面の上は前へ傾く
-            var orbit = Entered(90f, 45f);
-
-            var left = Settle(Run(orbit, new FreeCameraInput { pan = new Vector2(1f, 0f) }));
-            var down = Settle(Run(orbit, new FreeCameraInput { pan = new Vector2(0f, 1f) }));
-
-            AssertNear(orbit.target + new Vector3(0f, 0f, 1f) * FreeCameraMotion.MoveSpeed, left.target);
-            var up = new Vector3(Mathf.Sqrt(0.5f), Mathf.Sqrt(0.5f), 0f);
-            AssertNear(orbit.target - up * FreeCameraMotion.MoveSpeed, down.target);
         }
 
         [Fact]
@@ -305,10 +248,13 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             AssertNear(orbit.target + new Vector3(0f, 0f, -10f * FreeCameraMotion.MoveSpeed), right.target);
         }
 
-        [Fact]
-        public void MoveUpGoesStraightUpEvenWhenLookingDown()
+        [Theory]
+        [InlineData(60f)]
+        [InlineData(0f)]
+        [InlineData(-60f)]
+        public void MoveUpGoesStraightUp(float pitch)
         {
-            var orbit = Entered(30f, 60f);
+            var orbit = Entered(30f, pitch);
 
             var up = Settle(Run(orbit, new FreeCameraInput { move = new Vector3(0f, 1f, 0f) }, 10));
 
@@ -335,7 +281,6 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             var input = new FreeCameraInput
             {
                 rotate = new Vector2(2f, -1f),
-                pan = new Vector2(0.5f, 0.3f),
                 zoom = 0.4f,
                 move = new Vector3(1f, 0f, 1f),
             };

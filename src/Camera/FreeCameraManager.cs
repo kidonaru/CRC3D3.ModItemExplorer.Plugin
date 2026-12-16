@@ -1,11 +1,10 @@
-using CrcMove.Controller;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// ウィンドウを表示していて設定がオンの間、ゲームのカメラを Free にして COM3D2 と同じ操作で動かす。
+    /// ウィンドウを表示していて設定がオンの間、ゲームのカメラを Free にして動かす。
     /// 抜けるときは入る前の位置と向きへ戻して Target に戻す
     /// </summary>
     public class FreeCameraManager : ManagerBase
@@ -16,7 +15,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public Vector3 savedPosition;
             public Quaternion savedRotation;
             public FreeCameraOrbit orbit;
-            public FreeCameraOrbit? previousOrbit;
             public Vector3? dragAnchor;
             public bool pickingDestination;
             public bool canMoveHere;
@@ -36,8 +34,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _session.canMoveHere = false;
             _session.dragAnchor = null;
         }
-
-        public bool isOverhead => _session?.previousOrbit != null;
 
         private static Config config => ConfigManager.instance.config;
         private static WindowManager windowManager => WindowManager.instance;
@@ -112,28 +108,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var camera = _session.camera.camera;
             _session.dragAnchor = null;
             _session.orbit = FreeCameraMotion.Focus(_session.orbit, bounds, camera.fieldOfView, camera.aspect,
-                camera.farClipPlane, isOverhead);
-        }
-
-        public void ToggleOverhead()
-        {
-            if (_session == null)
-            {
-                return;
-            }
-
-            var orbit = _session.orbit;
-            _session.dragAnchor = null;
-            if (_session.previousOrbit.HasValue)
-            {
-                _session.orbit = _session.previousOrbit.Value;
-                _session.previousOrbit = null;
-                return;
-            }
-
-            _session.previousOrbit = new FreeCameraOrbit(orbit.target, orbit.distance, orbit.yaw, orbit.pitch);
-            var player = PlayerMoveController.Instance;
-            _session.orbit = FreeCameraMotion.EnterOverhead(orbit, player != null ? player.transform.position.y : orbit.target.y);
+                camera.farClipPlane);
         }
 
         public override void Update()
@@ -174,13 +149,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            if (!windowManager.isTyping && !ModelGizmoManager.instance.isDragging && Input.GetKeyDown(KeyCode.F))
-            {
-                ToggleOverhead();
-            }
-
             var input = ReadInput();
-            var orbit = FreeCameraMotion.Step(_session.orbit, input, _session.camera.camera.farClipPlane, isOverhead);
+            var orbit = FreeCameraMotion.Step(_session.orbit, input, _session.camera.camera.farClipPlane);
             _session.orbit = orbit;
             _session.camera.transform.SetPositionAndRotation(
                 FreeCameraMotion.Position(orbit), Quaternion.Euler(orbit.pitch, orbit.yaw, 0f));
@@ -195,33 +165,33 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             var isDragFromOutside = windowManager.isCameraDragFromOutside && !ModelGizmoManager.instance.isDragging;
-            var pan = isDragFromOutside && Input.GetMouseButton(2);
-            if (isOverhead && pan)
+            if (isDragFromOutside && Input.GetMouseButton(2))
             {
-                DragGround(_session);
+                Pan(_session);
             }
             else
             {
                 _session.dragAnchor = null;
             }
 
-            var rotate = Input.GetMouseButton(1) || (!isOverhead && Input.GetMouseButton(0));
-            var mouse = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             return new FreeCameraInput
             {
-                rotate = isDragFromOutside && rotate ? mouse : Vector2.zero,
-                pan = pan && !isOverhead ? mouse : Vector2.zero,
+                rotate = isDragFromOutside && Input.GetMouseButton(1)
+                    ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) : Vector2.zero,
                 zoom = windowManager.isMouseOverWindow ? 0f : Input.GetAxis("Mouse ScrollWheel"),
                 move = new Vector3(KeyAxis(KeyCode.D, KeyCode.A), KeyAxis(KeyCode.E, KeyCode.Q), KeyAxis(KeyCode.W, KeyCode.S)),
                 fast = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
             };
         }
 
-        private static void DragGround(Session session)
+        private static void Pan(Session session)
         {
             var ray = session.camera.camera.ScreenPointToRay(Input.mousePosition);
-            var ground = new Plane(Vector3.up, session.orbit.target);
-            if (!ground.Raycast(ray, out var distance))
+            // 水平に近づくほどドラッグ面を画面と平行にし、地平線付近での急な移動を防ぐ。
+            var pitch = session.orbit.pitch;
+            var planePitch = pitch > 0f ? Mathf.Min(pitch * 2f, 90f) : pitch;
+            var plane = new Plane(FreeCameraMotion.Forward(session.orbit.yaw, planePitch), session.orbit.target);
+            if (!plane.Raycast(ray, out var distance))
             {
                 session.dragAnchor = null;
                 return;
@@ -229,7 +199,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var point = ray.GetPoint(distance);
             session.dragAnchor ??= point;
             var delta = session.dragAnchor.Value - point;
-            delta.y = 0f;
             session.orbit.target += delta;
             session.orbit.targetGoal = session.orbit.target;
         }
@@ -245,7 +214,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 case KeyCode.D:
                 case KeyCode.Q:
                 case KeyCode.E:
-                case KeyCode.F:
                     return true;
                 default:
                     return false;

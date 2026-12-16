@@ -681,11 +681,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     config.freeCameraEnabled = newValue;
                     config.dirty = true;
                 });
-                var camera = FreeCameraManager.instance;
-                if (camera.isActive)
-                {
-                    view.DrawToggle("俯瞰 (F)", camera.isOverhead, 80, 20, _ => camera.ToggleOverhead());
-                }
 
                 var placer = SelfModelPlacer.instance;
                 view.DrawDragFloatField(new GUIView.DragFloatFieldOption
