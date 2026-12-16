@@ -600,7 +600,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     view.currentPos.y += buttonOffsetY;
                     var deleted = view.DrawButton("x", BUTTON_WIDTH, ROW_HEIGHT,
-                        tooltip: model.isDirectory ? "ディレクトリのみ削除し、中身を一つ上へ移動" : "削除");
+                        tooltip: hasChildren ? "子孫を含めて削除" : "削除");
                     view.currentPos.y -= buttonOffsetY;
 
                     if (deleted)

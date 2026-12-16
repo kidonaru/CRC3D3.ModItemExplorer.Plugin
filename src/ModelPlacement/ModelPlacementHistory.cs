@@ -188,7 +188,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        internal void RegisterCreate(IReadOnlyList<StudioModelStatWrapper> models)
+        internal void RegisterPlacement(IReadOnlyList<StudioModelStatWrapper> models, bool deleting = false)
         {
             if (_suppressed) return;
 
@@ -196,27 +196,35 @@ namespace CRC3D3.ModItemExplorer.Plugin
             foreach (var model in models)
             {
                 var state = _placer.BuildPresetItem(model);
-                _baselines[model] = state;
+                if (state == null) return;
+                if (!deleting) _baselines[model] = state;
                 states.Add(state);
             }
 
-            undoStack.Register("モデル配置: " + ResolveDisplayName(states[0], models[0].displayName),
-                () => RunSuppressed(() =>
-                {
-                    for (var i = models.Count - 1; i >= 0; i--)
-                        _placer.DeleteModel(Resolve(models[i]));
-                    ModItemManager.instance.UpdateModelItems();
-                }),
-                () => RunSuppressed(() =>
+            void RemoveGroup()
+            {
+                for (var i = models.Count - 1; i >= 0; i--)
+                    _placer.ReleaseModel(Resolve(models[i]));
+                ModItemManager.instance.UpdateModelItems();
+            }
+
+            void RestoreGroup()
+            {
+                RunSuppressed(() =>
                 {
                     for (var i = 0; i < models.Count; i++)
                     {
                         if (Restore(models[i], states[i])) continue;
-                        for (var j = i - 1; j >= 0; j--) _placer.DeleteModel(Resolve(models[j]));
+                        for (var j = i - 1; j >= 0; j--) _placer.ReleaseModel(Resolve(models[j]));
                         break;
                     }
                     ModItemManager.instance.UpdateModelItems();
-                }));
+                });
+            }
+
+            var name = ResolveDisplayName(states[0], models[0].displayName);
+            if (deleting) undoStack.Register("モデル削除: " + name, RestoreGroup, RemoveGroup);
+            else undoStack.Register("モデル配置: " + name, RemoveGroup, RestoreGroup);
         }
 
         internal void RegisterRename(StudioModelStatWrapper directory, string before, string after)
@@ -226,35 +234,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 () => Resolve(directory).displayName = before,
                 () => Resolve(directory).displayName = after,
                 () => IsAlive(directory));
-        }
-
-        internal void RegisterDelete(StudioModelStatWrapper model)
-        {
-            var state = TryCaptureState(model);
-            if (state == null) return;
-
-            var children = new Dictionary<StudioModelStatWrapper, ModelPlacementPresetItem>();
-            foreach (var child in _placer.modelList)
-            {
-                if (_placer.GetAttachState(child)?.parentModelName == model.name && IsAlive(child))
-                    children.Add(child, _placer.BuildPresetItem(child));
-            }
-
-            undoStack.Register("モデル削除: " + ResolveDisplayName(state, model.displayName),
-                () => RunSuppressed(() =>
-                {
-                    if (!Restore(model, state)) return;
-                    foreach (var child in children)
-                    {
-                        if (IsAlive(child.Key)) ApplyAttachState(child.Key, child.Value);
-                    }
-                    ModItemManager.instance.UpdateModelItems();
-                }),
-                () => RunSuppressed(() =>
-                {
-                    _placer.DeleteModel(Resolve(model));
-                    ModItemManager.instance.UpdateModelItems();
-                }));
         }
 
         private bool Restore(StudioModelStatWrapper model, ModelPlacementPresetItem state)

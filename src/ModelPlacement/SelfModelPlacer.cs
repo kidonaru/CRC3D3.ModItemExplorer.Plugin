@@ -575,7 +575,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 SetEulerAngles(directory, Vector3.zero);
                 t.localScale = Vector3.one;
             });
-            if (directory != null) history.RegisterCreate(new[] { directory });
+            if (directory != null) history.RegisterPlacement(new[] { directory });
             return directory;
         }
 
@@ -868,7 +868,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             try
             {
                 history.RunSuppressed(PlaceParts);
-                history.RegisterCreate(created);
+                history.RegisterPlacement(created);
                 selectedModel = created[0];
                 return selectedModel;
             }
@@ -876,7 +876,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 history.RunSuppressed(() =>
                 {
-                    for (var i = created.Count - 1; i >= 0; i--) DeleteModel(created[i]);
+                    for (var i = created.Count - 1; i >= 0; i--) ReleaseModel(created[i]);
                 });
                 selectedModel = previous;
                 MTEUtils.LogException(e);
@@ -1029,7 +1029,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                 selectedModel = wrapper;
 
-                history.RegisterCreate(new[] { wrapper });
+                history.RegisterPlacement(new[] { wrapper });
 
                 return wrapper;
             }
@@ -1348,29 +1348,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _rotationCaches.Remove(model);
         }
 
-        private void DetachChildModels(StudioModelStatWrapper model)
-        {
-            var parent = model.isDirectory ? GetParentModel(model) : null;
-            var root = (parent?.obj as GameObject ?? GetOrCreateParent()).transform;
-            foreach (var child in _models)
-            {
-                var state = GetAttachState(child);
-                if (child == model || state == null || state.parentModelName != model.name)
-                {
-                    continue;
-                }
-
-                if (parent == null) _attachStates.Remove(child);
-                else state.parentModelName = parent.name;
-                var childGo = child.obj as GameObject;
-                if (childGo != null)
-                {
-                    ReparentKeepingWorld(child, childGo, root);
-                    history.Rebase(child);
-                }
-            }
-        }
-
         private static AttachPoint FindOrCreateAttachPoint(string boneName)
         {
             return AttachPoints.Find(p => p.boneName == boneName)
@@ -1469,8 +1446,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            history.RegisterDelete(model);
+            var models = ModelHierarchy.Rows(_models, GetParentModel, model).ConvertAll(row => row.model);
+            history.RegisterPlacement(models, deleting: true);
+            for (var i = models.Count - 1; i >= 0; i--)
+                ReleaseModel(models[i]);
+        }
 
+        internal void ReleaseModel(StudioModelStatWrapper model)
+        {
             if (selectedModel == model)
             {
                 selectedModel = null;
@@ -1478,8 +1461,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                DetachChildModels(model);
-
                 var go = model.obj as GameObject;
                 if (go != null)
                 {
@@ -1532,7 +1513,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 foreach (var model in destroyed)
                 {
                     MTEUtils.LogWarning("配置したモデルが外から破棄されたため片付けます。{0}", model.displayName);
-                    DeleteModel(model);
+                    ReleaseModel(model);
                 }
             });
             modItemManager.UpdateModelItems();
@@ -1546,7 +1527,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 foreach (var model in modelList)
                 {
-                    DeleteModel(model);
+                    ReleaseModel(model);
                 }
             });
             history.InvalidateAll();

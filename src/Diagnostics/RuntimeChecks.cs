@@ -405,16 +405,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var beforeAttach = Snapshot();
             run.Expect(placer.AttachToModel(models[1], models[0], ""), "親モデルに接続できない");
             var template = placer.BuildTemplate(models[0]);
+            template.parts.Add(new ModelTemplate.Part { parentIndex = 1, model = template.parts[1].model });
             history.undoStack.Undo();
             ExpectSnapshot(run, beforeAttach, "親子接続を Undo した後");
             placer.ShowTemplatePreview(new ModelTemplateItem { template = template, itemPath = LifecyclePreset });
             var parent = placer.CommitPreview(0, true);
-            run.Expect(parent != null && placer.modelCount == models.Count + 2, "親子を配置できない");
+            run.Expect(parent != null && placer.modelCount == models.Count + 3, "親子と孫を配置できない");
             if (parent == null) yield break;
             var placed = Snapshot();
             placer.DeleteModel(parent);
+            ExpectSnapshot(run, beforeAttach, "親モデルと子孫を削除した後");
             history.undoStack.Undo();
             ExpectSnapshot(run, placed, "親削除を Undo した後");
+            history.undoStack.Redo();
+            ExpectSnapshot(run, beforeAttach, "親削除を Redo した後");
+            history.undoStack.Undo();
+            ExpectSnapshot(run, placed, "親削除を再度 Undo した後");
             history.undoStack.Undo();
             ExpectSnapshot(run, beforeAttach, "テンプレート配置を Undo した後");
             history.undoStack.Redo();
@@ -468,12 +474,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var template = placer.BuildTemplate(root);
             run.Expect(template.parts.Count == 3 && template.parts[1].model.directoryName == "手前"
                 && template.parts[2].parentIndex == 1, "テンプレートの階層が変わった");
-            placer.DeleteModel(child);
-            run.Expect(placer.GetParentModel(model) == root, "ディレクトリ削除後に中身が一つ上に残らない");
+            var grouped = Snapshot();
+            placer.DeleteModel(root);
+            run.Expect(placer.FindModelByName(root.name) == null && placer.FindModelByName(child.name) == null &&
+                placer.FindModelByName(model.name) == null, "ディレクトリ削除後に中身が残っている");
+            var deleted = Snapshot();
+            undo.Undo();
+            ExpectSnapshot(run, grouped, "ディレクトリ削除を Undo した後");
+            undo.Redo();
+            ExpectSnapshot(run, deleted, "ディレクトリ削除を Redo した後");
+            undo.Undo();
+            model = placer.FindModelByName(model.name);
+            run.Expect(placer.GetParentModel(model)?.displayName == "手前", "削除の Undo で階層が戻らない");
             run.Expect(Vector3.Distance(position, ((GameObject)model.obj).transform.position) < 0.001f,
                 "ディレクトリを介して移動するとモデルの位置が変わる");
-            undo.Undo();
-            run.Expect(placer.GetParentModel(model)?.displayName == "手前", "削除の Undo で階層が戻らない");
             undo.Undo();
             run.Expect(placer.GetParentModel(model)?.displayName == "入口", "改名の Undo で名前が戻らない");
             undo.Undo();

@@ -497,7 +497,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     MTEUtils.LogException(e);
                 }
-                RemoveItem(item);
+                UpdateModelItems();
                 return;
             }
         }
