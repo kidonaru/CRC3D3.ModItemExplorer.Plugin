@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
 
@@ -21,7 +22,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _comboBox = new GUIComboBox<StudioModelStatWrapper>
             {
                 items = _candidates,
-                getName = (model, _) => model == null ? "なし" : modItemManager.GetModelDisplayName(model),
+                getName = (model, _) => model == null ? "なし" :
+                    (model.isDirectory ? "[ディレクトリ] " : "") + modItemManager.GetModelDisplayName(model),
             };
         }
 
@@ -30,12 +32,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             _candidates.Clear();
             _candidates.Add(null);
-            foreach (var candidate in placer.modelList)
+            foreach (var candidate in placer.modelList.OrderByDescending(m => m.isDirectory))
             {
-                if (placer.CanAttachToModel(model, candidate))
-                {
-                    _candidates.Add(candidate);
-                }
+                if (placer.CanAttachToModel(model, candidate)) _candidates.Add(candidate);
             }
 
             var parent = placer.GetParentModel(model);

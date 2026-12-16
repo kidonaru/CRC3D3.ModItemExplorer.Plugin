@@ -30,7 +30,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private bool _focusInWindow = false;
 
         /// <summary>自プラグインのウィンドウの入力欄にキーボードのフォーカスがあるか</summary>
-        public bool isTyping => modelOperationWindow?.isRegisteringTemplate == true
+        public bool isTyping => modelOperationWindow?.isNamingModel == true
             || (_focusInWindow && GUIUtility.keyboardControl != 0);
 
         /// <summary>カーソルの位置と別にゲーム UI の入力を止める。EventSystem.enabled を直接書き換えず、これを立てる</summary>
@@ -85,7 +85,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void UpdateInputBlock()
         {
-            var isMouseOverWindow = modelOperationWindow.isRegisteringTemplate;
+            var isMouseOverWindow = modelOperationWindow.isNamingModel;
             foreach (var window in windows)
             {
                 var tabWindow = window as ITabVisibleWindow;

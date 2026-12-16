@@ -832,6 +832,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return null;
             }
 
+            if (model.isDirectory) return model.displayName;
             var baseName = GetModelBaseName(model);
             if (string.IsNullOrEmpty(baseName))
             {
@@ -1219,6 +1220,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public void UpdateModelItem(StudioModelStatWrapper model)
         {
+            if (model.isDirectory) return;
             try
             {
                 var itemName = GetModelItemName(model);

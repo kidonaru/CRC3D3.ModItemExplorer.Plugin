@@ -159,7 +159,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             foreach (var pair in _gizmos)
             {
                 var gizmo = pair.Value;
-                if (gizmo.tool == GizmoTool.None)
+                if (gizmo.tool == GizmoTool.None || pair.Key == null || !pair.Key.activeInHierarchy)
                 {
                     continue;
                 }
@@ -223,7 +223,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             foreach (var gizmo in _gizmos.Values)
             {
-                gizmo.Draw(camera);
+                if (gizmo.target != null && gizmo.target.gameObject.activeInHierarchy) gizmo.Draw(camera);
             }
         }
 

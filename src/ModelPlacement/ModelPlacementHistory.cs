@@ -219,6 +219,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }));
         }
 
+        internal void RegisterRename(StudioModelStatWrapper directory, string before, string after)
+        {
+            if (_suppressed) return;
+            undoStack.Register("ディレクトリ名変更: " + after,
+                () => Resolve(directory).displayName = before,
+                () => Resolve(directory).displayName = after,
+                () => IsAlive(directory));
+        }
+
         internal void RegisterDelete(StudioModelStatWrapper model)
         {
             var state = TryCaptureState(model);

@@ -11,6 +11,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public object obj { get; set; }
         public string pluginName { get; set; }
         public bool visible { get; set; }
+        public bool isDirectory => infoWrapper?.placementType == ModelPlacementType.Directory;
 
         internal List<(Collider collider, Renderer sky)> colliders;
         public bool hasSky { get; internal set; }

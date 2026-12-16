@@ -13,7 +13,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public static int MIN_WINDOW_HEIGHT =>
             HEADER_HEIGHT + (int)(GUIView.defaultPadding.y * 2 + GUIView.defaultMargin * 3)
-            + ROW_HEIGHT + MIN_MODEL_LIST_HEIGHT + HORIZONTAL_LINE_HEIGHT
+            + ROW_HEIGHT * 2 + (int)GUIView.defaultMargin + MIN_MODEL_LIST_HEIGHT + HORIZONTAL_LINE_HEIGHT
             + (ROW_HEIGHT + (int)GUIView.defaultMargin) * BOTTOM_ROW_COUNT;
 
         public readonly static int ROW_HEIGHT = 20;
@@ -77,10 +77,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private readonly ModelParentRowDrawer _parentRowDrawer = new ModelParentRowDrawer();
 
         private string _presetName = "";
-        private TemplateDialog _templateDialog;
+        private ModelNameDialog _nameDialog;
+        private StudioModelStatWrapper _dragSource;
+        private Vector2 _dragStart;
+        private bool _dragging;
         private readonly HashSet<StudioModelStatWrapper> _collapsed = new HashSet<StudioModelStatWrapper>();
         private StudioModelStatWrapper _lastSelection;
-        internal bool isRegisteringTemplate => _templateDialog != null;
+        private StudioModelStatWrapper _lastParent;
+        internal bool isNamingModel => _nameDialog != null;
 
         private List<string> _presetNames = new List<string>();
 
@@ -177,9 +181,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             isShowWnd = showWnd;
-            if (!showWnd || !isTabVisible || (_templateDialog != null && _templateDialog.root != selectedModel))
+            if (!showWnd || !isTabVisible || (_nameDialog?.root != null && _nameDialog.root != selectedModel))
             {
-                _templateDialog = null;
+                _nameDialog = null;
             }
         }
 
@@ -195,7 +199,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             base.Close();
 
             _userVisible = false;
-            _templateDialog = null;
+            _nameDialog = null;
 
             placer.isModelEditMode = false;
         }
@@ -205,14 +209,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             _collapsed.Clear();
             _lastSelection = null;
-            _templateDialog = null;
+            _lastParent = null;
+            _nameDialog = null;
             selectedModel = null;
         }
 
         public override void OnGUI()
         {
             base.OnGUI();
-            _templateDialog?.Draw();
+            _nameDialog?.Draw();
         }
 
         protected override void DrawContent()
@@ -234,6 +239,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             if (_tabType == TabType.操作)
             {
+                DrawDirectoryActions(view);
                 DrawModelList(view);
 
                 view.DrawHorizontalLine();
@@ -246,7 +252,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (view.DrawButton("テンプレートに登録", -1, ROW_HEIGHT,
                     placer.HasChildren(selectedModel), tooltip: "子モデルを持つ親を選択して、一式を登録"))
                 {
-                    _templateDialog = new TemplateDialog(selectedModel, () => _templateDialog = null);
+                    OpenNameDialog(ModelNameDialog.Purpose.Template, selectedModel);
                 }
             }
             else
@@ -399,6 +405,26 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.EndScrollView();
         }
 
+        private void OpenNameDialog(ModelNameDialog.Purpose purpose, StudioModelStatWrapper model)
+        {
+            _nameDialog = new ModelNameDialog(purpose, model, () => _nameDialog = null);
+        }
+
+        private void DrawDirectoryActions(GUIView view)
+        {
+            var model = selectedModel;
+            view.BeginHorizontal();
+            if (view.DrawButton("＋ディレクトリ", 112, ROW_HEIGHT, tooltip: "最上位に追加。モデルをドラッグして中へ移動できます"))
+                OpenNameDialog(ModelNameDialog.Purpose.CreateDirectory, null);
+            if (view.DrawButton("＋子ディレクトリ", 120, ROW_HEIGHT, model != null, tooltip: "選択中の項目の中に追加"))
+                OpenNameDialog(ModelNameDialog.Purpose.CreateDirectory, model);
+            if (view.DrawButton("名前変更", 70, ROW_HEIGHT, model?.isDirectory == true))
+                OpenNameDialog(ModelNameDialog.Purpose.RenameDirectory, model);
+            if (view.DrawButton("最上位へ", 70, ROW_HEIGHT, placer.GetParentModel(model) != null))
+                placer.Attach(model, null, null);
+            view.EndLayout();
+        }
+
         private float GetModelListHeight(GUIView view)
         {
             var bottomHeight = HORIZONTAL_LINE_HEIGHT + view.margin
@@ -472,10 +498,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private void DrawModelList(GUIView view)
         {
             _collapsed.RemoveWhere(model => (model.obj as GameObject) == null);
-            if (_lastSelection != selectedModel)
+            var currentParent = placer.GetParentModel(selectedModel);
+            var selectionChanged = _lastSelection != selectedModel || _lastParent != currentParent;
+            if (selectionChanged)
             {
                 _lastSelection = selectedModel;
-                for (var parent = placer.GetParentModel(selectedModel); parent != null; parent = placer.GetParentModel(parent))
+                _lastParent = currentParent;
+                for (var parent = currentParent; parent != null; parent = placer.GetParentModel(parent))
                 {
                     _collapsed.Remove(parent);
                 }
@@ -484,11 +513,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var listTop = view.currentPos.y;
             var listHeight = GetModelListHeight(view);
+            if (selectionChanged && selectedModel?.isDirectory == true)
+            {
+                var index = models.FindIndex(row => row.model == selectedModel);
+                var y = index * (MODEL_ROW_HEIGHT + view.margin);
+                view.scrollPosition.y = Mathf.Clamp(view.scrollPosition.y, Mathf.Max(0, y + MODEL_ROW_HEIGHT - listHeight), y);
+            }
 
             // BeginScrollView は padding を無視するため、padding.y を自前で足す
             view.currentPos.y += view.padding.y;
 
+            var mouse = Event.current.mousePosition;
+            var dragId = GUIUtility.GetControlID(FocusType.Passive);
             view.BeginScrollView(-1, listHeight, GUIView.AutoScrollViewRect, false, true);
+            var inside = view.scrollViewRect.Contains(mouse);
+            StudioModelStatWrapper target = null;
+            var ev = Event.current;
+            if (GUIUtility.hotControl != dragId) _dragSource = null;
+            if (_dragSource != null && ev.type == EventType.MouseDrag && (mouse - _dragStart).sqrMagnitude > 16)
+            {
+                _dragging = true;
+                ev.Use();
+            }
 
             if (models.Count == 0)
             {
@@ -508,9 +554,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var selected = model == selectedModel;
                 view.BeginHorizontal();
                 {
-                    if (selected)
+                    var row = view.GetDrawRect(rowWidth, MODEL_ROW_HEIGHT);
+                    if (inside && row.Contains(ev.mousePosition) && GUI.enabled && _dragSource != null)
+                        target = model;
+                    if (target == model && _dragging && model.isDirectory && placer.CanAttachToModel(_dragSource, model))
+                        FillRect(row, new Color(0.05f, 0.55f, 0.45f, 0.8f));
+                    else if (selected)
                     {
-                        FillRect(view.GetDrawRect(rowWidth, MODEL_ROW_HEIGHT), new Color(0f, 0.2f, 0.26f, 0.75f));
+                        FillRect(row, new Color(0f, 0.2f, 0.26f, 0.75f));
                     }
                     var buttonOffsetY = (MODEL_ROW_HEIGHT - ROW_HEIGHT) * 0.5f;
 
@@ -531,14 +582,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     }
                     view.NextElement(fold);
                     view.currentPos.y -= buttonOffsetY;
+                    var handle = view.GetDrawRect(nameWidth - indent + MODEL_ROW_HEIGHT + view.margin, MODEL_ROW_HEIGHT);
+                    if (inside && GUI.enabled && ev.type == EventType.MouseDown && ev.button == 0 &&
+                        handle.Contains(ev.mousePosition))
+                    {
+                        _dragSource = model;
+                        _dragStart = mouse;
+                        _dragging = false;
+                        GUIUtility.hotControl = dragId;
+                        ev.Use();
+                    }
                     DrawModelThumb(view, model);
 
                     view.DrawLabel(modItemManager.GetModelDisplayName(model), nameWidth - indent, MODEL_ROW_HEIGHT,
-                        textColor: selected ? GUIView.option.accentColor : Color.white,
-                        onClickAction: () => ClickModel(model));
+                        textColor: selected ? GUIView.option.accentColor : model.isDirectory ? FolderColor : Color.white,
+                        tooltip: model.isDirectory ? "ここにモデルやディレクトリをドラッグ" : null);
 
                     view.currentPos.y += buttonOffsetY;
-                    var deleted = view.DrawButton("x", BUTTON_WIDTH, ROW_HEIGHT);
+                    var deleted = view.DrawButton("x", BUTTON_WIDTH, ROW_HEIGHT,
+                        tooltip: model.isDirectory ? "ディレクトリのみ削除し、中身を一つ上へ移動" : "削除");
                     view.currentPos.y -= buttonOffsetY;
 
                     if (deleted)
@@ -551,6 +613,23 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             view.EndScrollView();
+
+            if (ev.type == EventType.MouseUp && GUIUtility.hotControl == dragId && ev.button == 0)
+            {
+                GUIUtility.hotControl = 0;
+                ev.Use();
+                if (_dragging && target?.isDirectory == true && placer.GetParentModel(_dragSource) != target &&
+                    placer.CanAttachToModel(_dragSource, target))
+                {
+                    placer.AttachToModelFromUI(_dragSource, target);
+                    _collapsed.Remove(target);
+                    selectedModel = _dragSource;
+                }
+                else if (!_dragging && target != null && target == _dragSource)
+                    ClickModel(target);
+                _dragSource = null;
+                _dragging = false;
+            }
 
             // EndScrollView は currentPos を絶対座標で書き戻すため、一覧の直下へ戻す
             view.currentPos.y = listTop + listHeight + view.margin;
@@ -567,8 +646,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             selectedModel = selectedModel == model ? null : model;
         }
 
+        private static readonly Color FolderColor = new Color(1f, 0.82f, 0.4f);
+
         private void DrawModelThumb(GUIView view, StudioModelStatWrapper model)
         {
+            if (model.isDirectory)
+            {
+                var rect = view.GetDrawRect(MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT);
+                if (Event.current.type == EventType.Repaint && !view.IsOutOfScrollView(rect))
+                {
+                    FillRect(new Rect(rect.x + 5, rect.y + 8, 11, 5), FolderColor);
+                    FillRect(new Rect(rect.x + 5, rect.y + 11, 26, 17), new Color(0.8f, 0.53f, 0.18f));
+                    FillRect(new Rect(rect.x + 5, rect.y + 14, 26, 14), FolderColor);
+                }
+                view.NextElement(rect);
+                return;
+            }
             var thumb = modItemManager.GetModelThum(model);
             if (thumb == null)
             {
@@ -576,8 +669,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT, Color.white,
-                EventType.MouseDown, _ => ClickModel(model));
+            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT, Color.white);
         }
 
         private void DrawGizmoRow(GUIView view)
@@ -639,6 +731,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             _maidAttachRowDrawer.Draw(view, model, "親メイド", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
             _parentRowDrawer.Draw(view, model, "親モデル", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
+            if (model.isDirectory) return;
             DrawLayerRow(view, model);
 
             view.BeginHorizontal();

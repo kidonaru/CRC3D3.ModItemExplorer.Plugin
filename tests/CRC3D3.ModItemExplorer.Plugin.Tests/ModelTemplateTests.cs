@@ -58,6 +58,35 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void RestoresNamedDirectoriesAndEmptyBranches()
+        {
+            using var dir = new TempDir();
+            var path = dir.Combine("回廊.xml");
+            var template = new ModelTemplate();
+            void Add(int parent, string name) => template.parts.Add(new ModelTemplate.Part
+            {
+                parentIndex = parent,
+                model = new ModelPlacementPresetItem
+                {
+                    fileName = "__MIE_Directory__", type = ModelPlacementType.Directory, directoryName = name,
+                },
+            });
+            Add(-1, "回廊");
+            Add(0, "手前");
+            template.parts.Add(new ModelTemplate.Part
+            {
+                parentIndex = 1, model = new ModelPlacementPresetItem { fileName = "床.menu" },
+            });
+            Add(0, "奥");
+            template.Save(path);
+            var parts = ModelTemplate.Read(path).parts;
+            Assert.Equal(new[] { ("回廊", -1), ("手前", 0), (null, 1), ("奥", 0) },
+                parts.ConvertAll(p => (p.model.directoryName, p.parentIndex)));
+            Assert.Equal(ModelPlacementType.Directory, parts[3].model.type);
+            Assert.Equal("床.menu", parts[2].model.fileName);
+        }
+
+        [Fact]
         public void RejectsSelfParentingOnLoad()
         {
             using var dir = new TempDir();

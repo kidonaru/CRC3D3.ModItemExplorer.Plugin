@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Xml.Serialization;
 using COM3D2.MotionTimelineEditor;
 using UnityEngine;
@@ -71,6 +72,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
+            if (model.isDirectory) content = (GameObject)model.obj;
             Bounds? bounds = null;
             foreach (var renderer in content.GetComponentsInChildren<Renderer>(true))
             {
@@ -437,7 +439,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (_isModelEditMode && config.modelSelectHighlight
                 && selectedModel != null && _modelContents.TryGetValue(selectedModel, out content))
             {
-                BeginHighlight(content, SelectedHighlightColor);
+                BeginHighlight(selectedModel.isDirectory ? (GameObject)selectedModel.obj : content, SelectedHighlightColor);
             }
         }
 
@@ -489,7 +491,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         internal List<(StudioModelStatWrapper model, int depth, int parentIndex, bool hasChildren)> GetModelRows(
             ISet<StudioModelStatWrapper> collapsed)
-            => ModelHierarchy.Rows(_models, GetParentModel, collapsed: collapsed);
+            => ModelHierarchy.Rows(_models.OrderByDescending(model => model.isDirectory), GetParentModel, collapsed: collapsed);
 
         internal bool HasChildren(StudioModelStatWrapper model)
             => model != null && _models.Exists(child => GetAttachState(child)?.parentModelName == model.name);
@@ -522,6 +524,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public string fileName;
             public string filePath;
             public string placementType;
+            public string directoryName;
             public HashSet<Renderer> skyParts;
 
             public void Discard()
@@ -543,6 +546,48 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public StudioModelStatWrapper CreateGameModel(string assetName, int group, bool visible)
         {
             return Register(LoadGameModel(assetName), group, visible, SpawnPoint.Default());
+        }
+
+        private static LoadedModel LoadDirectory(string name) => new LoadedModel
+        {
+            content = new GameObject("Directory"),
+            fileName = "__MIE_Directory__",
+            placementType = ModelPlacementType.Directory,
+            directoryName = string.IsNullOrWhiteSpace(name) ? "ディレクトリ" : name.Trim(),
+        };
+
+        public StudioModelStatWrapper CreateDirectory(string name, StudioModelStatWrapper parent = null)
+        {
+            if (string.IsNullOrWhiteSpace(name) || (parent != null && !_models.Contains(parent))) return null;
+            StudioModelStatWrapper directory = null;
+            history.RunSuppressed(() =>
+            {
+                directory = Register(LoadDirectory(name), 0, true, SpawnPoint.Default());
+                if (directory == null || parent == null) return;
+                if (!AttachToModel(directory, parent, ""))
+                {
+                    DeleteModel(directory);
+                    directory = null;
+                    return;
+                }
+                var t = ((GameObject)directory.obj).transform;
+                t.localPosition = Vector3.zero;
+                SetEulerAngles(directory, Vector3.zero);
+                t.localScale = Vector3.one;
+            });
+            if (directory != null) history.RegisterCreate(new[] { directory });
+            return directory;
+        }
+
+        public bool RenameDirectory(StudioModelStatWrapper directory, string name)
+        {
+            if (directory?.isDirectory != true || !_models.Contains(directory) || string.IsNullOrWhiteSpace(name)) return false;
+            name = name.Trim();
+            if (directory.displayName == name) return true;
+            var before = directory.displayName;
+            directory.displayName = name;
+            history.RegisterRename(directory, before, name);
+            return true;
         }
 
         private LoadedModel LoadModModel(string fileName, string filePath)
@@ -898,7 +943,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 t.localScale = Vector3.one;
             }
 
-            if (!visible) return;
+            if (!visible || loaded.placementType == ModelPlacementType.Directory) return;
             if (loaded.placementType == ModelPlacementType.Mod && !string.IsNullOrEmpty(modItemManager.GetMenu(loaded.fileName)?.iconName)) return;
             TextureManager.instance.modelThumbnails.CaptureOnce(loaded.fileName, loaded.content);
         }
@@ -961,7 +1006,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     group = resolvedGroup,
                     name = modelName,
-                    displayName = modelName,
+                    displayName = loaded.directoryName ?? modelName,
                     obj = wrapperGo,
                     pluginName = PluginName,
                     visible = visible,
@@ -1303,12 +1348,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _rotationCaches.Remove(model);
         }
 
-        /// <summary>
-        /// Unity は親を破棄すると子も破棄するため、model に付いた子モデルを削除の前に配置ルートへ戻す。履歴には積まない
-        /// </summary>
         private void DetachChildModels(StudioModelStatWrapper model)
         {
-            var root = GetOrCreateParent().transform;
+            var parent = model.isDirectory ? GetParentModel(model) : null;
+            var root = (parent?.obj as GameObject ?? GetOrCreateParent()).transform;
             foreach (var child in _models)
             {
                 var state = GetAttachState(child);
@@ -1317,7 +1360,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     continue;
                 }
 
-                _attachStates.Remove(child);
+                if (parent == null) _attachStates.Remove(child);
+                else state.parentModelName = parent.name;
                 var childGo = child.obj as GameObject;
                 if (childGo != null)
                 {
@@ -1727,6 +1771,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 fileName = fileName,
                 filePath = model.infoWrapper?.filePath,
                 type = model.infoWrapper?.placementType ?? ModelPlacementType.Mod,
+                directoryName = model.isDirectory ? model.displayName : null,
                 group = model.group,
                 visible = model.visible,
                 skyVisible = model.skyVisible,
@@ -1790,6 +1835,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private LoadedModel LoadPresetModel(ModelPlacementPresetItem item)
         {
+            if (item.type == ModelPlacementType.Directory) return LoadDirectory(item.directoryName);
             if (item.type == ModelPlacementType.Prefab)
             {
                 return LoadGameModel(item.fileName);

@@ -422,6 +422,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             history.undoStack.Undo();
             ExpectSnapshot(run, beforeAttach, "テンプレート配置を再度 Undo した後");
 
+            run.phase = "directory";
+            ExpectDirectories(run, models[1]);
+            ExpectSnapshot(run, beforeAttach, "ディレクトリ操作を Undo した後");
+
             run.phase = "preset";
             var saved = Snapshot();
             placer.SavePreset(LifecyclePreset);
@@ -450,6 +454,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
             placer.DeleteAll();
             yield return null;
             run.Expect(IsCensusZero(), "全削除の次のフレームの Census が 0 でない: " + Census());
+        }
+
+        private static void ExpectDirectories(LifecycleRun run, StudioModelStatWrapper model)
+        {
+            var undo = placer.history.undoStack;
+            var root = placer.CreateDirectory("回廊");
+            var child = placer.CreateDirectory("入口", root);
+            var position = ((GameObject)model.obj).transform.position;
+            run.Expect(placer.AttachToModel(model, child, ""), "ディレクトリに移せない");
+            run.Expect(!placer.CanAttachToModel(root, child), "自分の子に移動できる");
+            placer.RenameDirectory(child, "手前");
+            var template = placer.BuildTemplate(root);
+            run.Expect(template.parts.Count == 3 && template.parts[1].model.directoryName == "手前"
+                && template.parts[2].parentIndex == 1, "テンプレートの階層が変わった");
+            placer.DeleteModel(child);
+            run.Expect(placer.GetParentModel(model) == root, "ディレクトリ削除後に中身が一つ上に残らない");
+            run.Expect(Vector3.Distance(position, ((GameObject)model.obj).transform.position) < 0.001f,
+                "ディレクトリを介して移動するとモデルの位置が変わる");
+            undo.Undo();
+            run.Expect(placer.GetParentModel(model)?.displayName == "手前", "削除の Undo で階層が戻らない");
+            undo.Undo();
+            run.Expect(placer.GetParentModel(model)?.displayName == "入口", "改名の Undo で名前が戻らない");
+            undo.Undo();
+            undo.Undo();
+            undo.Undo();
         }
 
         private static void ExpectRecreatedPlacementKeepsLaterEntries(LifecycleRun run, string path, string initial)

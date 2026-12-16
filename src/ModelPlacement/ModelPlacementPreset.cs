@@ -6,6 +6,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public const string Mod = "Mod";
         public const string Prefab = "Prefab";
+        public const string Directory = "Directory";
     }
 
     public class ModelPlacementPresetItem
@@ -16,6 +17,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public string filePath;
 
         public string type = ModelPlacementType.Mod;
+        public string directoryName;
 
         public int group;
         public bool visible = true;
