@@ -183,9 +183,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static LifecycleRun _lifecycle;
 
         /// <summary>
-        /// SelfModelPlacer だけを通して、置く、削除、動かす、隠す、キャラの頭にアタッチする、
-        /// プリセットの保存と全削除と読込、外からの破棄、モデル再読込、全削除を rounds 回繰り返す。
-        /// 配置の状態をプリセットの読込の後に比べる。今の配置は消える。
+        /// SelfModelPlacer と ModelPlacementHistory だけを通して、置く、動かす、隠す、キャラの頭にアタッチする、
+        /// Undo と Redo、プリセットの保存と全削除と読込、外からの破棄、モデル再読込、全削除を rounds 回繰り返す。
+        /// 各段の配置の状態を、Undo と Redo の後とプリセットの読込の後に比べる。今の配置と履歴は消える。
         /// menus は ; 区切りの .menu の名前 (省くと代表の 5 つ)。結果は LifecycleReport で読む
         /// </summary>
         public static string StartLifecycle(int rounds, string menus = null)
@@ -252,6 +252,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private static IEnumerator Round(LifecycleRun run, List<string> paths)
         {
             var rng = new System.Random(run.round);
+            var history = placer.history;
+            var snapshots = new List<string> { Snapshot() };
 
             run.phase = "collision";
             placer.ShowGamePreview("crc_odogu_salonscreen");
@@ -289,18 +291,38 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     yield break;
                 }
                 models.Add(model);
+                snapshots.Add(Snapshot());
             }
             run.Expect(CountOurs<Mesh>() == models.Count, $"Mesh の数 {CountOurs<Mesh>()} が配置の数 {models.Count} と違う");
 
-            run.phase = "delete";
-            var removed = models[models.Count - 1];
-            placer.DeleteModel(removed);
-            models.Remove(removed);
+            run.phase = "create-undo";
+            run.Expect(history.undoStack.Undo() != null, "配置を Undo できない");
+            ExpectSnapshot(run, snapshots[snapshots.Count - 2], "配置を Undo した後");
+            run.Expect(history.undoStack.Redo() != null, "配置を Redo できない");
+            ExpectSnapshot(run, snapshots[snapshots.Count - 1], "配置を Redo した後");
+
+            run.phase = "delete-undo";
+            var added = Snapshot();
+            placer.DeleteModel(placer.modelList[1]);
+            var deleted = Snapshot();
+            run.Expect(history.undoStack.Undo() != null, "削除を Undo できない");
+            ExpectSnapshot(run, added, "削除を Undo した後");
+            run.Expect(history.undoStack.Redo() != null, "削除を Redo できない");
+            ExpectSnapshot(run, deleted, "削除を Redo した後");
+            run.Expect(history.undoStack.Undo() != null, "削除をもう一度 Undo できない");
+            ExpectSnapshot(run, added, "削除をもう一度 Undo した後");
             yield return null;
-            run.Expect(!placer.modelList.Contains(removed) && placer.modelCount == models.Count, "削除した配置が一覧に残る");
-            run.Expect(CountOurs<Mesh>() == models.Count, $"削除した後の Mesh の数 {CountOurs<Mesh>()} が配置の数 {models.Count} と違う");
+
+            run.phase = "recreate";
+            ExpectRecreatedPlacementKeepsLaterEntries(run, paths[0], added);
+            yield return null;
+
+            models = placer.modelList;
+            models[0].collisionEnabled = false;
+            snapshots = new List<string> { Snapshot() };
 
             run.phase = "pose";
+            history.UpdateTransformAggregation(placer.modelList, true);
             foreach (var model in models)
             {
                 var item = placer.BuildPresetItem(model);
@@ -315,12 +337,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 item.sclZ = Rand(rng, 0.5f, 2f);
                 placer.ApplyTransform(model, item);
                 run.Expect(Describe(placer.BuildPresetItem(model)) == Describe(item), "ApplyTransform の値がそのまま残らない: " + model.name);
+                history.UpdateTransformAggregation(placer.modelList, true);
+                snapshots.Add(Snapshot());
             }
 
             run.phase = "visible";
-            models[0].collisionEnabled = false;
             placer.SetVisible(models[1], false);
             run.Expect(!((GameObject)models[1].obj).activeSelf, "非表示にならない");
+            snapshots.Add(Snapshot());
 
             run.phase = "attach";
             var maids = MTEUtils.GetReadyMaidList();
@@ -336,7 +360,45 @@ namespace CRC3D3.ModItemExplorer.Plugin
             run.Expect(wrapper.parent == maid.body0.GetBone(AttachBone), "頭のボーンの子にならない");
             run.attachScale = $"{MTEUtils.GetMaidName(maid)} bone.lossyScale={wrapper.parent.lossyScale.ToString("F4")}"
                 + $" model.localScale={wrapper.localScale.ToString("F4")} model.lossyScale={wrapper.lossyScale.ToString("F4")}";
+            snapshots.Add(Snapshot());
             yield return null;
+
+            run.phase = "undo";
+            for (var k = snapshots.Count - 2; k >= 0; k--)
+            {
+                run.Expect(history.undoStack.Undo() != null, "Undo できない");
+                ExpectSnapshot(run, snapshots[k], $"Undo して {k} 番目");
+            }
+
+            run.phase = "redo";
+            for (var k = 1; k < snapshots.Count; k++)
+            {
+                run.Expect(history.undoStack.Redo() != null, "Redo できない");
+                ExpectSnapshot(run, snapshots[k], $"Redo して {k} 番目");
+            }
+            run.Expect(!history.undoStack.canRedo, "Redo が残っている");
+            yield return null;
+
+            run.phase = "template";
+            var beforeAttach = Snapshot();
+            run.Expect(placer.AttachToModel(models[1], models[0], ""), "親モデルに接続できない");
+            var template = placer.BuildTemplate(models[0]);
+            history.undoStack.Undo();
+            ExpectSnapshot(run, beforeAttach, "親子接続を Undo した後");
+            placer.ShowTemplatePreview(new ModelTemplateItem { template = template, itemPath = LifecyclePreset });
+            var parent = placer.CommitPreview(0, true);
+            run.Expect(parent != null && placer.modelCount == models.Count + 2, "親子を配置できない");
+            if (parent == null) yield break;
+            var placed = Snapshot();
+            placer.DeleteModel(parent);
+            history.undoStack.Undo();
+            ExpectSnapshot(run, placed, "親削除を Undo した後");
+            history.undoStack.Undo();
+            ExpectSnapshot(run, beforeAttach, "テンプレート配置を Undo した後");
+            history.undoStack.Redo();
+            ExpectSnapshot(run, placed, "テンプレート配置を Redo した後");
+            history.undoStack.Undo();
+            ExpectSnapshot(run, beforeAttach, "テンプレート配置を再度 Undo した後");
 
             run.phase = "preset";
             var saved = Snapshot();
@@ -344,6 +406,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             placer.DeleteAll();
             yield return null;
             run.Expect(IsCensusZero(), "全削除の次のフレームの Census が 0 でない: " + Census());
+            run.Expect(!history.undoStack.canUndo && !history.undoStack.canRedo, "全削除後に履歴が残っている");
             run.Expect(placer.LoadPreset(LifecyclePreset), "プリセットを読めない");
             ExpectSnapshot(run, saved, "プリセットの読込の後");
             yield return null;
@@ -365,6 +428,38 @@ namespace CRC3D3.ModItemExplorer.Plugin
             placer.DeleteAll();
             yield return null;
             run.Expect(IsCensusZero(), "全削除の次のフレームの Census が 0 でない: " + Census());
+        }
+
+        private static void ExpectRecreatedPlacementKeepsLaterEntries(LifecycleRun run, string path, string initial)
+        {
+            var history = placer.history;
+            var model = placer.CreateModel(Path.GetFileName(path), path, 0, true);
+            run.Expect(model != null, "置けない: " + path);
+            if (model == null)
+            {
+                return;
+            }
+            history.UpdateTransformAggregation(placer.modelList, true);
+            var item = placer.BuildPresetItem(model);
+            item.posX += 0.5f;
+            item.rotY += 30f;
+            placer.ApplyTransform(model, item);
+            history.UpdateTransformAggregation(placer.modelList, true);
+            var moved = Snapshot();
+
+            run.Expect(history.undoStack.Undo() != null && history.undoStack.Undo() != null, "移動と配置を Undo できない");
+            ExpectSnapshot(run, initial, "移動と配置を Undo した後");
+            run.Expect(history.undoStack.Redo() != null && history.undoStack.Redo() != null, "配置と移動を Redo できない");
+            ExpectSnapshot(run, moved, "配置と移動を Redo した後");
+            history.undoStack.Undo();
+            history.undoStack.Undo();
+            ExpectSnapshot(run, initial, "もう一度 Undo した後");
+
+            var other = placer.CreateModel(Path.GetFileName(path), path, 0, true);
+            placer.DeleteModel(other);
+            run.Expect(history.undoStack.Undo() != null, "削除を Undo できない");
+            run.Expect(history.undoStack.Undo() != null, "配置を Undo できない");
+            ExpectSnapshot(run, initial, "削除と配置を Undo した後");
         }
 
         private static void ExpectReload(LifecycleRun run, string path)

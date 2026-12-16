@@ -1,4 +1,4 @@
-// このフォルダの各 SVG を 128x128 の PNG へラスタライズし、
+// このフォルダの各 SVG を PNG へラスタライズし、
 // PluginInfo.cs へ貼り付ける base64 文字列を出力する。
 //
 //   npm install
@@ -13,10 +13,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { Resvg } = require('@resvg/resvg-js');
 
-// タイルビューのタイルが 120x110 のため、ツールバー用の 32 ではなく 128 で出す
-const SIZE = 128;
-
-const ICONS = ['BgObject'];
+const ICONS = { BgObject: 128, Undo: 32, Redo: 32 };
 
 const CRC_TABLE = (() => {
     const table = new Int32Array(256);
@@ -71,9 +68,9 @@ function encodePng(rgba, width, height) {
     ]);
 }
 
-for (const name of ICONS) {
+for (const [name, size] of Object.entries(ICONS)) {
     const svg = fs.readFileSync(path.join(__dirname, `${name}.svg`), 'utf8');
-    const rendered = new Resvg(svg, { fitTo: { mode: 'width', value: SIZE } }).render();
+    const rendered = new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render();
     const png = encodePng(rendered.pixels, rendered.width, rendered.height);
     fs.writeFileSync(path.join(__dirname, `${name}.png`), png);
     console.log(`// ${name} (${png.length} bytes)`);

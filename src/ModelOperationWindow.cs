@@ -9,7 +9,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582880;
 
-        public readonly static int MIN_WINDOW_WIDTH = 380;
+        public readonly static int MIN_WINDOW_WIDTH = 430;
 
         public static int MIN_WINDOW_HEIGHT =>
             HEADER_HEIGHT + (int)(GUIView.defaultPadding.y * 2 + GUIView.defaultMargin * 3)
@@ -146,6 +146,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             placer.Update();
 
+            if (isShowWnd && !windowManager.isTyping)
+            {
+                if (config.GetKeyDown(KeyBindType.Undo))
+                {
+                    placer.history.Undo();
+                }
+                else if (config.GetKeyDown(KeyBindType.Redo))
+                {
+                    placer.history.Redo();
+                }
+            }
+
             var isModelMode = windowManager.modItemWindow != null
                 && windowManager.modItemWindow.isModelMode;
 
@@ -267,7 +279,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     DrawModelAction(view);
                 }
 
-                view.currentPos.x = view.viewRect.width - view.padding.x * 2 - RESET_BUTTON_WIDTH;
+                view.currentPos.x = view.viewRect.width - view.padding.x * 2
+                    - RESET_BUTTON_WIDTH - (BUTTON_WIDTH + view.margin) * 2;
+
+                if (view.DrawTextureButton(PluginInfo.UndoIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 4f,
+                    enabled: placer.history.undoStack.canUndo, tooltip: "元に戻す"))
+                {
+                    placer.history.Undo();
+                }
+
+                if (view.DrawTextureButton(PluginInfo.RedoIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 4f,
+                    enabled: placer.history.undoStack.canRedo, tooltip: "やり直す"))
+                {
+                    placer.history.Redo();
+                }
 
                 DrawResetButton(view);
             }

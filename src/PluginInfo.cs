@@ -17,18 +17,38 @@ namespace CRC3D3.ModItemExplorer.Plugin
             "tu3NOXSY61GQiC5hSgLjHpewJg3hyMNpdOwFzq2oIGGKjj2mmoeoZP/6F1wEPi2YO/YFcwuB3xWl" +
             "I/sCtiAZ3RdIC5LDW7NSTd+jL6i1cRzutkJBgTKhrEYAAAAASUVORK5CYII=");
 
+        private static readonly byte[] UndoIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABBElEQVR42u2W3Q3CIBSFO0JHYYOy" +
+            "AYzACN0AN4FNYAMYoRvIBtWT9MEQo6UXaDT9Hk30HLnn/gzDxU6klPK+wTnnXcWVUmp9ASZOEwfL" +
+            "siyniQOU4zRxfH6J/6c4grUSQXs655zWWgshRJEBfHmtTAghMMbYLgMppbQ2Ai/SpQSfmOd5bh7C" +
+            "cRxH7AlrrX33O7vKUasTYCQvKzLRtR1h4vAYr2UiL8ftSddllL+C996Tp2PJPYBgkm+J3ETJPZAb" +
+            "QDAPj+q0UXKSkUtAhRRCKqQ2rCGeL7gYY2wqisBN0zQZY8zhUVz6r6ouo1Y3QxXxIzcDak5+9m8b" +
+            "Lh8y6HO0Wre0/zwPnANOnfHG3i0AAAAASUVORK5CYII=");
+
+        private static readonly byte[] RedoIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/UlEQVR42u2X2w3DIAxFMwKjsAFs" +
+            "ACOwSdgENoENYJOyAZWlfFQWTRMe/qhyvoN88eOabNvDJKSU8nWgtdbkAiBw/cAYY0gFlFJKRZCK" +
+            "gLTXBqQiINgj4j9FKKXUvu97CCHgcevhsk9wznlKKdXJwCV+Bocb10WAZ5wGt9baupDTEkDaW4e8" +
+            "9x78njHGljYhrjmkCwKTTEDLTsmCt2oPaSed/Rhj7L39lGWETeZqw7XOdrke3ul3BOCzXZY7UgL4" +
+            "thx0P8lGm3DJq+buGA6Tc854cZCK+GbFzjknhBB3GrOb3mU0NVsjIqaWA/fE8K7vnQ7ICPhE6wdk" +
+            "ZHM+vAEq+E/dvJkS0gAAAABJRU5ErkJggg==");
+
         private static Texture2D _focusIconTexture;
-        public static Texture2D FocusIconTexture
+        private static Texture2D _undoIconTexture;
+        private static Texture2D _redoIconTexture;
+
+        public static Texture2D FocusIconTexture => GetIcon(ref _focusIconTexture, FocusIcon);
+        public static Texture2D UndoIconTexture => GetIcon(ref _undoIconTexture, UndoIcon);
+        public static Texture2D RedoIconTexture => GetIcon(ref _redoIconTexture, RedoIcon);
+
+        private static Texture2D GetIcon(ref Texture2D texture, byte[] png)
         {
-            get
+            if (texture == null)
             {
-                if (_focusIconTexture == null)
-                {
-                    _focusIconTexture = new Texture2D(1, 1);
-                    _focusIconTexture.LoadImage(FocusIcon);
-                }
-                return _focusIconTexture;
+                texture = new Texture2D(1, 1);
+                texture.LoadImage(png);
             }
+            return texture;
         }
 
         public readonly static byte[] SearchIcon = Convert.FromBase64String(

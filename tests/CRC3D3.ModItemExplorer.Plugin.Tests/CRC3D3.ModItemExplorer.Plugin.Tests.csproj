@@ -32,5 +32,7 @@
     <Compile Include="../../src/BgObject/PrefabCacheData.cs" Link="Linked/BgObject/PrefabCacheData.cs" />
     <Compile Include="../../src/BgObject/BgObjectInfo.cs" Link="Linked/BgObject/BgObjectInfo.cs" />
     <Compile Include="../../src/BgObject/OfficialBgObjectNames.cs" Link="Linked/BgObject/OfficialBgObjectNames.cs" />
+    <Compile Include="../../src/ModelPlacement/ModelPlacementUndoStack.cs" Link="Linked/ModelPlacement/ModelPlacementUndoStack.cs" />
+    <Compile Include="../../src/ModelPlacement/ReplacementTable.cs" Link="Linked/ModelPlacement/ReplacementTable.cs" />
   </ItemGroup>
 </Project>
