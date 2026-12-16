@@ -95,6 +95,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 SpawnPoint.SnapMove(root.transform, previous);
                 if (Mathf.Abs(root.transform.position.x - 1f) > 0.001f)
                     return "壁に沿って移動できません";
+
+                root.transform.position = origin + Vector3.back * 3f;
+                previous = root.transform.position;
+                root.transform.position = origin;
+                SpawnPoint.SnapMove(root.transform, previous, isGizmoDrag: true);
+                if (Mathf.Abs(root.transform.position.z - (snap ? -1f : 0f)) > 0.001f)
+                    return "ハンドル移動で壁の手前に止まりません";
+                previous = root.transform.position;
+                root.transform.position = origin + Vector3.forward * 3f;
+                SpawnPoint.SnapMove(root.transform, previous, isGizmoDrag: true);
+                if (Mathf.Abs(root.transform.position.z - 3f) > 0.001f)
+                    return "ハンドルの移動先が壁を越えても動きません";
+
+                side.center = Vector3.forward * 4.5f;
+                side.size = front.size;
+                side.enabled = true;
+                Physics.SyncTransforms();
+                previous = origin + Vector3.back;
+                root.transform.position = origin + Vector3.forward * 4f;
+                SpawnPoint.SnapMove(root.transform, previous, isGizmoDrag: true);
+                if (Mathf.Abs(root.transform.position.z - (snap ? 3f : 4f)) > 0.001f)
+                    return "手前の壁を越えた移動先で次の壁にスナップできません";
                 return "成功";
             }
             finally

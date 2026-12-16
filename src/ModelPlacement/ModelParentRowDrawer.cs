@@ -47,6 +47,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var remainingWidth = view.viewRect.width - view.padding.x * 2 - view.currentPos.x;
                 var buttonWidth = remainingWidth - GUIComboBoxBase.ARROW_SIZE * 2;
                 _comboBox.buttonSize = new Vector2(Mathf.Max(MinButtonWidth, buttonWidth), 20);
+                _comboBox.contentSize.x = _comboBox.buttonSize.x;
 
                 _comboBox.currentIndex = Mathf.Max(0, _candidates.IndexOf(parent));
                 _comboBox.onSelected = (selected, _) =>

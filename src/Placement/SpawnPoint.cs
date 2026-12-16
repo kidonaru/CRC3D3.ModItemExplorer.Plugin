@@ -73,7 +73,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return bounds;
         }
 
-        internal static void SnapMove(Transform root, Vector3 previous)
+        internal static void SnapMove(Transform root, Vector3 previous, bool isGizmoDrag = false)
         {
             if (!ConfigManager.instance.config.modelSnap) return;
             var delta = root.position - previous;
@@ -86,7 +86,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             const float inset = 0.005f;
             var half = Vector3.Max(bounds.Value.extents - Vector3.one * inset, Vector3.one * 0.0001f);
             var direction = delta / distance;
-            var center = previous + root.rotation * bounds.Value.center;
+            var offset = root.rotation * bounds.Value.center;
+            var center = previous + offset;
+            // ギズモはドラッグ開始点からの累積移動先を返す。通り過ぎた障害物では止めない。
+            var nearbyCount = isGizmoDrag ? OverlapBox(root.position + offset, half, root.rotation) : 0;
+            if (isGizmoDrag && nearbyCount == 0) return;
+
             int count;
             while ((count = Physics.BoxCastNonAlloc(center - direction * inset, half, direction, _hits,
                 root.rotation, distance + 3f * inset, Mask, QueryTriggerInteraction.Ignore)) == _hits.Length)
@@ -98,6 +103,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 var hit = _hits[i];
                 // 移動開始時に重なっていた物からは抜け出せるようにする。
                 if (hit.distance == 0f || hit.collider.transform.IsChildOf(root)) continue;
+                if (isGizmoDrag && System.Array.IndexOf(_nearby, hit.collider, 0, nearbyCount) < 0) continue;
                 var approach = -Vector3.Dot(direction, hit.normal);
                 if (approach <= 0f) continue;
                 var gap = SurfaceGap(center, bounds.Value.extents, root.rotation, hit);
@@ -127,6 +133,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return Vector3.Dot(center - hit.point, hit.normal) - radius;
         }
 
+        private static int OverlapBox(Vector3 center, Vector3 half, Quaternion rotation)
+        {
+            int count;
+            while ((count = Physics.OverlapBoxNonAlloc(center, half, _nearby, rotation,
+                Mask, QueryTriggerInteraction.Ignore)) == _nearby.Length)
+                System.Array.Resize(ref _nearby, _nearby.Length * 2);
+            return count;
+        }
+
         internal static bool TryFit(BoxCollider box, RaycastHit hit)
         {
             var root = box.transform;
@@ -146,11 +161,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 for (var pass = 0; pass < 8; pass++)
                 {
-                    int count;
-                    while ((count = Physics.OverlapBoxNonAlloc(position + offset, half, _nearby, rotation,
-                        Mask, QueryTriggerInteraction.Ignore)) == _nearby.Length)
-                        System.Array.Resize(ref _nearby, _nearby.Length * 2);
-
+                    var count = OverlapBox(position + offset, half, rotation);
                     var moved = false;
                     for (var i = 0; i < count; i++)
                     {

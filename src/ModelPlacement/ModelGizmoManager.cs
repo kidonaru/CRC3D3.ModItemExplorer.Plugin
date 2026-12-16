@@ -201,7 +201,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var previous = target.position;
             _dragGizmo.UpdateDrag(rtPoint);
             if (_dragGizmo.tool == GizmoTool.Move)
-                SpawnPoint.SnapMove(target, previous);
+                SpawnPoint.SnapMove(target, previous, isGizmoDrag: true);
         }
 
         private void EndDrag()
