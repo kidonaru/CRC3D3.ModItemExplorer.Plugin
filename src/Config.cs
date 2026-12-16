@@ -54,6 +54,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public GizmoTargetType gizmoTargetType = GizmoTargetType.All;
         public ModelLayerType defaultModelLayerType = ModelLayerType.Default;
         public bool modelSelectHighlight = true;
+        public bool modelSnap = true;
         public bool freeCameraEnabled = true;
         /// <summary>ワールドのシーンを読み込むたびに適用する配置プリセット。空なら適用しない</summary>
         public string startupPresetName = "";

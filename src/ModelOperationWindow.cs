@@ -72,6 +72,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private readonly ModelMaidAttachRowDrawer _maidAttachRowDrawer = new ModelMaidAttachRowDrawer();
+        private readonly ModItemWindow.DoubleClickTracker _modelClick = new ModItemWindow.DoubleClickTracker();
 
         private readonly ModelParentRowDrawer _parentRowDrawer = new ModelParentRowDrawer();
 
@@ -509,7 +510,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
                     view.DrawLabel(modItemManager.GetModelDisplayName(model), nameWidth - indent, MODEL_ROW_HEIGHT,
                         textColor: selected ? GUIView.option.accentColor : Color.white,
-                        onClickAction: () => selectedModel = selected ? null : model);
+                        onClickAction: () => ClickModel(model));
 
                     view.currentPos.y += buttonOffsetY;
                     var deleted = view.DrawButton("x", BUTTON_WIDTH, ROW_HEIGHT);
@@ -530,6 +531,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.currentPos.y = listTop + listHeight + view.margin;
         }
 
+        private void ClickModel(StudioModelStatWrapper model)
+        {
+            if (_modelClick.TryConsume(model))
+            {
+                selectedModel = model;
+                placer.FocusModel(model);
+                return;
+            }
+            selectedModel = selectedModel == model ? null : model;
+        }
+
         private void DrawModelThumb(GUIView view, StudioModelStatWrapper model)
         {
             var thumb = modItemManager.GetModelThum(model);
@@ -539,7 +551,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT);
+            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT, Color.white,
+                EventType.MouseDown, _ => ClickModel(model));
         }
 
         private void DrawGizmoRow(GUIView view)
@@ -567,6 +580,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void DrawGizmoTargetRow(GUIView view)
         {
+            var rowTop = view.currentPos.y;
             var placer = SelfModelPlacer.instance;
 
             GizmoTargetRowDrawer.Draw(view, new GizmoTargetRowOption
@@ -577,6 +591,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 getTargetType = () => placer.gizmoTargetType,
                 setTargetType = value => placer.gizmoTargetType = value,
             });
+            view.currentPos = new Vector2(view.viewRect.width - view.padding.x * 2 - 80, rowTop);
+            view.DrawToggle("スナップ", config.modelSnap, 80, ROW_HEIGHT, value =>
+            {
+                config.modelSnap = value;
+                config.dirty = true;
+            }, "仮配置・移動時に周囲のコリジョンに合わせる");
         }
 
         private void DrawTransform(GUIView view)

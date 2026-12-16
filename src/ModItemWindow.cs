@@ -1535,7 +1535,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly static float DOUBLE_CLICK_INTERVAL = 0.3f;
 
-        private class DoubleClickTracker
+        internal class DoubleClickTracker
         {
             private object _lastTarget = null;
             private float _lastTime = 0f;

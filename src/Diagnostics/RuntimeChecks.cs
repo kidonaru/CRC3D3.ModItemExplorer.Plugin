@@ -71,10 +71,36 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 root.transform.position = origin;
                 if (!SpawnPoint.TryFit(box, hit) || Mathf.Abs(root.transform.position.x) > 0.001f)
                     return "無効な壁で位置がずれました";
+
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.transform.SetParent(root.transform, false);
+                cube.layer = wall.layer;
+                root.transform.SetPositionAndRotation(origin + Vector3.back * 3f, Quaternion.identity);
+                root.transform.localScale = new Vector3(1f, 1f, 2f);
+                Physics.SyncTransforms();
+                var previous = root.transform.position;
+                root.transform.position = origin + Vector3.forward * 3f;
+                SpawnPoint.SnapMove(root.transform, previous);
+                var snap = ConfigManager.instance.config.modelSnap;
+                var expected = snap ? -1f : 3f;
+                if (Mathf.Abs(root.transform.position.z - expected) > 0.001f)
+                    return "移動時のスナップ位置が違います " + root.transform.position;
+                previous = root.transform.position;
+                root.transform.position += Vector3.forward;
+                SpawnPoint.SnapMove(root.transform, previous);
+                if (Mathf.Abs(root.transform.position.z - (snap ? -1f : 4f)) > 0.001f)
+                    return "接触後の移動位置が違います " + root.transform.position;
+                previous = root.transform.position;
+                root.transform.position += Vector3.right;
+                SpawnPoint.SnapMove(root.transform, previous);
+                if (Mathf.Abs(root.transform.position.x - 1f) > 0.001f)
+                    return "壁に沿って移動できません";
                 return "成功";
             }
             finally
             {
+                root.SetActive(false);
+                wall.SetActive(false);
                 UnityEngine.Object.Destroy(root);
                 UnityEngine.Object.Destroy(wall);
             }

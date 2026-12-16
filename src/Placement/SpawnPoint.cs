@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CrcMove.Controller;
 using UnityEngine;
 
@@ -41,22 +42,74 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static readonly int Mask = LayerMask.GetMask("BackGround");
         private static Collider[] _nearby = new Collider[16];
+        private static RaycastHit[] _hits = new RaycastHit[16];
+        private static readonly List<Renderer> Renderers = new List<Renderer>();
 
-        internal static BoxCollider CreateBox(GameObject root)
+        // ルートの向きを基準に、親の拡縮も含めた実寸で囲む。
+        private static Bounds? ModelBounds(Transform root)
         {
-            // ルートが原点・無回転・等倍のうちに、モデル全体を囲む箱を求める。
+            var toBox = Matrix4x4.TRS(root.position, root.rotation, Vector3.one).inverse;
             Bounds? bounds = null;
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>())
+            root.GetComponentsInChildren(Renderers);
+            foreach (var renderer in Renderers)
             {
                 if (!renderer.enabled || renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)
                     continue;
                 if (!(renderer is SkinnedMeshRenderer) && renderer.GetComponent<MeshFilter>() == null)
                     continue;
 
-                var combined = bounds ?? renderer.bounds;
-                combined.Encapsulate(renderer.bounds);
+                var matrix = toBox * renderer.localToWorldMatrix;
+                var local = renderer.localBounds;
+                var combined = bounds ?? new Bounds(matrix.MultiplyPoint3x4(local.center), Vector3.zero);
+                for (var i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? local.min.x : local.max.x,
+                        (i & 2) == 0 ? local.min.y : local.max.y, (i & 4) == 0 ? local.min.z : local.max.z);
+                    combined.Encapsulate(matrix.MultiplyPoint3x4(corner));
+                }
                 bounds = combined;
             }
+            Renderers.Clear();
+            return bounds;
+        }
+
+        internal static void SnapMove(Transform root, Vector3 previous)
+        {
+            if (!ConfigManager.instance.config.modelSnap) return;
+            var delta = root.position - previous;
+            var distance = delta.magnitude;
+            if (distance == 0f) return;
+            var bounds = ModelBounds(root);
+            if (!bounds.HasValue) return;
+
+            // 接している床や壁に沿って動けるよう、判定箱をわずかに縮める。
+            const float inset = 0.005f;
+            var half = Vector3.Max(bounds.Value.extents - Vector3.one * inset, Vector3.one * 0.0001f);
+            var direction = delta / distance;
+            var center = previous + root.rotation * bounds.Value.center;
+            int count;
+            while ((count = Physics.BoxCastNonAlloc(center - direction * inset, half, direction, _hits,
+                root.rotation, distance + 3f * inset, Mask, QueryTriggerInteraction.Ignore)) == _hits.Length)
+                System.Array.Resize(ref _hits, _hits.Length * 2);
+
+            var limit = distance;
+            for (var i = 0; i < count; i++)
+            {
+                var hit = _hits[i];
+                // 移動開始時に重なっていた物からは抜け出せるようにする。
+                if (hit.distance == 0f || hit.collider.transform.IsChildOf(root)) continue;
+                var approach = -Vector3.Dot(direction, hit.normal);
+                if (approach <= 0f) continue;
+                var gap = SurfaceGap(center, bounds.Value.extents, root.rotation, hit);
+                limit = Mathf.Min(limit, Mathf.Max(0f, gap / approach));
+            }
+            if (limit < distance)
+                root.position = previous + direction * limit;
+        }
+
+        internal static BoxCollider CreateBox(GameObject root)
+        {
+            var bounds = ModelBounds(root.transform);
             if (!bounds.HasValue) return null;
 
             var box = root.AddComponent<BoxCollider>();
@@ -65,6 +118,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             box.center = bounds.Value.center;
             box.size = Vector3.Max(bounds.Value.size, Vector3.one * 0.0001f);
             return box;
+        }
+
+        private static float SurfaceGap(Vector3 center, Vector3 half, Quaternion rotation, RaycastHit hit)
+        {
+            var n = Quaternion.Inverse(rotation) * hit.normal;
+            var radius = Vector3.Dot(half, new Vector3(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z)));
+            return Vector3.Dot(center - hit.point, hit.normal) - radius;
         }
 
         internal static bool TryFit(BoxCollider box, RaycastHit hit)
@@ -77,9 +137,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (hit.collider != null)
             {
                 // 原点がモデルの外にある場合も、狙った面に箱の端を合わせる。
-                var n = Quaternion.Inverse(rotation) * hit.normal;
-                var radius = Vector3.Dot(half, new Vector3(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z)));
-                position += hit.normal * (radius - Vector3.Dot(position + offset - hit.point, hit.normal));
+                position -= hit.normal * SurfaceGap(position + offset, half, rotation, hit);
             }
 
             // ComputePenetration は無効なコライダーを判定しない。

@@ -764,7 +764,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             root.rotation = Quaternion.Euler(0f, initialYaw, 0f);
             root.localScale = Vector3.one * initialScale;
             root.position = SpawnPoint.Target(_previewView.distance, out var hit);
-            _canPlace = _previewBox == null || SpawnPoint.TryFit(_previewBox, hit);
+            _canPlace = !config.modelSnap || _previewBox == null || SpawnPoint.TryFit(_previewBox, hit);
         }
 
         /// <summary>仮配置をその場で本配置にする。仮配置が無ければ null</summary>
