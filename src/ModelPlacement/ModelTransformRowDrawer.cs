@@ -34,8 +34,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 height = rowHeight,
                 dragSensitivity = PositionSensitivity,
                 value = cache.position,
-                onChanged = value => { cache.position = value; cache.Apply(); },
-                onReset = () => { cache.position = Vector3.zero; cache.Apply(); },
+                onChanged = value => ApplyPosition(cache, value),
+                onReset = () => ApplyPosition(cache, Vector3.zero),
             });
 
             view.DrawVector3Row(new GUIView.Vector3RowOption
@@ -64,6 +64,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 linked = _scaleLinked,
                 onLinkChanged = value => _scaleLinked = value,
             });
+        }
+
+        private static void ApplyPosition(TransformCache cache, Vector3 value)
+        {
+            var target = cache.source;
+            var previous = target.position;
+            target.localPosition = value;
+            SpawnPoint.SnapMove(target, previous);
+            cache.position = target.localPosition;
         }
 
         private static void ApplyScale(TransformCache cache, Vector3 value, int index)

@@ -18,6 +18,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         /// <param name="overrideDirectory">textureOverrides を書いた .menu のフォルダー</param>
         /// <param name="owner">作ったマテリアルと借りたテクスチャを持たせる先</param>
         public static void Create(
+            Renderer renderer,
             MateData mate,
             string nearDirectory,
             IReadOnlyDictionary<string, string> textureOverrides,
@@ -25,14 +26,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModFileIndex index,
             ModelInstance owner)
         {
-            var recipe = MaterialRules.For(mate.ShaderName, name => FindShader(name) != null);
-            var shader = FindShader(recipe.ShaderName);
-            if (shader == null)
-                throw new InvalidOperationException($"シェーダー {recipe.ShaderName} が CRC にありません");
-            if (recipe.IsFallback && WarnedShaders.Add(mate.ShaderName ?? ""))
-                MTEUtils.LogWarning("{0}", $"シェーダー {mate.ShaderName} は CRC に無いため {recipe.ShaderName} で描きます (マテリアル {mate.Name})");
-
-            var material = new Material(shader) { name = ObjectNames.Model + mate.Name };
+            var material = ModelLoader.MaterialProvider?.CreateMaterial(mate, renderer, owner.Materials.Count);
+            MaterialRecipe recipe;
+            if (material != null)
+            {
+                recipe = new MaterialRecipe
+                {
+                    Keywords = Array.Empty<KeyValuePair<string, bool>>(),
+                    Blend = MaterialBlend.Keep,
+                    RenderQueue = material.renderQueue,
+                };
+            }
+            else
+            {
+                recipe = MaterialRules.For(mate.ShaderName, name => FindShader(name) != null);
+                var shader = FindShader(recipe.ShaderName);
+                if (shader == null)
+                    throw new InvalidOperationException($"シェーダー {recipe.ShaderName} が CRC にありません");
+                if (recipe.IsFallback && WarnedShaders.Add(mate.ShaderName ?? ""))
+                    MTEUtils.LogWarning("{0}", $"シェーダー {mate.ShaderName} は CRC に無いため {recipe.ShaderName} で描きます (マテリアル {mate.Name})");
+                material = new Material(shader);
+            }
+            material.name = ObjectNames.Model + mate.Name;
             owner.AddMaterial(material);
             foreach (var keyword in mate.Keywords)
                 SetKeyword(material, keyword.Key, keyword.Value, false);
@@ -44,11 +59,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     SetTexture(material, pair.Key, pair.Value, overrideDirectory, index, owner);
             }
 
+            ApplyRecipe(material, recipe);
+            if (recipe.RenderQueue.HasValue)
+                material.renderQueue = RenderQueueOf(mate, recipe.RenderQueue.Value, nearDirectory, index);
+        }
+
+        internal static Material CreatePrefabMaterial(string shaderName)
+        {
+            var recipe = MaterialRules.ForPrefab(shaderName);
+            var material = new Material(FindShader(recipe.ShaderName));
+            ApplyRecipe(material, recipe);
+            material.renderQueue = recipe.RenderQueue.Value;
+            return material;
+        }
+
+        private static void ApplyRecipe(Material material, MaterialRecipe recipe)
+        {
             foreach (var keyword in recipe.Keywords)
                 SetKeyword(material, keyword.Key, keyword.Value, true);
             SetBlend(material, recipe.Blend);
-            if (recipe.RenderQueue.HasValue)
-                material.renderQueue = RenderQueueOf(mate, recipe.RenderQueue.Value, nearDirectory, index);
         }
 
         private static void ApplyProperty(
@@ -63,13 +92,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var name = property.Name;
             switch (property.Kind)
             {
+                case MatePropertyKind.Cube:
                 case MatePropertyKind.Tex2D:
                     if (!IsTexture(material, name))
                         return;
                     if (textureOverrides == null || !textureOverrides.ContainsKey(name))
                         SetTexture(material, name, property.TextureName + ".tex", nearDirectory, index, owner);
-                    material.SetTextureOffset(name, property.Offset);
-                    material.SetTextureScale(name, property.Scale);
+                    if (property.Kind == MatePropertyKind.Tex2D)
+                    {
+                        material.SetTextureOffset(name, property.Offset);
+                        material.SetTextureScale(name, property.Scale);
+                    }
                     return;
                 case MatePropertyKind.TexNull:
                     if (IsTexture(material, name))
@@ -109,8 +142,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModFileIndex index,
             ModelInstance owner)
         {
-            if (IsTexture(material, property))
-                material.SetTexture(property, owner.AcquireTexture(index, texName, nearDirectory));
+            if (!IsTexture(material, property))
+                return;
+            var shader = material.shader;
+            var dimension = shader.GetPropertyTextureDimension(shader.FindPropertyIndex(property));
+            var source = owner.AcquireTexture(index, texName, nearDirectory);
+            if (dimension == TextureDimension.Cube)
+            {
+                if (source != null && ModelLoader.MaterialProvider != null)
+                    material.SetTexture(property, owner.GetCubemap(source, ModelLoader.MaterialProvider));
+                return;
+            }
+            material.SetTexture(property, source);
         }
 
         /// <summary>ImportCM.ReadMaterial と同じく、gp03_ の指定か、マテリアル名と一致する .pmat があればそれを使う</summary>

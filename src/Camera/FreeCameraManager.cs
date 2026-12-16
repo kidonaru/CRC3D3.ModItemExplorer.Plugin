@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 namespace CRC3D3.ModItemExplorer.Plugin
 {
     /// <summary>
-    /// ウィンドウを表示していて設定がオンの間、ゲームのカメラを Free にして COM3D2 と同じ操作で動かす。
+    /// ウィンドウを表示していて設定がオンの間、ゲームのカメラを Free にして動かす。
     /// 抜けるときは入る前の位置と向きへ戻して Target に戻す
     /// </summary>
     public class FreeCameraManager : ManagerBase
@@ -15,11 +15,25 @@ namespace CRC3D3.ModItemExplorer.Plugin
             public Vector3 savedPosition;
             public Quaternion savedRotation;
             public FreeCameraOrbit orbit;
+            public Vector3? dragAnchor;
+            public bool pickingDestination;
+            public bool canMoveHere;
         }
 
         private Session _session = null;
 
         public bool isActive => _session != null;
+        public bool pickingDestination => _session?.pickingDestination == true;
+
+        public bool canMoveHere => _session?.canMoveHere == true;
+
+        public void ToggleDestination()
+        {
+            if (_session == null) return;
+            _session.pickingDestination = !_session.pickingDestination;
+            _session.canMoveHere = false;
+            _session.dragAnchor = null;
+        }
 
         private static Config config => ConfigManager.instance.config;
         private static WindowManager windowManager => WindowManager.instance;
@@ -69,6 +83,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private void Exit()
         {
+            DestinationGround.Clear();
             var session = _session;
             if (session == null)
             {
@@ -84,12 +99,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
+        public void Focus(Bounds bounds)
+        {
+            if (_session == null)
+            {
+                return;
+            }
+            var camera = _session.camera.camera;
+            _session.dragAnchor = null;
+            _session.orbit = FreeCameraMotion.Focus(_session.orbit, bounds, camera.fieldOfView, camera.aspect,
+                camera.farClipPlane);
+        }
+
         public override void Update()
         {
             // カメラが消えたかゲームが種類を戻したなら、ゲームの操作に任せて戻さない
             if (_session != null && (_session.camera == null || _session.camera.cameraType != CameraMain.CameraType.Free))
             {
-                _session = null;
+                Exit();
             }
 
             if (config.freeCameraEnabled && _session == null)
@@ -106,32 +133,76 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            var orbit = FreeCameraMotion.Step(_session.orbit, ReadInput());
+            if (pickingDestination)
+            {
+                if (Input.GetMouseButtonDown(1) || !PlayerEscape.CanEscape)
+                    _session.pickingDestination = false;
+                else if (!windowManager.isMouseOverWindow)
+                {
+                    var camera = _session.camera.camera;
+                    var clicked = Input.GetMouseButtonDown(0);
+                    _session.canMoveHere = PlayerEscape.TryMoveTo(camera.ScreenPointToRay(Input.mousePosition),
+                        camera.farClipPlane, previewOnly: !clicked);
+                    if (clicked && _session.canMoveHere)
+                        _session.pickingDestination = false;
+                }
+                return;
+            }
+
+            var input = ReadInput();
+            var orbit = FreeCameraMotion.Step(_session.orbit, input, _session.camera.camera.farClipPlane);
             _session.orbit = orbit;
             _session.camera.transform.SetPositionAndRotation(
                 FreeCameraMotion.Position(orbit), Quaternion.Euler(orbit.pitch, orbit.yaw, 0f));
         }
 
-        private static FreeCameraInput ReadInput()
+        private FreeCameraInput ReadInput()
         {
             if (windowManager.isTyping)
             {
+                _session.dragAnchor = null;
                 return new FreeCameraInput();
             }
 
-            var mouse = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             var isDragFromOutside = windowManager.isCameraDragFromOutside && !ModelGizmoManager.instance.isDragging;
+            if (isDragFromOutside && Input.GetMouseButton(2))
+            {
+                Pan(_session);
+            }
+            else
+            {
+                _session.dragAnchor = null;
+            }
+
             return new FreeCameraInput
             {
-                rotate = isDragFromOutside && (Input.GetMouseButton(0) || Input.GetMouseButton(1)) ? mouse : Vector2.zero,
-                pan = isDragFromOutside && Input.GetMouseButton(2) ? mouse : Vector2.zero,
+                rotate = isDragFromOutside && Input.GetMouseButton(1)
+                    ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) : Vector2.zero,
                 zoom = windowManager.isMouseOverWindow ? 0f : Input.GetAxis("Mouse ScrollWheel"),
                 move = new Vector3(KeyAxis(KeyCode.D, KeyCode.A), KeyAxis(KeyCode.E, KeyCode.Q), KeyAxis(KeyCode.W, KeyCode.S)),
                 fast = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
             };
         }
 
-        /// <summary>フリーカメラの移動に使うキー。フリーカメラの間はゲームに届かせない</summary>
+        private static void Pan(Session session)
+        {
+            var ray = session.camera.camera.ScreenPointToRay(Input.mousePosition);
+            // 水平に近づくほどドラッグ面を画面と平行にし、地平線付近での急な移動を防ぐ。
+            var pitch = session.orbit.pitch;
+            var planePitch = pitch > 0f ? Mathf.Min(pitch * 2f, 90f) : pitch;
+            var plane = new Plane(FreeCameraMotion.Forward(session.orbit.yaw, planePitch), session.orbit.target);
+            if (!plane.Raycast(ray, out var distance))
+            {
+                session.dragAnchor = null;
+                return;
+            }
+            var point = ray.GetPoint(distance);
+            session.dragAnchor ??= point;
+            var delta = session.dragAnchor.Value - point;
+            session.orbit.target += delta;
+            session.orbit.targetGoal = session.orbit.target;
+        }
+
         public static bool IsMoveKey(KeyCode key)
         {
             switch (key)

@@ -39,6 +39,73 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 + $" modItems={CountMenuItems(modItemManager.modRootItem)} placed={placer.modelCount}";
         }
 
+        public static string CheckPlacement()
+        {
+            var root = new GameObject("配置検証");
+            var wall = new GameObject("配置検証の壁") { layer = LayerMask.NameToLayer("BackGround") };
+            try
+            {
+                var origin = Vector3.up * 600f;
+                wall.transform.position = origin;
+                var front = wall.AddComponent<BoxCollider>();
+                front.center = Vector3.forward * 0.5f;
+                front.size = new Vector3(10f, 10f, 1f);
+                var side = wall.AddComponent<BoxCollider>();
+                side.center = Vector3.right * 0.75f;
+                side.size = new Vector3(1f, 10f, 10f);
+                Physics.SyncTransforms();
+
+                var box = root.AddComponent<BoxCollider>();
+                box.enabled = false;
+                box.center = Vector3.left * 2f;
+                box.size = new Vector3(1f, 1f, 2f);
+                root.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, -90f, 0f));
+                var ray = new Ray(origin + Vector3.back * 3f, Vector3.forward);
+                if (!front.Raycast(ray, out var hit, 4f) || !SpawnPoint.TryFit(box, hit))
+                    return "壁際に配置できません";
+                var center = root.transform.TransformPoint(box.center) - origin;
+                if ((center - new Vector3(-0.75f, 0f, -0.5f)).magnitude > 0.001f)
+                    return "正面と横の壁に接していません " + center;
+
+                side.enabled = false;
+                root.transform.position = origin;
+                if (!SpawnPoint.TryFit(box, hit) || Mathf.Abs(root.transform.position.x) > 0.001f)
+                    return "無効な壁で位置がずれました";
+
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.transform.SetParent(root.transform, false);
+                cube.layer = wall.layer;
+                root.transform.SetPositionAndRotation(origin + Vector3.back * 3f, Quaternion.identity);
+                root.transform.localScale = new Vector3(1f, 1f, 2f);
+                Physics.SyncTransforms();
+                var previous = root.transform.position;
+                root.transform.position = origin + Vector3.forward * 3f;
+                SpawnPoint.SnapMove(root.transform, previous);
+                var snap = ConfigManager.instance.config.modelSnap;
+                var expected = snap ? -1f : 3f;
+                if (Mathf.Abs(root.transform.position.z - expected) > 0.001f)
+                    return "移動時のスナップ位置が違います " + root.transform.position;
+                previous = root.transform.position;
+                root.transform.position += Vector3.forward;
+                SpawnPoint.SnapMove(root.transform, previous);
+                if (Mathf.Abs(root.transform.position.z - (snap ? -1f : 4f)) > 0.001f)
+                    return "接触後の移動位置が違います " + root.transform.position;
+                previous = root.transform.position;
+                root.transform.position += Vector3.right;
+                SpawnPoint.SnapMove(root.transform, previous);
+                if (Mathf.Abs(root.transform.position.x - 1f) > 0.001f)
+                    return "壁に沿って移動できません";
+                return "成功";
+            }
+            finally
+            {
+                root.SetActive(false);
+                wall.SetActive(false);
+                UnityEngine.Object.Destroy(root);
+                UnityEngine.Object.Destroy(wall);
+            }
+        }
+
         /// <summary>
         /// 名前が MIE: で始まる生きたオブジェクトの数、配置の数、TextureStore のテクスチャの数、一覧のアイコンの数、
         /// 描けないシェーダーのレンダラーの数
@@ -186,6 +253,31 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var rng = new System.Random(run.round);
 
+            run.phase = "collision";
+            placer.ShowGamePreview("crc_odogu_salonscreen");
+            var screen = placer.CommitPreview(0, true);
+            run.Expect(screen != null, "スクリーンを配置できない");
+            if (screen == null)
+                yield break;
+
+            var root = ((GameObject)screen.obj).transform;
+            run.Expect(Quaternion.Angle(root.rotation, Quaternion.AngleAxis(placer.initialYaw, Vector3.up)) < 0.1f,
+                "配置したモデルの向きが初期Y軸回転と違う");
+            root.SetPositionAndRotation(Vector3.up * 600f, Quaternion.identity);
+            placer.SetLayerType(screen, ModelLayerType.Charactor);
+            Physics.SyncTransforms();
+            var ray = new Ray(root.position + Vector3.up * 2f, Vector3.back);
+            var mask = LayerMask.GetMask("BackGround");
+            run.Expect(Physics.Raycast(ray, out var hit, 6f, mask, QueryTriggerInteraction.Ignore)
+                && hit.transform.IsChildOf(root), "配置したスクリーンをレイが通り抜ける");
+            screen.collisionEnabled = false;
+            run.Expect(!Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "コリジョンを切ったスクリーンに当たる");
+            screen.collisionEnabled = true;
+            run.Expect(Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "コリジョンを戻したスクリーンを通り抜ける");
+            placer.SetVisible(screen, false);
+            run.Expect(!Physics.Raycast(ray, 6f, mask, QueryTriggerInteraction.Ignore), "非表示のスクリーンに当たる");
+            placer.DeleteModel(screen);
+
             run.phase = "add";
             var models = new List<StudioModelStatWrapper>();
             foreach (var path in paths)
@@ -226,6 +318,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             run.phase = "visible";
+            models[0].collisionEnabled = false;
             placer.SetVisible(models[1], false);
             run.Expect(!((GameObject)models[1].obj).activeSelf, "非表示にならない");
 
@@ -344,6 +437,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return string.Join(",", new[]
             {
                 item.fileName, item.filePath, item.group.ToString(), item.visible.ToString(),
+                item.collisionEnabled.ToString(), item.skyVisible.ToString(),
                 F(item.posX), F(item.posY), F(item.posZ), F(item.rotX), F(item.rotY), F(item.rotZ),
                 F(item.sclX), F(item.sclY), F(item.sclZ),
                 item.attachMaidGuid, item.attachBoneName, item.attachModelName, item.layer.ToString(),

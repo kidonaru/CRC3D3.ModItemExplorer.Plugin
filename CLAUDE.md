@@ -1,6 +1,6 @@
 # CRC3D3.ModItemExplorer.Plugin
 
-COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）と CRC 3D 3 公式の小道具 prefab を CRC 3D 3（URP）のシーンに置く BepInEx プラグイン。`COM3D2.ModItemExplorer.Plugin` のコードを写し、メイドの着せ替えを外し、Mod の読み込みとモデルの配置だけを CRC 用に書き換える。GitHub で公開する前提。
+COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`・`.asset_bg`・`.nei`）と CRC 3D 3 公式の小道具 prefab を CRC 3D 3（URP）のシーンに置く BepInEx プラグイン。`COM3D2.ModItemExplorer.Plugin` のコードを写し、メイドの着せ替えを外し、Mod の読み込みとモデルの配置だけを CRC 用に書き換える。GitHub で公開する前提。
 親ディレクトリの `D:\CRC 3D 3\work\CLAUDE.md` も適用される。
 
 ## どこに何があるか
@@ -53,5 +53,5 @@ COM3D2 の Mod（`.menu`・`.model`・`.mate`・`.tex`）と CRC 3D 3 公式の�
 - 移植元や参照用の他リポジトリの変更
 - 逆コンパイルしたゲームのソースの取り込み
 - ゲームのアセット・セーブデータの恒久的な書き換え
-- `.arc`・`.asset_bg`・MyRoom の対応や、衣装スロットへの装着（計画で対象外にした）
-- Prefab のうち公式の小道具（Bg カタログのキーに `odogu` を含むもの）以外の対応。ステージ・建物・NPC・衣装パーツは対象外
+- `.arc`・MyRoom の対応や、衣装スロットへの装着（計画で対象外にした）
+- CRC 本体の Prefab のうち公式の小道具（Bg カタログのキーに `odogu` を含むもの）以外の対応。ステージ・建物・NPC・衣装パーツは対象外

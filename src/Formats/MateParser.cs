@@ -14,13 +14,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
         Range,
         TexOffset,
         TexScale,
+        Cube,
     }
 
     public sealed class MateProperty
     {
         public MatePropertyKind Kind { get; internal set; }
         public string Name { get; internal set; }
-        /// <summary>Tex2D のときだけ。拡張子 .tex を含まない</summary>
+        /// <summary>Tex2D または Cube のとき、ファイルに記録されたテクスチャ名をそのまま返す。</summary>
         public string TextureName { get; internal set; }
         /// <summary>Tex2D と TexOffset のとき</summary>
         public Vector2 Offset { get; internal set; }
@@ -35,6 +36,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public sealed class MateData
     {
         public string Name { get; internal set; }
+        public string SourceFileName { get; internal set; }
         public string ShaderName { get; internal set; }
         public string DefMaterialName { get; internal set; }
         /// <summary>名前が gp03_ で始まり、描画順を持つときだけ</summary>
@@ -109,17 +111,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private static void ReadTexture(BinReader r, MateData mate, string name)
         {
-            switch (r.ReadString())
+            var type = r.ReadString();
+            switch (type)
             {
                 case "null":
                     mate.Properties.Add(new MateProperty { Kind = MatePropertyKind.TexNull, Name = name });
                     break;
+                case "cube":
                 case "tex2d":
                     var textureName = r.ReadString();
                     r.ReadString();
                     mate.Properties.Add(new MateProperty
                     {
-                        Kind = MatePropertyKind.Tex2D,
+                        Kind = type == "cube" ? MatePropertyKind.Cube : MatePropertyKind.Tex2D,
                         Name = name,
                         TextureName = textureName,
                         Offset = ReadVector2(r),

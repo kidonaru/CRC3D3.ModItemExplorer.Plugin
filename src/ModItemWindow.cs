@@ -18,7 +18,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     {
         public readonly static int WINDOW_ID = 582870;
         public readonly static int VARIATION_WINDOW_ID = 4474065;
-        public readonly static int MIN_WINDOW_WIDTH = 480;
+        public readonly static int MIN_WINDOW_WIDTH = 600;
         public readonly static int DRAG_EDGE_WIDTH = 5;
         public readonly static int MIN_WINDOW_HEIGHT = 320;
         public readonly static int INFO_HEIGHT = (20 + 5) * 3 + 10;
@@ -134,7 +134,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private MenuItem selectedMenuItem => selectedItem as MenuItem;
 
         private bool canCreateSelectedModel
-            => selectedItem is MenuItem || selectedItem is BgObjectItem;
+            => selectedItem is MenuItem || selectedItem is BgObjectItem || selectedItem is ModelTemplateItem;
 
         public bool isModelMode => _contentMode == ContentMode.モデル;
 
@@ -292,6 +292,22 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (!isShowWnd || !isTabVisible)
             {
                 return;
+            }
+
+            if (FreeCameraManager.instance.pickingDestination && !windowManager.isMouseOverWindow)
+            {
+                var mouse = Event.current.mousePosition;
+                var canMove = FreeCameraManager.instance.canMoveHere;
+                var rect = new Rect(mouse.x + 16, mouse.y + 16, 254, 26);
+                if (rect.xMax > Screen.width) rect.x = mouse.x - rect.width - 16;
+                if (rect.yMax > Screen.height) rect.y = mouse.y - rect.height - 16;
+                var color = GUI.color;
+                GUI.color = new Color(0.04f, 0.06f, 0.08f, 0.92f);
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = canMove ? new Color(0.4f, 1f, 0.65f) : new Color(1f, 0.5f, 0.45f);
+                GUI.DrawTexture(new Rect(rect.x, rect.y, 4, rect.height), Texture2D.whiteTexture);
+                GUI.Box(rect, canMove ? "移動可　左クリックで移動・右で取消" : "移動不可　別の床を選択・右で取消");
+                GUI.color = color;
             }
 
             // GUI.Window は入れ子にできないため、variation は本体窓のコールバックの外で兄弟ウィンドウとして描く
@@ -619,6 +635,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             if (!modItemManager.isLoading)
             {
                 DrawCategoryComboBox(view);
+                var camera = FreeCameraManager.instance;
+                if (camera.isActive && view.DrawButton(camera.pickingDestination ? "指定取消" : "移動先指定",
+                    85, 20, PlayerEscape.CanEscape, tooltip: "床を左クリックしてプレイヤーを移動。右クリックで取消"))
+                {
+                    camera.ToggleDestination();
+                }
+                if (view.DrawButton("脱出", 50, 20, PlayerEscape.CanEscape, tooltip: "近くの空いた地面にプレイヤーを移動")
+                    && !PlayerEscape.TryEscape())
+                {
+                    MTEUtils.ShowDialog("近くに移動できる地面が見つかりませんでした。");
+                }
             }
 
             view.EndLayout();
@@ -647,20 +674,37 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     windowManager.modelOperationWindow.ToggleVisible();
                 }
 
-                var placer = SelfModelPlacer.instance;
-                if (view.DrawButton(
-                    "モデル再読込",
-                    ModelOperationWindow.RELOAD_BUTTON_WIDTH,
-                    20,
-                    placer.CanReloadModel(placer.selectedModel)))
-                {
-                    placer.ReloadModel(placer.selectedModel);
-                }
+                ModelOperationWindow.DrawModelAction(view);
 
                 view.DrawToggle("フリーカメラ", config.freeCameraEnabled, 100, 20, newValue =>
                 {
                     config.freeCameraEnabled = newValue;
                     config.dirty = true;
+                });
+
+                var placer = SelfModelPlacer.instance;
+                view.DrawDragFloatField(new GUIView.DragFloatFieldOption
+                {
+                    label = "初期スケール",
+                    labelWidth = 85,
+                    fieldWidth = 55,
+                    fieldType = FloatFieldType.F3,
+                    dragSensitivity = ModelTransformRowDrawer.ScaleSensitivity,
+                    value = placer.initialScale,
+                    minValue = 0.001f,
+                    maxValue = float.MaxValue,
+                    onChanged = value => { if (!float.IsNaN(value)) placer.initialScale = value; },
+                    onReset = () => placer.initialScale = 1f,
+                });
+                view.DrawDragFloatField(new GUIView.DragFloatFieldOption
+                {
+                    label = "回転",
+                    labelWidth = 35,
+                    fieldWidth = 65,
+                    dragSensitivity = ModelTransformRowDrawer.RotationSensitivity,
+                    value = placer.initialYaw,
+                    onChanged = value => { if (!float.IsNaN(value) && !float.IsInfinity(value)) placer.initialYaw = value; },
+                    onReset = () => placer.initialYaw = 0f,
                 });
             }
             catch (Exception e)
@@ -1160,7 +1204,37 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private static List<string> _duplicatedModsSearchPatterns = new List<string> { "*.menu", "*.mod", "*.model" };
-        private string _extraModDirInput = "";
+        private string _com3d2DirectoryInput;
+
+        private void DrawCom3d2Directory(GUIView view)
+        {
+            var automatic = string.IsNullOrWhiteSpace(config.com3d2Directory);
+            var mode = automatic ? "自動（レジストリ）" : "手動";
+            var status = string.IsNullOrEmpty(modItemManager.com3d2Directory) ? "未登録"
+                : modItemManager.com3d2ItemCount == 0 ? "公式キャッシュなし" : $"公式 {modItemManager.com3d2ItemCount} 件";
+            view.DrawLabel($"COM3D2 本体フォルダー　{mode}　{status}", -1, 20,
+                tooltip: "本体直下の Mod と公式の背景・小道具を読み込みます");
+
+            view.BeginHorizontal();
+            {
+                var width = view.GetDrawRect(-1, 20).width - 150 - view.margin * 2;
+                view.DrawTextField(_com3d2DirectoryInput ?? modItemManager.com3d2Directory, width, 20,
+                    value => _com3d2DirectoryInput = value);
+                if (view.DrawButton("適用", 60, 20, _com3d2DirectoryInput != null))
+                    ApplyCom3d2Directory(_com3d2DirectoryInput.Trim().Trim('"'));
+                if (view.DrawButton("自動に戻す", 90, 20, !automatic || _com3d2DirectoryInput != null))
+                    ApplyCom3d2Directory("");
+            }
+            view.EndLayout();
+        }
+
+        private void ApplyCom3d2Directory(string directory)
+        {
+            _com3d2DirectoryInput = null;
+            config.com3d2Directory = directory;
+            config.dirty = true;
+            modItemManager.Load(rebuild: true);
+        }
 
         private void DrawContentSetting()
         {
@@ -1304,62 +1378,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     SelfModelPlacer.instance.RefreshHighlight();
                 });
 
-                view.BeginHorizontal();
-                {
-                    view.DrawLabel("仮配置の最長距離 (m)", 200, 20);
-
-                    view.DrawSliderValue(new GUIView.SliderOption
-                    {
-                        fieldType = FloatFieldType.Float,
-                        min = 0.5f,
-                        max = 50f,
-                        step = 0.5f,
-                        defaultValue = 10f,
-                        value = config.previewMaxDistance,
-                        onChanged = newValue =>
-                        {
-                            config.previewMaxDistance = newValue;
-                            config.dirty = true;
-                        },
-                    });
-                }
-                view.EndLayout();
-
-                view.DrawLabel("追加の Mod フォルダー", 200, 20);
-
-                foreach (var dir in config.extraModDirs.ToArray())
-                {
-                    view.BeginHorizontal();
-                    {
-                        view.DrawLabel(dir, 500, 20);
-
-                        if (view.DrawButton("削除", 60, 20))
-                        {
-                            config.extraModDirs.Remove(dir);
-                            config.dirty = true;
-                            modItemManager.Load(rebuild: true);
-                        }
-                    }
-                    view.EndLayout();
-                }
-
-                view.BeginHorizontal();
-                {
-                    view.DrawTextField(_extraModDirInput, 500, 20, newValue => _extraModDirInput = newValue);
-
-                    if (view.DrawButton("追加", 60, 20))
-                    {
-                        var dir = _extraModDirInput.Trim();
-                        if (dir.Length > 0 && !config.extraModDirs.Contains(dir))
-                        {
-                            config.extraModDirs.Add(dir);
-                            config.dirty = true;
-                            modItemManager.Load(rebuild: true);
-                        }
-                        _extraModDirInput = "";
-                    }
-                }
-                view.EndLayout();
+                DrawCom3d2Directory(view);
 
                 view.BeginHorizontal();
                 {
@@ -1412,6 +1431,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     {
                         MTEUtils.ShowConfirmDialog("設定を初期化しますか？", () =>
                         {
+                            _com3d2DirectoryInput = null;
                             configManager.ResetConfig();
                             modItemManager.Load(rebuild: true);
                         }, null);
@@ -1510,7 +1530,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly static float DOUBLE_CLICK_INTERVAL = 0.3f;
 
-        private class DoubleClickTracker
+        internal class DoubleClickTracker
         {
             private object _lastTarget = null;
             private float _lastTime = 0f;

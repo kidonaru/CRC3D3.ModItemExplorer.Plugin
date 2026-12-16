@@ -110,6 +110,40 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void SwitchingCom3d2DirectorySwitchesOnlyItsModFiles()
+        {
+            using var t = new TempDir();
+            var local = t.File(@"CRC\Mod\local.menu");
+            var first = t.File(@"COM3D2\Mod\hat\hat.menu");
+            var second = t.File(@"COM3D2.5\Mod\hat\hat.menu");
+            t.File(@"COM3D2\outside.menu");
+
+            var index = ModFileIndexBuilder.BuildForGames(t.Combine("CRC"), t.Combine("COM3D2"), Assert.Fail);
+            Assert.Equal(local, index.Resolve("local.menu", null));
+            Assert.Equal(first, index.Resolve("hat.menu", null));
+            Assert.Null(index.Resolve("outside.menu", null));
+
+            index = ModFileIndexBuilder.BuildForGames(t.Combine("CRC"), t.Combine("COM3D2.5"), Assert.Fail);
+            Assert.Equal(local, index.Resolve("local.menu", null));
+            Assert.Equal(new[] { second }, index.PathsOf("hat.menu"));
+        }
+
+        [Fact]
+        public void MissingCom3d2ModLeavesOnlyLocalMods()
+        {
+            using var t = new TempDir();
+            var local = t.File(@"CRC\Mod\local.menu");
+            var com = t.Dir("COM3D2");
+            foreach (var path in new[] { "", com })
+            {
+                var index = ModFileIndexBuilder.BuildForGames(t.Combine("CRC"), path, Assert.Fail);
+                Assert.Equal(new[] { local }, index.FilesWithExtension(".menu"));
+                Assert.Single(index.Roots);
+            }
+            Assert.False(Directory.Exists(Path.Combine(com, "Mod")));
+        }
+
+        [Fact]
         public void MultipleRoots_AreIndexedTogether()
         {
             using var t = new TempDir();

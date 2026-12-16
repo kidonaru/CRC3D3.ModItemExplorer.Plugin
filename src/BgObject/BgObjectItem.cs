@@ -13,6 +13,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public override bool canFavorite => true;
 
-        public override Texture2D thum => PluginInfo.BgObjectIconTexture;
+        public override Texture2D thum => textureManager.modelThumbnails.GetPrefab(info?.assetName);
     }
 }

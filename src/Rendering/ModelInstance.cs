@@ -7,7 +7,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public sealed class ModelInstance : IDisposable
     {
         private readonly TextureStore _textures;
+        private readonly Action _releaseBundle;
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly List<Material> _materials = new List<Material>();
+        private readonly Dictionary<Texture2D, Cubemap> _cubemaps = new Dictionary<Texture2D, Cubemap>();
         private readonly List<TextureLease> _leases = new List<TextureLease>();
 
         /// <summary>名前は "MIE:モデル名"。ボーンと SkinnedMeshRenderer はこの子孫にある</summary>
@@ -18,8 +21,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public IReadOnlyList<Material> Materials => _materials;
         public bool IsDisposed { get; private set; }
 
-        internal ModelInstance(string name, TextureStore textures)
+        internal ModelInstance(string name, TextureStore textures, Action releaseBundle = null)
         {
+            _releaseBundle = releaseBundle;
             _textures = textures;
             Root = new GameObject(ObjectNames.Model + name);
         }
@@ -33,6 +37,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _leases.Add(lease);
             return lease.Texture;
         }
+
+        internal Cubemap GetCubemap(Texture2D source, IMaterialProvider provider)
+        {
+            if (!_cubemaps.TryGetValue(source, out var cube))
+            {
+                cube = provider.CreateCubemap(source);
+                _cubemaps.Add(source, cube);
+            }
+            return cube;
+        }
+
+        internal void Own(UnityEngine.Object asset) => _owned.Add(asset);
 
         internal void AddMaterial(Material material) => _materials.Add(material);
 
@@ -59,9 +75,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     UnityEngine.Object.Destroy(material);
             }
             _materials.Clear();
+            foreach (var asset in _owned)
+                UnityEngine.Object.Destroy(asset);
+            _owned.Clear();
+            foreach (var cube in _cubemaps.Values)
+                UnityEngine.Object.Destroy(cube);
+            _cubemaps.Clear();
             foreach (var lease in _leases)
                 _textures.Release(lease);
             _leases.Clear();
+            _releaseBundle?.Invoke();
         }
     }
 }

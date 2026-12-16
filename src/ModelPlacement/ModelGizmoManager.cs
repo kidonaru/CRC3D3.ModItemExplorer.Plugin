@@ -145,7 +145,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private bool TryBeginDrag(Camera camera, Vector2 rtPoint)
         {
-            if (isDragging || !isPluginEnabled)
+            if (isDragging || !isPluginEnabled || FreeCameraManager.instance.pickingDestination)
             {
                 return false;
             }
@@ -197,7 +197,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 return;
             }
+            var target = _dragGizmo.target;
+            var previous = target.position;
             _dragGizmo.UpdateDrag(rtPoint);
+            if (_dragGizmo.tool == GizmoTool.Move)
+                SpawnPoint.SnapMove(target, previous);
         }
 
         private void EndDrag()

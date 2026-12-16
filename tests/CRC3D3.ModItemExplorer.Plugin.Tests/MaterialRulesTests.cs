@@ -39,6 +39,14 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
         }
 
         [Fact]
+        public void CachedPrefabsUseOnlyTheMainTextureAndKeepAlpha()
+        {
+            Assert.Empty(Enabled(MaterialRules.ForPrefab("CM3D2/Lighted_Lightmap")));
+            Assert.Equal(new[] { "_ALPHATEST_ON" }, Enabled(MaterialRules.ForPrefab("CM3D2/Lighted_Cutout_AtC")));
+            Assert.Equal(MaterialBlend.Alpha, MaterialRules.ForPrefab("CM3D2/Lighted_Trans").Blend);
+        }
+
+        [Fact]
         public void MosaicKeepsTheShaderDefaultQueue()
         {
             var recipe = For("CM3D2/Mosaic");

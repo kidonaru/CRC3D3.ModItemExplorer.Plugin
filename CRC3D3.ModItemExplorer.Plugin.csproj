@@ -99,6 +99,10 @@
       <Private>false</Private>
     </Reference>
     <!-- CRC のアセットカタログ (GameResource) から公式テクスチャを借りるのに要る -->
+    <Reference Include="Com3d2Native">
+      <HintPath>$(ManagedDir)\Com3d2Native.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="WfSystem.FileSystem">
       <HintPath>$(ManagedDir)\WfSystem.FileSystem.dll</HintPath>
       <Private>false</Private>

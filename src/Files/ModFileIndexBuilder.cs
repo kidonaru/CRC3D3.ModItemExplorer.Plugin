@@ -8,6 +8,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     public static class ModFileIndexBuilder
     {
+        public static ModFileIndex BuildForGames(string crcDirectory, string com3d2Directory, Action<string> warn)
+        {
+            var local = Path.Combine(crcDirectory, "Mod");
+            try
+            {
+                Directory.CreateDirectory(local);
+            }
+            catch (Exception e)
+            {
+                warn($"Mod フォルダーを作れませんでした。{local} ({e.Message})");
+            }
+
+            var roots = new List<string> { local };
+            if (!string.IsNullOrWhiteSpace(com3d2Directory))
+            {
+                var mod = Path.Combine(com3d2Directory, "Mod");
+                if (Directory.Exists(mod) && !string.Equals(mod, local, StringComparison.OrdinalIgnoreCase))
+                    roots.Add(mod);
+            }
+            return Build(roots, warn);
+        }
+
         /// <summary>
         /// roots の下を全部たどって索引を作る。時間がかかるのでワーカースレッドで呼ぶ。
         /// ディレクトリのシンボリックリンクとジャンクションはたどるが、同じ実体のディレクトリは 2 度たどらない。

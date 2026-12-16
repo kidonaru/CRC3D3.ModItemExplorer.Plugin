@@ -22,7 +22,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public readonly static int MIN_MODEL_LIST_HEIGHT = MODEL_ROW_HEIGHT * 2;
 
-        private readonly static int BOTTOM_ROW_COUNT = 8;
+        private readonly static int BOTTOM_ROW_COUNT = 10;
 
         /// <summary>GUIView.DrawHorizontalLine が描く区切り線の高さ</summary>
         private readonly static int HORIZONTAL_LINE_HEIGHT = 1;
@@ -72,10 +72,15 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         private readonly ModelMaidAttachRowDrawer _maidAttachRowDrawer = new ModelMaidAttachRowDrawer();
+        private readonly ModItemWindow.DoubleClickTracker _modelClick = new ModItemWindow.DoubleClickTracker();
 
         private readonly ModelParentRowDrawer _parentRowDrawer = new ModelParentRowDrawer();
 
         private string _presetName = "";
+        private TemplateDialog _templateDialog;
+        private readonly HashSet<StudioModelStatWrapper> _collapsed = new HashSet<StudioModelStatWrapper>();
+        private StudioModelStatWrapper _lastSelection;
+        internal bool isRegisteringTemplate => _templateDialog != null;
 
         private List<string> _presetNames = new List<string>();
 
@@ -160,6 +165,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
 
             isShowWnd = showWnd;
+            if (!showWnd || !isTabVisible || (_templateDialog != null && _templateDialog.root != selectedModel))
+            {
+                _templateDialog = null;
+            }
         }
 
         public override void OnLoad()
@@ -174,6 +183,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             base.Close();
 
             _userVisible = false;
+            _templateDialog = null;
 
             placer.isModelEditMode = false;
         }
@@ -181,7 +191,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         public override void OnChangedSceneLevel(Scene scene, LoadSceneMode sceneMode)
         {
+            _collapsed.Clear();
+            _lastSelection = null;
+            _templateDialog = null;
             selectedModel = null;
+        }
+
+        public override void OnGUI()
+        {
+            base.OnGUI();
+            _templateDialog?.Draw();
         }
 
         protected override void DrawContent()
@@ -210,6 +229,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 DrawGizmoRow(view);
                 DrawGizmoTargetRow(view);
                 DrawTransform(view);
+
+                view.currentPos.y = view.viewRect.height - view.padding.y * 2 - ROW_HEIGHT;
+                if (view.DrawButton("テンプレートに登録", -1, ROW_HEIGHT,
+                    placer.HasChildren(selectedModel), tooltip: "子モデルを持つ親を選択して、一式を登録"))
+                {
+                    _templateDialog = new TemplateDialog(selectedModel, () => _templateDialog = null);
+                }
             }
             else
             {
@@ -221,7 +247,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         private readonly static int RESET_BUTTON_WIDTH = 60;
 
-        public readonly static int RELOAD_BUTTON_WIDTH = 100;
+        internal static void DrawModelAction(GUIView view)
+        {
+            var model = placer.selectedModel;
+            if (view.DrawButton("モデル再読込", 100, ROW_HEIGHT, placer.CanReloadModel(model)))
+            {
+                placer.ReloadModel(model);
+            }
+        }
 
         private void DrawTabRow(GUIView view)
         {
@@ -229,10 +262,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             {
                 _tabType = view.DrawTabs(_tabType, TAB_WIDTH, ROW_HEIGHT);
 
-                if (_tabType == TabType.操作
-                    && view.DrawButton("モデル再読込", RELOAD_BUTTON_WIDTH, ROW_HEIGHT, placer.CanReloadModel(selectedModel)))
+                if (_tabType == TabType.操作)
                 {
-                    placer.ReloadModel(selectedModel);
+                    DrawModelAction(view);
                 }
 
                 view.currentPos.x = view.viewRect.width - view.padding.x * 2 - RESET_BUTTON_WIDTH;
@@ -353,9 +385,77 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return Mathf.Max(height, MIN_MODEL_LIST_HEIGHT);
         }
 
+        private static GUIStyle _foldLabel;
+
+        private static bool DrawFoldButton(Rect rect, bool collapsed)
+        {
+            var clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            if (Event.current.type == EventType.Repaint)
+            {
+                var hovered = rect.Contains(Event.current.mousePosition);
+                var background = hovered ? new Color(0.02f, 0.48f, 0.55f) : new Color(0f, 0.34f, 0.41f);
+                FillRect(rect, new Color(0.4f, 0.9f, 1f));
+                FillRect(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), background);
+                _foldLabel ??= new GUIStyle(GUIView.gsLabel)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontStyle = FontStyle.Bold,
+                    fontSize = 13,
+                    normal = { textColor = Color.white },
+                };
+                GUI.Label(rect, collapsed ? "+" : "−", _foldLabel);
+            }
+            return clicked;
+        }
+
+        private static void FillRect(Rect rect, Color color)
+        {
+            var saved = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, GUIView.texWhite);
+            GUI.color = saved;
+        }
+
+        private static void DrawBranch(Rect button, float indent, float height, bool hasChildren)
+        {
+            var x = button.center.x - indent;
+            var y = button.center.y;
+            var top = y - height + button.height / 2f;
+            var width = (hasChildren ? button.x - 2 : button.xMax + 2) - x;
+            var shadow = new Color(0f, 0.08f, 0.12f, 0.85f);
+            var line = new Color(0.52f, 0.92f, 1f);
+            FillRect(new Rect(x - 2, top, 4, y - top + 2), shadow);
+            FillRect(new Rect(x, y - 2, width, 4), shadow);
+            FillRect(new Rect(x - 1, top, 2, y - top + 1), line);
+            FillRect(new Rect(x, y - 1, width - 1, 2), line);
+        }
+
+        private void ToggleChildren(StudioModelStatWrapper model)
+        {
+            if (_collapsed.Remove(model)) return;
+            _collapsed.Add(model);
+            for (var parent = placer.GetParentModel(selectedModel); parent != null; parent = placer.GetParentModel(parent))
+            {
+                if (parent == model)
+                {
+                    selectedModel = model;
+                    break;
+                }
+            }
+        }
+
         private void DrawModelList(GUIView view)
         {
-            var models = placer.modelList;
+            _collapsed.RemoveWhere(model => (model.obj as GameObject) == null);
+            if (_lastSelection != selectedModel)
+            {
+                _lastSelection = selectedModel;
+                for (var parent = placer.GetParentModel(selectedModel); parent != null; parent = placer.GetParentModel(parent))
+                {
+                    _collapsed.Remove(parent);
+                }
+            }
+            var models = placer.GetModelRows(_collapsed);
 
             var listTop = view.currentPos.y;
             var listHeight = GetModelListHeight(view);
@@ -372,26 +472,45 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var rowWidth = view.viewRect.width - view.padding.x * 2;
             var nameWidth = rowWidth
-                - (BUTTON_WIDTH + view.margin) * 2
+                - (BUTTON_WIDTH + view.margin) * 3
                 - (MODEL_ROW_HEIGHT + view.margin);
 
-            foreach (var model in models)
+            const float indentStep = 28f;
+            var maxDepth = Mathf.Max(1, Mathf.FloorToInt((nameWidth - 80f) / indentStep));
+            for (var i = 0; i < models.Count; i++)
             {
+                var (model, depth, parentIndex, hasChildren) = models[i];
+                var selected = model == selectedModel;
                 view.BeginHorizontal();
                 {
+                    if (selected)
+                    {
+                        FillRect(view.GetDrawRect(rowWidth, MODEL_ROW_HEIGHT), new Color(0f, 0.2f, 0.26f, 0.75f));
+                    }
                     var buttonOffsetY = (MODEL_ROW_HEIGHT - ROW_HEIGHT) * 0.5f;
 
                     view.currentPos.y += buttonOffsetY;
                     view.DrawToggle(model.visible, BUTTON_WIDTH, ROW_HEIGHT,
                         value => placer.SetVisible(model, value));
+                    var indent = Mathf.Min(depth, maxDepth) * indentStep;
+                    view.currentPos.x += indent;
+                    var fold = view.GetDrawRect(BUTTON_WIDTH, ROW_HEIGHT);
+                    if (parentIndex >= 0 && Event.current.type == EventType.Repaint)
+                    {
+                        var rows = depth > maxDepth ? 1 : i - parentIndex;
+                        DrawBranch(fold, indentStep, rows * (MODEL_ROW_HEIGHT + view.margin), hasChildren);
+                    }
+                    if (hasChildren && DrawFoldButton(fold, _collapsed.Contains(model)))
+                    {
+                        ToggleChildren(model);
+                    }
+                    view.NextElement(fold);
                     view.currentPos.y -= buttonOffsetY;
-
                     DrawModelThumb(view, model);
 
-                    var selected = model == selectedModel;
-                    view.DrawLabel(modItemManager.GetModelDisplayName(model), nameWidth, MODEL_ROW_HEIGHT,
+                    view.DrawLabel(modItemManager.GetModelDisplayName(model), nameWidth - indent, MODEL_ROW_HEIGHT,
                         textColor: selected ? GUIView.option.accentColor : Color.white,
-                        onClickAction: () => selectedModel = selected ? null : model);
+                        onClickAction: () => ClickModel(model));
 
                     view.currentPos.y += buttonOffsetY;
                     var deleted = view.DrawButton("x", BUTTON_WIDTH, ROW_HEIGHT);
@@ -412,6 +531,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             view.currentPos.y = listTop + listHeight + view.margin;
         }
 
+        private void ClickModel(StudioModelStatWrapper model)
+        {
+            if (_modelClick.TryConsume(model))
+            {
+                selectedModel = model;
+                placer.FocusModel(model);
+                return;
+            }
+            selectedModel = selectedModel == model ? null : model;
+        }
+
         private void DrawModelThumb(GUIView view, StudioModelStatWrapper model)
         {
             var thumb = modItemManager.GetModelThum(model);
@@ -421,11 +551,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 return;
             }
 
-            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT);
+            view.DrawTexture(thumb, MODEL_ROW_HEIGHT, MODEL_ROW_HEIGHT, Color.white,
+                EventType.MouseDown, _ => ClickModel(model));
         }
 
         private void DrawGizmoRow(GUIView view)
         {
+            var rowTop = view.currentPos.y;
             GizmoToolRowDrawer.Draw(view, new GizmoToolRowOption
             {
                 labelWidth = LABEL_WIDTH,
@@ -436,10 +568,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 getUseLocalSpace = () => placer.useLocalSpace,
                 setUseLocalSpace = value => placer.useLocalSpace = value,
             });
+
+            view.currentPos = new Vector2(view.viewRect.width - view.padding.x * 2 - BUTTON_WIDTH, rowTop);
+            var model = selectedModel;
+            if (view.DrawTextureButton(PluginInfo.FocusIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 4f,
+                enabled: model != null && FreeCameraManager.instance.isActive, tooltip: "選択モデルにフォーカス"))
+            {
+                placer.FocusModel(model);
+            }
         }
 
         private void DrawGizmoTargetRow(GUIView view)
         {
+            var rowTop = view.currentPos.y;
             var placer = SelfModelPlacer.instance;
 
             GizmoTargetRowDrawer.Draw(view, new GizmoTargetRowOption
@@ -450,6 +591,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 getTargetType = () => placer.gizmoTargetType,
                 setTargetType = value => placer.gizmoTargetType = value,
             });
+            view.currentPos = new Vector2(view.viewRect.width - view.padding.x * 2 - 80, rowTop);
+            view.DrawToggle("スナップ", config.modelSnap, 80, ROW_HEIGHT, value =>
+            {
+                config.modelSnap = value;
+                config.dirty = true;
+            }, "仮配置・移動時に周囲のコリジョンに合わせる");
         }
 
         private void DrawTransform(GUIView view)
@@ -468,6 +615,19 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _maidAttachRowDrawer.Draw(view, model, "親メイド", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
             _parentRowDrawer.Draw(view, model, "親モデル", LABEL_WIDTH, ROW_HEIGHT, GUIView.gsLabelRight);
             DrawLayerRow(view, model);
+
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("設定", LABEL_WIDTH, ROW_HEIGHT, style: GUIView.gsLabelRight);
+                view.DrawToggle("コリジョン", model.collisionEnabled, 100, ROW_HEIGHT,
+                    value => model.collisionEnabled = value, "このモデルの当たり判定を有効にする");
+                if (model.hasSky)
+                {
+                    view.DrawToggle("スカイドーム", model.skyVisible, 110, ROW_HEIGHT,
+                        value => model.skyVisible = value, "背景の空・雲・太陽・月を表示");
+                }
+            }
+            view.EndLayout();
         }
 
         private void DrawLayerRow(GUIView view, StudioModelStatWrapper model)

@@ -9,6 +9,28 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public const string PluginVersion = MyPluginInfo.PLUGIN_VERSION;
         public const string WindowName = PluginName + " " + PluginVersion;
 
+        private static readonly byte[] FocusIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEElEQVR42u1XgQ3DIAzLCZzACf1g" +
+            "fNSewGftR/ABmyU2oW6QwKCrplqKhAIkbiA0IToZNBHdCqJH2rBEFARiC86bbYBVcM6FEjAfDejM" +
+            "lzfbMFBy8N4/N6scAazhEG2YLIFRR1BLYIn6VKSXcL9vaSFgOmaXuQicnsArhZhU2wMv2yS8mKx9" +
+            "K0w1YH6I01oHCMZRR8IUtSWmXKotSqmwrusrpBhDF9ONi4T+9jxd6jwlESMxFAYhzyFGYfprAoDf" +
+            "tu3NOXSY61GQiC5hSgLjHpewJg3hyMNpdOwFzq2oIGGKjj2mmoeoZP/6F1wEPi2YO/YFcwuB3xWl" +
+            "I/sCtiAZ3RdIC5LDW7NSTd+jL6i1cRzutkJBgTKhrEYAAAAASUVORK5CYII=");
+
+        private static Texture2D _focusIconTexture;
+        public static Texture2D FocusIconTexture
+        {
+            get
+            {
+                if (_focusIconTexture == null)
+                {
+                    _focusIconTexture = new Texture2D(1, 1);
+                    _focusIconTexture.LoadImage(FocusIcon);
+                }
+                return _focusIconTexture;
+            }
+        }
+
         public readonly static byte[] SearchIcon = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAC4jAAAuIwF4pT92AAAB" +
             "2klEQVRYhe2XMS9DURTH/5oaxMBgYxMshsYiERtGo4RETL6BSHwBgy9gFAYJBhMGo4iBgbAxIQaD" +

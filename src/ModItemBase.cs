@@ -14,6 +14,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         Mod,
         Model,
         BgObject,
+        Template,
     }
 
     public abstract class ModItemBase : TileViewContentBase
@@ -65,6 +66,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
     }
 
+    public class ModelTemplateItem : ModItemBase
+    {
+        public ModelTemplate template;
+        internal string thumbnailKey => "template:" + itemPath + ":" + lastWriteAt;
+
+        public override Texture2D thum => textureManager.modelThumbnails.GetPrefab(thumbnailKey);
+    }
+
     public class MenuItem : ModItemBase
     {
         public override string name
@@ -102,7 +111,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     return _thum;
                 }
 
-                return null;
+                return textureManager.modelThumbnails.Get(menu?.fileName);
             }
             set => _thum = value;
         }

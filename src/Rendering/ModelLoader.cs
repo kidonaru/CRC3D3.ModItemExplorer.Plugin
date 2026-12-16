@@ -7,6 +7,13 @@ using UnityEngine.Rendering;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
+    public interface IMaterialProvider
+    {
+        /// <summary>モデルが所有する新しいマテリアルを返す。対象外なら null</summary>
+        Material CreateMaterial(MateData mate, Renderer renderer, int subMesh);
+        Cubemap CreateCubemap(Texture2D texture);
+    }
+
     public sealed class LoadResult
     {
         /// <summary>失敗時は null</summary>
@@ -32,6 +39,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// </summary>
     public static class ModelLoader
     {
+        public static IMaterialProvider MaterialProvider { get; set; }
+
         /// <summary>最初の additem のモデルに、同じスロット宛てのマテリアル変更とテクスチャ変更を当てる</summary>
         public static LoadResult LoadFromMenu(string menuPath, ModFileIndex index, TextureStore textures)
         {
@@ -162,7 +171,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (changes.Materials.TryGetValue(i, out var replaced))
                     (mate, mateDirectory) = replaced;
                 changes.Textures.TryGetValue(i, out var textureOverrides);
-                MaterialFactory.Create(mate, mateDirectory, textureOverrides, changes.Directory, index, instance);
+                MaterialFactory.Create(renderer, mate, mateDirectory, textureOverrides, changes.Directory, index, instance);
             }
             WarnOutOfRange(model, changes);
             var materials = new Material[instance.Materials.Count];
@@ -239,7 +248,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             var parsed = MateParser.Parse(data);
             if (parsed.Ok)
+            {
+                parsed.Value.SourceFileName = Path.GetFileName(path);
                 return parsed.Value;
+            }
             MTEUtils.LogWarning("{0}", $".mate を解析できません: {path} ({parsed.Error})");
             return null;
         }
