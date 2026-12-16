@@ -61,7 +61,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private const double Deg2Rad = Math.PI / 180.0;
         private const double Rad2Deg = 180.0 / Math.PI;
 
-        /// <summary>position から forward を向くカメラの distance 先を注視点にする</summary>
+        /// <summary>カメラの正面に注視点を置く。指定距離が MinDistance 未満なら MinDistance を使う。</summary>
         public static FreeCameraOrbit Enter(Vector3 position, Vector3 forward, float distance)
         {
             var horizontal = Math.Sqrt((double)forward.x * forward.x + (double)forward.z * forward.z);

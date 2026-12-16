@@ -203,7 +203,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
             session.orbit.targetGoal = session.orbit.target;
         }
 
-        /// <summary>フリーカメラの操作中はゲームに届かせない</summary>
         public static bool IsMoveKey(KeyCode key)
         {
             switch (key)
