@@ -13,7 +13,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { Resvg } = require('@resvg/resvg-js');
 
-const ICONS = { BgObject: 128, Undo: 32, Redo: 32 };
+const ICONS = { BgObject: 128, Undo: 32, Redo: 32, AddFolder: 32, AddChildFolder: 32, ExpandAll: 32, CollapseAll: 32 };
 
 const CRC_TABLE = (() => {
     const table = new Int32Array(256);

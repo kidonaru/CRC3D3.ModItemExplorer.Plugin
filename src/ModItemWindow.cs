@@ -279,8 +279,24 @@ namespace CRC3D3.ModItemExplorer.Plugin
             GUIView.gsTileLabel.normal.background = GUIView.CreateColorTexture(new Color(0, 0, 0, config.itemNameBGAlpha));
         }
 
+        internal static bool IsPlacementKey(KeyCode key)
+            => key == KeyCode.Return || key == KeyCode.KeypadEnter;
+
+        private void HandlePlacementKey(Event ev)
+        {
+            if (ev.type != EventType.KeyDown || !IsPlacementKey(ev.keyCode)
+                || !isShowWnd || !isTabVisible || !isModelMode || !SelfModelPlacer.instance.hasPreview
+                || !canCreateSelectedModel || modItemManager.isLoading || windowManager.isTyping
+                || !string.IsNullOrEmpty(Input.compositionString)
+                || ComboBoxPopupWindow.instance.isOpen || DialogPopupWindow.instance.isOpen) return;
+
+            ev.Use();
+            CreateSelectedModel();
+        }
+
         public override void OnGUI()
         {
+            HandlePlacementKey(Event.current);
             if (_naviWidth != config.naviWidth)
             {
                 _naviWidth = config.naviWidth;
@@ -664,7 +680,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                if (view.DrawButton("配置", 50, 20, canCreateSelectedModel))
+                if (view.DrawButton("配置", 50, 20, canCreateSelectedModel, tooltip: "仮配置中は Enter でも配置"))
                 {
                     CreateSelectedModel();
                 }

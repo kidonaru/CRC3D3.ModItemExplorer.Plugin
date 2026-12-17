@@ -834,9 +834,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
             _previewView.End();
             EndHighlight();
-            var previous = selectedModel;
-            var created = new List<StudioModelStatWrapper>();
-            void PlaceParts()
+            void PlaceParts(List<StudioModelStatWrapper> created)
             {
                 for (var i = 0; i < _preview.Count; i++)
                 {
@@ -867,7 +865,38 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             try
             {
-                history.RunSuppressed(PlaceParts);
+                return PlaceGroup(PlaceParts);
+            }
+            finally
+            {
+                DiscardPreviewContent();
+            }
+        }
+
+        public StudioModelStatWrapper CopyModel(StudioModelStatWrapper root)
+        {
+            if (!_models.Contains(root)) return null;
+            return PlaceGroup(created =>
+            {
+                foreach (var (model, _, parentIndex, _) in ModelHierarchy.Rows(_models, GetParentModel, root))
+                {
+                    var item = BuildPresetItem(model);
+                    if (item == null) throw new InvalidOperationException("コピー元が見つかりません。");
+                    if (parentIndex >= 0) item.attachModelName = created[parentIndex].name;
+                    var copy = RestoreModel(item);
+                    if (copy == null) throw new InvalidOperationException($"コピーできません。{model.displayName}");
+                    created.Add(copy);
+                }
+            });
+        }
+
+        private StudioModelStatWrapper PlaceGroup(Action<List<StudioModelStatWrapper>> place)
+        {
+            var previous = selectedModel;
+            var created = new List<StudioModelStatWrapper>();
+            try
+            {
+                history.RunSuppressed(() => place(created));
                 history.RegisterPlacement(created);
                 selectedModel = created[0];
                 return selectedModel;
@@ -881,10 +910,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 selectedModel = previous;
                 MTEUtils.LogException(e);
                 return null;
-            }
-            finally
-            {
-                DiscardPreviewContent();
             }
         }
 

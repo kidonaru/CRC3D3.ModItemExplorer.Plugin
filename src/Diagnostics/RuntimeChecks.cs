@@ -475,6 +475,20 @@ namespace CRC3D3.ModItemExplorer.Plugin
             run.Expect(template.parts.Count == 3 && template.parts[1].model.directoryName == "手前"
                 && template.parts[2].parentIndex == 1, "テンプレートの階層が変わった");
             var grouped = Snapshot();
+            var copy = placer.CopyModel(root);
+            var copiedChild = placer.modelList.Single(m => placer.GetParentModel(m) == copy);
+            var copiedModel = placer.modelList.Single(m => placer.GetParentModel(m) == copiedChild);
+            run.Expect(copy != root && placer.selectedModel == copy && copiedChild.displayName == "手前"
+                && copiedModel.obj != model.obj && placer.GetParentModel(model) == child,
+                "コピーした階層が元の階層から独立していない");
+            run.Expect(Vector3.Distance(position, ((GameObject)copiedModel.obj).transform.position) < 0.001f,
+                "コピーで孫モデルの位置が変わった");
+            var copied = Snapshot();
+            undo.Undo();
+            ExpectSnapshot(run, grouped, "コピーを Undo した後");
+            undo.Redo();
+            ExpectSnapshot(run, copied, "コピーを Redo した後");
+            undo.Undo();
             placer.DeleteModel(root);
             run.Expect(placer.FindModelByName(root.name) == null && placer.FindModelByName(child.name) == null &&
                 placer.FindModelByName(model.name) == null, "ディレクトリ削除後に中身が残っている");

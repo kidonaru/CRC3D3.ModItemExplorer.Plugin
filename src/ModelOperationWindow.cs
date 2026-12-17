@@ -249,11 +249,21 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 DrawTransform(view);
 
                 view.currentPos.y = view.viewRect.height - view.padding.y * 2 - ROW_HEIGHT;
+                view.BeginHorizontal();
+                if (view.DrawButton("コピー", 80, ROW_HEIGHT, selectedModel != null,
+                    tooltip: "子孫を含めて同じ位置にコピー"))
+                {
+                    if (placer.CopyModel(selectedModel) != null)
+                        modItemManager.UpdateModelItems();
+                    else
+                        DialogPopupWindow.ShowDialog("モデルをコピーできませんでした。");
+                }
                 if (view.DrawButton("テンプレートに登録", -1, ROW_HEIGHT,
                     placer.HasChildren(selectedModel), tooltip: "子モデルを持つ親を選択して、一式を登録"))
                 {
                     OpenNameDialog(ModelNameDialog.Purpose.Template, selectedModel);
                 }
+                view.EndLayout();
             }
             else
             {
@@ -414,15 +424,37 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             var model = selectedModel;
             view.BeginHorizontal();
-            if (view.DrawButton("＋ディレクトリ", 112, ROW_HEIGHT, tooltip: "最上位に追加。モデルをドラッグして中へ移動できます"))
+            if (view.DrawTextureButton(PluginInfo.AddFolderIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 2f,
+                tooltip: "最上位にディレクトリを追加"))
                 OpenNameDialog(ModelNameDialog.Purpose.CreateDirectory, null);
-            if (view.DrawButton("＋子ディレクトリ", 120, ROW_HEIGHT, model != null, tooltip: "選択中の項目の中に追加"))
+            if (view.DrawTextureButton(PluginInfo.AddChildFolderIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 2f,
+                model != null, tooltip: "選択中の項目に子ディレクトリを追加"))
                 OpenNameDialog(ModelNameDialog.Purpose.CreateDirectory, model);
             if (view.DrawButton("名前変更", 70, ROW_HEIGHT, model?.isDirectory == true))
                 OpenNameDialog(ModelNameDialog.Purpose.RenameDirectory, model);
             if (view.DrawButton("最上位へ", 70, ROW_HEIGHT, placer.GetParentModel(model) != null))
                 placer.Attach(model, null, null);
+            view.currentPos.x = view.viewRect.width - view.padding.x * 2 - BUTTON_WIDTH * 2 - view.margin;
+            if (view.DrawTextureButton(PluginInfo.ExpandAllIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 2f,
+                _collapsed.Count > 0, tooltip: "すべて展開"))
+                _collapsed.Clear();
+            if (view.DrawTextureButton(PluginInfo.CollapseAllIconTexture, BUTTON_WIDTH, ROW_HEIGHT, 2f,
+                placer.modelCount > 1, tooltip: "すべて折りたたむ"))
+                CollapseAll();
             view.EndLayout();
+        }
+
+        private void CollapseAll()
+        {
+            foreach (var model in placer.modelList)
+            {
+                var parent = placer.GetParentModel(model);
+                if (parent != null) _collapsed.Add(parent);
+            }
+            var root = selectedModel;
+            while (placer.GetParentModel(root) is StudioModelStatWrapper parentModel)
+                root = parentModel;
+            selectedModel = root;
         }
 
         private float GetModelListHeight(GUIView view)

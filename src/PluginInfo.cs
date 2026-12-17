@@ -33,13 +33,48 @@ namespace CRC3D3.ModItemExplorer.Plugin
             "thx0P8lGm3DJq+buGA6Tc854cZCK+GbFzjknhBB3GrOb3mU0NVsjIqaWA/fE8K7vnQ7ICPhE6wdk" +
             "ZHM+vAEq+E/dvJkS0gAAAABJRU5ErkJggg==");
 
+        private static readonly byte[] AddFolderIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAY0lEQVR42mNgGAWjYBRAwf9bRf+J" +
+            "xQlB2gkD6oD3Z7LfG2iKGQyYA0D4/MbY8wJ8HAID5gAQnt/hPn9AHUAJHvoOoLb+UQcMfgdQO1eN" +
+            "OmDoOWA0F4w6YLQ2pLkDRsEoGCgAAIBquzpiB7TnAAAAAElFTkSuQmCC");
+
+        private static readonly byte[] AddChildFolderIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAk0lEQVR42mNgGAVA0NDQ0PAfCkDs" +
+            "UQeMOmDUAYPOAf9vFf3HhxOCtBMG1AHvz2S/N9AUMxgwB4Dw+Y2x5wX4OAQGzAEgPL/Dff6AOoBU" +
+            "PLwc0JBrCdcHYg9dB+zfv39/PRKguwPQwaB1ALKFBHMZDgfBFTg4ODg04AB0cQAhMCgdQNU0MOqA" +
+            "YeEAiuqCUQeMgoEEAMbQTubRVT/NAAAAAElFTkSuQmCC");
+
+        private static readonly byte[] ExpandAllIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/klEQVR42u1XwQ3DIAzMCIzSERiB" +
+            "EdgMNoINYIN2g1Qn8ags0tgQp31wr4jiu6tq+9JtWxiEc849G/B8q7j33u8EOLtFPIQQ9gPgs5+J" +
+            "q5owxpiUUqJirwZ6jruoURd/NKiZADm6nJLnnPMnOZ5xRu+hFhyq4iomMNe9BosxxrNa3OnVinZF" +
+            "75tzxL+ZKKUUtgHaVCNLhi4rcLKLrbW21lpRNLNmUQsOcIFzBdiCqAkxNrNZj0kAB7hETUj3wBVj" +
+            "CE52McZmJmZ7sQ3O6VXMMXH0ziD+KaUxexbbw4nIMaEizo1ZaWxfbkJdnJP1o7F9uQl18b/4Y0Kz" +
+            "fvadYeENfSha1qjhLdgAAAAASUVORK5CYII=");
+
+        private static readonly byte[] CollapseAllIcon = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABFElEQVR42u1X2w2EIBC0BEqhBEqg" +
+            "BDqDjqAD7EA64DKJJoSALq+7j3M+dXd2xGUf2/aiACGE8N774zgOKaXs5VFKKXCAC5xkRzjFBCDq" +
+            "CZ5ygJPsvO/7HjNorTXVH7a5PzjJAnDssQCKiFJwoPlXcs55CCHkRNZayxhjuT2e4V1uDw5wdSUR" +
+            "VcSS4Cm5c87l5EgqfiJPWgA+pZOaLmJ58BTGGBMfAJulRepOxPLgtSLTW6yGgHsdToyU6xcvhm7C" +
+            "VYi+noQ/vYa1dts6M0wPvlTEXbttmRmmB7/a8TIR1F7/NDMsDb5ERG0opbTbWrtuqhWlL2/p9SUR" +
+            "WE7IAvKkmrGYgLNpNcMiMdrrr5kBXE2r2V/hA/GXWxYQp2fKAAAAAElFTkSuQmCC");
+
         private static Texture2D _focusIconTexture;
         private static Texture2D _undoIconTexture;
         private static Texture2D _redoIconTexture;
+        private static Texture2D _addFolderIconTexture;
+        private static Texture2D _addChildFolderIconTexture;
+        private static Texture2D _expandAllIconTexture;
+        private static Texture2D _collapseAllIconTexture;
 
         public static Texture2D FocusIconTexture => GetIcon(ref _focusIconTexture, FocusIcon);
         public static Texture2D UndoIconTexture => GetIcon(ref _undoIconTexture, UndoIcon);
         public static Texture2D RedoIconTexture => GetIcon(ref _redoIconTexture, RedoIcon);
+        public static Texture2D AddFolderIconTexture => GetIcon(ref _addFolderIconTexture, AddFolderIcon);
+        public static Texture2D AddChildFolderIconTexture => GetIcon(ref _addChildFolderIconTexture, AddChildFolderIcon);
+        public static Texture2D ExpandAllIconTexture => GetIcon(ref _expandAllIconTexture, ExpandAllIcon);
+        public static Texture2D CollapseAllIconTexture => GetIcon(ref _collapseAllIconTexture, CollapseAllIcon);
 
         private static Texture2D GetIcon(ref Texture2D texture, byte[] png)
         {
