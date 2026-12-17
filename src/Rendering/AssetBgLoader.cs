@@ -12,16 +12,16 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private readonly GameObject _prefab;
         private int _users;
 
-        private AssetBgLoader(string path)
+        private AssetBgLoader(string path, byte[] bytes)
         {
-            _bundle = AssetBundle.LoadFromMemory(File.ReadAllBytes(path));
+            _bundle = AssetBundle.LoadFromMemory(bytes);
             if (_bundle == null)
-                throw new InvalidDataException($"背景 Mod を開けませんでした。{path}");
+                throw new InvalidDataException($"背景アセットを開けませんでした。{path}");
             try
             {
                 var prefabs = _bundle.LoadAllAssets<GameObject>();
                 if (prefabs.Length == 0)
-                    throw new InvalidDataException($"背景 Mod にプレハブがありません。{path}");
+                    throw new InvalidDataException($"背景アセットにプレハブがありません。{path}");
                 _prefab = prefabs[0];
             }
             catch
@@ -31,12 +31,12 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        public static ModelInstance Load(string assetName, string path)
+        public static ModelInstance Load(string assetName, string path, Func<byte[]> read = null)
         {
             if (path == null)
                 throw new FileNotFoundException($"背景 Mod が見つかりません。{assetName}");
             if (!Bundles.TryGetValue(path, out var source))
-                Bundles[path] = source = new AssetBgLoader(path);
+                Bundles[path] = source = new AssetBgLoader(path, read == null ? File.ReadAllBytes(path) : read());
 
             var owner = new ModelInstance(assetName, null, () => source.Release(path));
             source._users++;

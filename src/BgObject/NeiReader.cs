@@ -7,9 +7,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     internal static class NeiReader
     {
-        public static IEnumerable<string[]> ReadRows(string path)
+        public static IEnumerable<string[]> ReadRows(string path) => ReadRows(File.ReadAllBytes(path));
+
+        public static IEnumerable<string[]> ReadRows(byte[] bytes)
         {
-            using var file = WfFile.CreateFromManaged(File.ReadAllBytes(path));
+            using var file = WfFile.CreateFromManaged(bytes);
             using var csv = new CsvParser(file, true);
             if (!csv.isValid)
                 throw new InvalidDataException("nei を開けませんでした。");

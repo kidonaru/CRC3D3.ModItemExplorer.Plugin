@@ -173,6 +173,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         void OnDestroy()
         {
+            modItemManager.CloseArchive();
             GameHotkeyGuard.Uninstall();
         }
 

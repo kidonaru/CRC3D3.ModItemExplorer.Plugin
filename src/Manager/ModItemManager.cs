@@ -114,6 +114,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public int modMenuTotalCount { get; private set; }
         public string com3d2Directory { get; private set; } = "";
         public int com3d2ItemCount { get; private set; }
+        private readonly object _archiveLock = new object();
+        private ComArcReader _archive;
 
         /// <summary>CRC と COM3D2 の Mod フォルダーの索引。Load のたびに作り直す。最初の Load の前は null</summary>
         public ModFileIndex modFileIndex { get; private set; }
@@ -375,15 +377,61 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             void Warn(string message) => MTEUtils.LogWarning("{0}", message);
             var items = new Dictionary<string, BgObjectInfo>(StringComparer.OrdinalIgnoreCase);
-            com3d2Directory = ComPrefabCatalog.ResolveDirectory(config.com3d2Directory);
-            var prefabs = ComPrefabCatalog.Load(com3d2Directory, Warn);
-            com3d2ItemCount = prefabs.Count;
-            var index = ModFileIndexBuilder.BuildForGames(BepInEx.Paths.GameRootPath, com3d2Directory, Warn);
+            var root = ComPrefabCatalog.ResolveDirectory(config.com3d2Directory);
+            var index = ModFileIndexBuilder.BuildForGames(BepInEx.Paths.GameRootPath, root, Warn);
             var mods = ModBgObjectCatalog.Load(index, NeiReader.ReadRows, Warn);
-            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(prefabs).Concat(mods))
+            foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(mods))
                 items[info.assetName] = info;
-            _bgObjectInfoMap = items;
-            modFileIndex = index;
+            var cached = ComPrefabCatalog.Load(root, Warn);
+            lock (_archiveLock)
+            {
+                CloseArchive();
+                var prefabs = LoadArchive(root, Warn);
+                foreach (var info in cached.Concat(prefabs))
+                    items[info.assetName] = info;
+                com3d2Directory = root;
+                com3d2ItemCount = items.Values.Count(info => info.isCom3d2);
+                _bgObjectInfoMap = items;
+                modFileIndex = index;
+            }
+        }
+
+        private List<BgObjectInfo> LoadArchive(string root, Action<string> warn)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(Path.Combine(root, "GameData")))
+                return new List<BgObjectInfo>();
+            try
+            {
+                _archive = new ComArcReader(root);
+                return _archive.ReadCatalog(warn);
+            }
+            catch (Exception e)
+            {
+                CloseArchive();
+                warn($"COM3D2 のアーカイブを読めませんでした。{root} ({e.Message})");
+                return new List<BgObjectInfo>();
+            }
+        }
+
+        internal void CloseArchive()
+        {
+            lock (_archiveLock)
+            {
+                _archive?.Dispose();
+                _archive = null;
+            }
+        }
+
+        internal ModelInstance LoadComPrefab(string assetName)
+        {
+            lock (_archiveLock)
+            {
+                var info = GetBgObjectInfo(assetName);
+                if (info?.arcFile == null)
+                    return ComPrefabLoader.Load(assetName, info?.cachePath);
+                var path = Path.Combine(com3d2Directory, "GameData", info.arcFile);
+                return AssetBgLoader.Load(assetName, path, () => _archive.Read(info.arcFile));
+            }
         }
 
         public T GetItemByPath<T>(string path)
@@ -625,7 +673,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 {
                     var directory = info.neiPath != null
                         ? Path.Combine(ModDirName, Path.GetDirectoryName(GetModRelativePath(info.neiPath)))
-                        : MTEUtils.CombinePaths(OfficialDirName, info.cachePath == null ? OfficialBgObjectDirName : "COM3D2", info.category);
+                        : MTEUtils.CombinePaths(OfficialDirName, info.isCom3d2 ? "COM3D2" : OfficialBgObjectDirName, info.category);
                     var name = info.name;
                     if (info.neiPath != null)
                         foreach (var ch in Path.GetInvalidFileNameChars())

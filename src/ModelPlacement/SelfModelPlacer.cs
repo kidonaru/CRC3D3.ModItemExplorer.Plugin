@@ -635,7 +635,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 }
                 else if (assetName.StartsWith(ComPrefabCatalog.Prefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    instance = ComPrefabLoader.Load(assetName, modItemManager.GetBgObjectInfo(assetName)?.cachePath);
+                    instance = modItemManager.LoadComPrefab(assetName);
                     modelGo = instance.Root;
                 }
                 else
