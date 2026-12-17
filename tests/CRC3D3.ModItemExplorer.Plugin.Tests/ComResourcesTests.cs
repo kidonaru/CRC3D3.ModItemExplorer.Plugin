@@ -35,7 +35,7 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
                 Assert.NotEqual(0, id);
                 var prefab = resources.ReadPrefab(id);
                 Assert.NotEmpty(prefab.meshes);
-                Assert.Contains(prefab.data.nodes, node => node.mesh >= 0 && node.materials.Length > 0);
+                Assert.Contains(prefab.nodes, node => node.mesh >= 0 && node.materials.Length > 0);
                 Assert.All(prefab.meshes, mesh =>
                 {
                     Assert.NotEmpty(mesh.vertices);

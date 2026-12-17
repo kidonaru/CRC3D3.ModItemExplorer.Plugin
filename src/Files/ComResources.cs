@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using ModItemExplorer;
 using UnityEngine;
 
 namespace CRC3D3.ModItemExplorer.Plugin
@@ -30,7 +29,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public ComResourcePrefab ReadPrefab(long gameObject)
         {
             using var stream = _assets.Open();
-            var prefab = new ComResourcePrefab(new PrefabCacheData());
+            var prefab = new ComResourcePrefab();
             var meshes = new Dictionary<long, int>();
             var materials = new Dictionary<long, int>();
             var textures = new Dictionary<long, int>();
@@ -58,8 +57,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     using var source = Open(surface.shader, 48);
                     shaders[surface.shader] = shader = ComResourceSurface.ShaderName(source);
                 }
-                materials[id] = index = prefab.data.surfaces.Count;
-                prefab.data.surfaces.Add(new PrefabCacheData.Surface
+                materials[id] = index = prefab.surfaces.Count;
+                prefab.surfaces.Add(new ComResourcePrefab.Surface
                 {
                     shader = shader, color = surface.color, texture = Texture(surface.texture),
                     scale = surface.scale, offset = surface.offset,
@@ -69,7 +68,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             foreach (var (node, mesh, renderer) in Hierarchy(stream, gameObject))
             {
-                prefab.data.nodes.Add(node);
+                prefab.nodes.Add(node);
                 if (mesh == 0) continue;
                 if (!meshes.TryGetValue(mesh, out node.mesh))
                 {
@@ -89,7 +88,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return prefab;
         }
 
-        private IEnumerable<(PrefabCacheData.Node node, long mesh, long renderer)> Hierarchy(Stream stream, long root)
+        private IEnumerable<(ComResourcePrefab.Node node, long mesh, long renderer)> Hierarchy(Stream stream, long root)
         {
             BinaryReader Open(long id, int type) => _assets.Read(stream, id, type);
             var visited = new HashSet<long>();
@@ -119,7 +118,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 if (!go.ReadBoolean() && parent >= 0) continue;
                 using var t = Open(transform, 4);
                 t.LocalId();
-                var node = new PrefabCacheData.Node
+                var node = new ComResourcePrefab.Node
                 {
                     name = name, parent = parent,
                     rotation = new Quaternion(t.ReadSingle(), t.ReadSingle(), t.ReadSingle(), t.ReadSingle()),
@@ -151,9 +150,29 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
     internal sealed class ComResourcePrefab
     {
-        public ComResourcePrefab(PrefabCacheData data) => this.data = data;
-        public readonly PrefabCacheData data;
+        public readonly List<Node> nodes = new();
+        public readonly List<Surface> surfaces = new();
         public readonly List<ComResourceMesh> meshes = new();
         public readonly List<ComResourceTexture> textures = new();
+
+        internal sealed class Node
+        {
+            public string name;
+            public int parent;
+            public Vector3 position;
+            public Quaternion rotation;
+            public Vector3 scale;
+            public int mesh = -1;
+            public int[] materials;
+        }
+
+        internal sealed class Surface
+        {
+            public string shader;
+            public Color color;
+            public int texture;
+            public Vector2 offset;
+            public Vector2 scale;
+        }
     }
 }

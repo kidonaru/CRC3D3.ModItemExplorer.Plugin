@@ -382,12 +382,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var mods = ModBgObjectCatalog.Load(index, NeiReader.ReadRows, Warn);
             foreach (var info in OfficialBgObjectLoader.LoadAll().Concat(mods))
                 items[info.assetName] = info;
-            var cached = ComPrefabCatalog.Load(root, Warn);
             lock (_archiveLock)
             {
                 CloseArchive();
                 var prefabs = LoadArchive(root, Warn);
-                foreach (var info in cached.Concat(prefabs))
+                foreach (var info in prefabs)
                     items[info.assetName] = info;
                 com3d2Directory = root;
                 com3d2ItemCount = items.Values.Count(info => info.isCom3d2);
@@ -427,11 +426,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
             lock (_archiveLock)
             {
                 var info = GetBgObjectInfo(assetName);
-                if (info == null) throw new FileNotFoundException($"COM3D2 のアイテムが見つかりません。{assetName}");
+                if (info == null || !info.isCom3d2) throw new FileNotFoundException($"COM3D2 のアイテムが見つかりません。{assetName}");
                 if (info.resourceId != 0)
                     return ComPrefabLoader.Load(assetName, _archive.Resources.ReadPrefab(info.resourceId));
-                if (info.arcFile == null)
-                    return ComPrefabLoader.Load(assetName, info.cachePath);
                 var path = Path.Combine(com3d2Directory, "GameData", info.arcFile);
                 return AssetBgLoader.Load(assetName, path, () => _archive.Read(info.arcFile));
             }

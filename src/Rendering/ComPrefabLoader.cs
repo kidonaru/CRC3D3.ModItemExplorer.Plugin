@@ -1,6 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-using ModItemExplorer;
+﻿using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,28 +6,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
 {
     internal static class ComPrefabLoader
     {
-        public static ModelInstance Load(string assetName, string path)
-        {
-            if (path == null) throw new FileNotFoundException("COM3D2 のキャッシュが見つかりません。");
-            using var reader = new BinaryReader(File.OpenRead(path));
-            var prefab = new ComResourcePrefab(PrefabCacheData.Parse(reader.ReadString()));
-            int meshCount = reader.Count(1);
-            for (int i = 0; i < meshCount; i++) prefab.meshes.Add(ReadMesh(reader));
-            int textureCount = reader.Count(16);
-            for (int i = 0; i < textureCount; i++)
-            {
-                prefab.textures.Add(new ComResourceTexture
-                {
-                    width = reader.ReadInt32(), height = reader.ReadInt32(),
-                    format = reader.ReadInt32(), mipCount = 1, bytes = reader.ReadBytes(reader.Count(1)),
-                });
-            }
-            return Load(assetName, prefab);
-        }
-
         public static ModelInstance Load(string assetName, ComResourcePrefab prefab)
         {
-            var data = prefab.data;
             var owner = new ModelInstance(assetName, null);
             try
             {
@@ -57,7 +35,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     texture.Apply(false, true);
                     textures[i] = texture;
                 }
-                foreach (var surface in data.surfaces)
+                foreach (var surface in prefab.surfaces)
                 {
                     var material = MaterialFactory.CreatePrefabMaterial(surface.shader);
                     owner.AddMaterial(material);
@@ -67,10 +45,10 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     material.SetTextureScale("_MainTex", surface.scale);
                     material.SetTextureOffset("_MainTex", surface.offset);
                 }
-                var nodes = new Transform[data.nodes.Count];
+                var nodes = new Transform[prefab.nodes.Count];
                 for (int i = 0; i < nodes.Length; i++)
                 {
-                    var node = data.nodes[i];
+                    var node = prefab.nodes[i];
                     var parent = node.parent < 0 ? owner.Root.transform : nodes[node.parent];
                     var go = new GameObject(node.name);
                     var t = nodes[i] = go.transform;
@@ -90,30 +68,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 owner.Dispose();
                 throw;
             }
-        }
-
-        private static ComResourceMesh ReadMesh(BinaryReader reader)
-        {
-            Vector3[] ReadVectors()
-            {
-                var values = new Vector3[reader.Count(12)];
-                for (int i = 0; i < values.Length; i++)
-                    values[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-                return values;
-            }
-            var mesh = new ComResourceMesh { vertices = ReadVectors(), normals = ReadVectors() };
-            var uv = new Vector2[reader.Count(8)];
-            for (int i = 0; i < uv.Length; i++)
-                uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-            mesh.uv = uv;
-            mesh.triangles = new int[reader.Count(4)][];
-            for (int i = 0; i < mesh.triangles.Length; i++)
-            {
-                var indices = new int[reader.Count(4)];
-                for (int j = 0; j < indices.Length; j++) indices[j] = reader.ReadInt32();
-                mesh.triangles[i] = indices;
-            }
-            return mesh;
         }
     }
 }
