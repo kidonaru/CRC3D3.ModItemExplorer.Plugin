@@ -18,7 +18,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         private Camera _baseCamera;
         private UniversalAdditionalCameraData _baseData;
         private bool _baseRequiredDepth;
-        private bool _baseDrewLayer;
+        private int _movedLayers;
         private Camera _overlay;
         private RenderTexture _sample;
         private bool _pending;
@@ -84,16 +84,17 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _baseCamera = camera;
             _baseData = data;
             _baseRequiredDepth = data.requiresDepthTexture;
-            _baseDrewLayer = (camera.cullingMask & (1 << Layer)) != 0;
+            var characterLayer = SelfModelPlacer.ToLayer(ModelLayerType.Charactor);
+            _movedLayers = camera.cullingMask & ((1 << Layer) | (1 << characterLayer));
 
             data.requiresDepthTexture = true;
-            camera.cullingMask &= ~(1 << Layer);
+            camera.cullingMask &= ~_movedLayers;
 
             var go = new GameObject("ModItemExplorer Preview Camera");
             go.transform.SetParent(camera.transform, false);
             _overlay = go.AddComponent<Camera>();
             _overlay.CopyFrom(camera);
-            _overlay.cullingMask = 1 << Layer;
+            _overlay.cullingMask = _movedLayers | (1 << Layer);
             _overlay.targetTexture = null;
             var overlayData = _overlay.GetUniversalAdditionalCameraData();
             overlayData.renderType = CameraRenderType.Overlay;
@@ -113,9 +114,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 _baseData.cameraStack.Remove(_overlay);
                 _baseData.requiresDepthTexture = _baseRequiredDepth;
             }
-            if (_baseCamera != null && _baseDrewLayer)
+            if (_baseCamera != null)
             {
-                _baseCamera.cullingMask |= 1 << Layer;
+                _baseCamera.cullingMask |= _movedLayers;
             }
             if (_overlay != null)
             {

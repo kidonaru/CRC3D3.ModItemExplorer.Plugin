@@ -29,7 +29,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
             var player = PlayerMoveController.Instance;
             if (surfaceDistance.HasValue)
+            {
+                // 深度に映らない Charactor 層の配置済みモデルはコライダーで拾う。
+                if (distance < surfaceDistance.Value && hit.collider != null
+                    && hit.collider.name == SelfModelPlacer.CollisionObjectName
+                    && hit.collider.transform.parent?.gameObject.layer == SelfModelPlacer.ToLayer(ModelLayerType.Charactor))
+                    return hit.point;
                 distance = surfaceDistance.Value;
+            }
             else if (player != null
                 && new Plane(Vector3.up, player.transform.position).Raycast(ray, out var floorDistance))
             {
