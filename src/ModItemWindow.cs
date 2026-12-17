@@ -1332,7 +1332,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                         min = 0,
                         max = 128,
                         step = 1,
-                        defaultValue = 32,
+                        defaultValue = Config.DefaultFlatViewItemCount,
                         value = config.flatViewItemCount,
                         onChanged = newValue =>
                         {

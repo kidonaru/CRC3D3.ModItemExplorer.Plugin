@@ -38,6 +38,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     public class Config
     {
         public static readonly int CurrentVersion = 1;
+        public const int DefaultFlatViewItemCount = 50;
 
         [XmlAttribute]
         public int version = 0;
@@ -47,7 +48,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
         public float keyRepeatTime = 1f / 30f;
         public bool useHSVColor = false;
         public bool groupModItemsByMPN = false;
-        public int flatViewItemCount = 32;
+        public int flatViewItemCount = DefaultFlatViewItemCount;
         public int maxItemHistoryCount = 100;
         public bool dumpItemInfo = false;
         public bool setumeiSerch = false;
