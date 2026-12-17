@@ -26,7 +26,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             ModFileIndex index,
             ModelInstance owner)
         {
-            var material = ModelLoader.MaterialProvider?.CreateMaterial(mate, renderer, owner.Materials.Count);
+            var material = ShaderServant.CreateMaterial(mate, renderer, owner.Materials.Count);
             MaterialRecipe recipe;
             if (material != null)
             {
@@ -149,8 +149,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var source = owner.AcquireTexture(index, texName, nearDirectory);
             if (dimension == TextureDimension.Cube)
             {
-                if (source != null && ModelLoader.MaterialProvider != null)
-                    material.SetTexture(property, owner.GetCubemap(source, ModelLoader.MaterialProvider));
+                if (source != null && ShaderServant.IsAvailable)
+                    material.SetTexture(property, owner.GetCubemap(source));
                 return;
             }
             material.SetTexture(property, source);

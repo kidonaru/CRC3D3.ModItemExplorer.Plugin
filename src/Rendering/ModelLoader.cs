@@ -7,13 +7,6 @@ using UnityEngine.Rendering;
 
 namespace CRC3D3.ModItemExplorer.Plugin
 {
-    public interface IMaterialProvider
-    {
-        /// <summary>モデルが所有する新しいマテリアルを返す。対象外なら null</summary>
-        Material CreateMaterial(MateData mate, Renderer renderer, int subMesh);
-        Cubemap CreateCubemap(Texture2D texture);
-    }
-
     public sealed class LoadResult
     {
         /// <summary>失敗時は null</summary>
@@ -39,8 +32,6 @@ namespace CRC3D3.ModItemExplorer.Plugin
     /// </summary>
     public static class ModelLoader
     {
-        public static IMaterialProvider MaterialProvider { get; set; }
-
         /// <summary>最初の additem のモデルに、同じスロット宛てのマテリアル変更とテクスチャ変更を当てる</summary>
         public static LoadResult LoadFromMenu(string menuPath, ModFileIndex index, TextureStore textures)
         {

@@ -38,11 +38,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             return lease.Texture;
         }
 
-        internal Cubemap GetCubemap(Texture2D source, IMaterialProvider provider)
+        internal Cubemap GetCubemap(Texture2D source)
         {
             if (!_cubemaps.TryGetValue(source, out var cube))
             {
-                cube = provider.CreateCubemap(source);
+                cube = ShaderServant.CreateCubemap(source);
                 _cubemaps.Add(source, cube);
             }
             return cube;
