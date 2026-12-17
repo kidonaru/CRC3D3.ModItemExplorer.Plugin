@@ -18,6 +18,6 @@ $VersionFiles = @(
 # MTEUtils の著作権表示と許諾文は THIRD-PARTY-NOTICES.md に全文を載せる (zip 単体で読めるように)
 $RootFiles = @('README.md', 'THIRD-PARTY-NOTICES.md')
 # zip に必ず入っているべきファイル (プラグインフォルダからの相対パス。DLL は常に確かめるので書かない)
-$RequiredPaths = @()
+$RequiredPaths = @('..\CRC3D3.ShaderServant\CRC3D3.ShaderServant.dll', '..\CRC3D3.ShaderServant\LICENSE.txt')
 # Release Note から張るドキュメントサイトのページ
 $DocsUrl = 'https://kidonaru.github.io/CRC3D3.Docs/plugins/mod-item-explorer'

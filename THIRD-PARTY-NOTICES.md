@@ -32,6 +32,15 @@ CRC3D3.ModItemExplorer.Plugin は、以下の第三者のソフトウェアを�
 - 対象: `src/MTEUtilsCrc/` の `MTEUtils.cs` と `HostClients.cs`（上の COM3D2.MTEUtils のうち CRC 3D 3 で動かないファイルを書き直したもの）
 - 作者が同じ
 
+## 同梱するプラグイン
+
+### CRC3D3.ShaderServant
+
+- 出典: https://github.com/kidonaru/CRC3D3.ShaderServant （zip を作った時点の master からビルド）
+- 対象: zip の `BepInEx/plugins/CRC3D3.ShaderServant/CRC3D3.ShaderServant.dll`。ModItemExplorer とは別のプラグインで、ModItemExplorer はこれを参照せずにリフレクションで呼ぶ
+- ライセンス: GNU General Public License v3.0（全文は同じフォルダーの `LICENSE.txt`）
+- krypto5863 氏の [COM3D2.ShaderServant](https://github.com/krypto5863/COM3D2.ShaderServant) を kidonaru が CRC 3D 3 向けに改変したもの
+
 ## COM3D2.MTEUtils のライセンス全文
 
 ```

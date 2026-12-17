@@ -7,6 +7,7 @@
     -->
     <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
     <ManagedDir>$(GameDir)\CRC 3D 3_Data\Managed</ManagedDir>
+    <ShaderServantDir>..\CRC3D3.ShaderServant</ShaderServantDir>
   </PropertyGroup>
 
   <Target Name="ValidateGameDir" BeforeTargets="BeforeBuild">
@@ -124,6 +125,15 @@
   </ItemGroup>
 
   <!--
+    配布用 zip に同梱するため、隣にクローンした CRC3D3.ShaderServant を配備のときだけビルドして一緒に置く。
+    Deploy を渡すと ShaderServant 自身の Deploy がゲームフォルダーへ直接コピーするため外す。
+  -->
+  <ItemGroup Condition="'$(Deploy)' == 'true' And Exists('$(ShaderServantDir)\NPLShading\ShaderServant.csproj')">
+    <ProjectReference Include="$(ShaderServantDir)\NPLShading\ShaderServant.csproj" ReferenceOutputAssembly="false" Private="false"
+                      OutputItemType="ShaderServantOutput" GlobalPropertiesToRemove="Deploy;DeployDir" />
+  </ItemGroup>
+
+  <!--
     ゲーム起動中は plugins 配下の DLL がロックされるので、配備は明示したときだけ行う。
     -p:DeployDir で配備先を変えられる。
   -->
@@ -135,6 +145,7 @@
     <Error Condition="'$(DeployDir)' == '$(DefaultDeployDir)' And !Exists('$(GameDir)\BepInEx\plugins')"
            Text="GameDir に BepInEx\plugins がありません: $(GameDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+    <Copy Condition="'@(ShaderServantOutput)' != ''" SourceFiles="@(ShaderServantOutput);$(ShaderServantDir)\LICENSE.txt" DestinationFolder="$(DeployDir)\..\CRC3D3.ShaderServant" />
     <Message Importance="high" Text="配備完了: $(DeployDir)" />
   </Target>
 

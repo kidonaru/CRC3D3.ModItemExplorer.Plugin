@@ -34,6 +34,7 @@ https://twitter.com/kidonaru
 - テスト: `dotnet test tests/CRC3D3.ModItemExplorer.Plugin.Tests -p:GameDir="<ゲームフォルダー>"`
 - 配備（ゲーム停止中のみ）: `dotnet build -p:GameDir="<ゲームフォルダー>" -p:Deploy=true`
 - `MTEUtils/` はサブモジュールです。クローンは `git clone --recursive` で行ってください。
+- 配備と配布用 zip の作成では、隣のフォルダーの `CRC3D3.ShaderServant` リポジトリもビルドし、`BepInEx\plugins\CRC3D3.ShaderServant\` に置きます。リリースする前に、このリポジトリを `CRC3D3.ModItemExplorer.Plugin` と同じフォルダーへクローンしてください。
 - 移植の計画と実機の確認の記録は `docs/` にあります。
 - フリーカメラの動き（`src/Camera/FreeCameraMotion.cs`）は、COM3D2.SceneEditor.Plugin の `SceneViewCameraController` の計算を写したものです。
 
@@ -48,6 +49,10 @@ https://twitter.com/kidonaru
 
 ## 変更履歴
 
-### v0.1.0
+### 2026/12/18 v0.1.0
 
-- 開発中
+- 初版。COM3D2 の Mod、COM3D2.5 の背景・小道具・マイルームアイテム、CRC 3D 3 の小道具をフィールドに置けます。
+- 画面中央に仮配置し、`Enter` かダブルクリックで確定します。置いたモデルには形に沿った当たり判定が付きます。
+- 配置をディレクトリや親子のツリーで整理し、テンプレートやプリセットとして保存・復元できます。Undo と Redo に対応しています。
+- ウィンドウを開いている間はフリーカメラで視点を動かせます。
+- CRC3D3.ShaderServant を同梱しています。外部シェーダーのパックを `ShaderServantPacks` に置くと、Mod の生成時にそのシェーダーを使います。
