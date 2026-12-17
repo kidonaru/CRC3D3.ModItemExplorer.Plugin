@@ -59,7 +59,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
                                 material.SetColor("_Color", original.GetColor("_BaseColorLinear").gamma);
                             else if (original.HasProperty("_Color"))
                                 material.SetColor("_Color", original.GetColor("_Color"));
-                            if (original.HasProperty("_MainTex"))
+                            // 旧形式ではシェーダーを復元できなくてもマテリアルに画像が残る。
+                            if (original.HasProperty("_MainTex") || Array.IndexOf(original.GetTexturePropertyNames(), "_MainTex") >= 0)
                             {
                                 material.SetTexture("_MainTex", original.GetTexture("_MainTex"));
                                 material.SetTextureScale("_MainTex", original.GetTextureScale("_MainTex"));

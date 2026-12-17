@@ -12,22 +12,48 @@ namespace CRC3D3.ModItemExplorer.Plugin
         {
             if (path == null) throw new FileNotFoundException("COM3D2 のキャッシュが見つかりません。");
             using var reader = new BinaryReader(File.OpenRead(path));
-            var data = PrefabCacheData.Parse(reader.ReadString());
+            var prefab = new ComResourcePrefab(PrefabCacheData.Parse(reader.ReadString()));
+            int meshCount = reader.Count(1);
+            for (int i = 0; i < meshCount; i++) prefab.meshes.Add(ReadMesh(reader));
+            int textureCount = reader.Count(16);
+            for (int i = 0; i < textureCount; i++)
+            {
+                prefab.textures.Add(new ComResourceTexture
+                {
+                    width = reader.ReadInt32(), height = reader.ReadInt32(),
+                    format = reader.ReadInt32(), mipCount = 1, bytes = reader.ReadBytes(reader.Count(1)),
+                });
+            }
+            return Load(assetName, prefab);
+        }
+
+        public static ModelInstance Load(string assetName, ComResourcePrefab prefab)
+        {
+            var data = prefab.data;
             var owner = new ModelInstance(assetName, null);
             try
             {
-                var meshes = new Mesh[ReadCount(reader)];
+                var meshes = new Mesh[prefab.meshes.Count];
                 for (int i = 0; i < meshes.Length; i++)
-                    meshes[i] = ReadMesh(reader, owner);
-                var textures = new Texture2D[ReadCount(reader)];
+                {
+                    var source = prefab.meshes[i];
+                    var mesh = meshes[i] = new Mesh();
+                    owner.Own(mesh);
+                    if (source.vertices.Length > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
+                    mesh.vertices = source.vertices;
+                    mesh.normals = source.normals;
+                    mesh.uv = source.uv;
+                    mesh.subMeshCount = source.triangles.Length;
+                    for (int j = 0; j < mesh.subMeshCount; j++) mesh.SetTriangles(source.triangles[j], j);
+                    if (source.normals.Length == 0) mesh.RecalculateNormals();
+                }
+                var textures = new Texture2D[prefab.textures.Count];
                 for (int i = 0; i < textures.Length; i++)
                 {
-                    int width = reader.ReadInt32(), height = reader.ReadInt32();
-                    var format = (TextureFormat)reader.ReadInt32();
-                    var bytes = reader.ReadBytes(ReadCount(reader));
-                    var texture = new Texture2D(width, height, format, false);
+                    var source = prefab.textures[i];
+                    var texture = new Texture2D(source.width, source.height, (TextureFormat)source.format, source.mipCount, false);
                     owner.Own(texture);
-                    texture.LoadRawTextureData(bytes);
+                    texture.LoadRawTextureData(source.bytes);
                     texture.Apply(false, true);
                     textures[i] = texture;
                 }
@@ -66,42 +92,27 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
-        private static int ReadCount(BinaryReader reader, int stride = 1)
-        {
-            int count = reader.ReadInt32();
-            if (count < 0 || count > (reader.BaseStream.Length - reader.BaseStream.Position) / stride)
-                throw new InvalidDataException("COM3D2 のキャッシュが壊れています。");
-            return count;
-        }
-
-        private static Mesh ReadMesh(BinaryReader reader, ModelInstance owner)
+        private static ComResourceMesh ReadMesh(BinaryReader reader)
         {
             Vector3[] ReadVectors()
             {
-                var values = new Vector3[ReadCount(reader, 12)];
+                var values = new Vector3[reader.Count(12)];
                 for (int i = 0; i < values.Length; i++)
                     values[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                 return values;
             }
-            var mesh = new Mesh();
-            owner.Own(mesh);
-            var vertices = ReadVectors();
-            if (vertices.Length > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
-            mesh.vertices = vertices;
-            var normals = ReadVectors();
-            mesh.normals = normals;
-            var uv = new Vector2[ReadCount(reader, 8)];
+            var mesh = new ComResourceMesh { vertices = ReadVectors(), normals = ReadVectors() };
+            var uv = new Vector2[reader.Count(8)];
             for (int i = 0; i < uv.Length; i++)
                 uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             mesh.uv = uv;
-            mesh.subMeshCount = ReadCount(reader);
-            for (int i = 0; i < mesh.subMeshCount; i++)
+            mesh.triangles = new int[reader.Count(4)][];
+            for (int i = 0; i < mesh.triangles.Length; i++)
             {
-                var indices = new int[ReadCount(reader, 4)];
+                var indices = new int[reader.Count(4)];
                 for (int j = 0; j < indices.Length; j++) indices[j] = reader.ReadInt32();
-                mesh.SetTriangles(indices, i);
+                mesh.triangles[i] = indices;
             }
-            if (normals.Length == 0) mesh.RecalculateNormals();
             return mesh;
         }
     }

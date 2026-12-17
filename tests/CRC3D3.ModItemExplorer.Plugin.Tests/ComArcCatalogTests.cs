@@ -8,6 +8,36 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
     public class ComArcCatalogTests
     {
         [Fact]
+        public void 本体のリソースを従来の保存キーで復元し同名の背景はアーカイブを優先する()
+        {
+            var tables = new Dictionary<string, string[][]>
+            {
+                ["phot_bg_list.nei"] = new[]
+                {
+                    new[] { "1", "昼", "部屋", "Room" }, new[] { "2", "夜", "バー", "Bar" },
+                },
+                ["phot_bg_enabled_list.nei"] = new[] { new[] { "1" }, new[] { "2" } },
+                ["phot_bg_object_list.nei"] = new[] { new[] { "3", "家具", "机", "Photo/Desk", "" } },
+                ["phot_bg_object_enabled_list.nei"] = new[] { new[] { "3" } },
+                ["my_room_placement_obj_list.nei"] = new[] { new[] { "4", "棚", "家具", "Shelf", "" } },
+                ["my_room_placement_obj_enabled_list.nei"] = new[] { new[] { "4" } },
+            };
+            var paths = new Dictionary<string, long>
+            {
+                ["BG/Room"] = 10, ["BG/2_0/Bar"] = 20,
+                ["Prefab/Photo/Desk"] = 30, ["Prefab/Photo/Desk_for25"] = 31,
+                ["SceneCreativeRoom/Debug/Prefab/Shelf"] = 40,
+            };
+            var items = ComArcCatalog.Load(tables.Keys.Append("room.asset_bg"), name => tables[name],
+                Assert.Fail, path => paths.GetValueOrDefault(path));
+
+            Assert.Equal(new[] { "COM3D2_bg_Room", "COM3D2_bg_Bar", "COM3D2_obj_Photo_Desk", "COM3D2_myroom_4" },
+                items.Select(i => i.assetName));
+            Assert.Equal("room.asset_bg", items[0].arcFile);
+            Assert.Equal(new long[] { 0, 20, 31, 40 }, items.Select(i => i.resourceId));
+        }
+
+        [Fact]
         public void 公式の三種類の一覧から保存キーとアーカイブ内のファイル名を引く()
         {
             var tables = new Dictionary<string, string[][]>

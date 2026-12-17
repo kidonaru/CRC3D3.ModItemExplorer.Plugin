@@ -1229,7 +1229,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             var status = string.IsNullOrEmpty(modItemManager.com3d2Directory) ? "未登録"
                 : modItemManager.com3d2ItemCount == 0 ? "公式アイテムなし" : $"公式 {modItemManager.com3d2ItemCount} 件";
             view.DrawLabel($"COM3D2 本体フォルダー　{mode}　{status}", -1, 20,
-                tooltip: "本体直下の Mod と GameData の .arc から背景・小道具を読み込みます");
+                tooltip: "本体直下の Mod、GameData の .arc、resources.assets からアイテムを読み込みます");
 
             view.BeginHorizontal();
             {

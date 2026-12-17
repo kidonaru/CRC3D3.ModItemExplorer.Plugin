@@ -427,8 +427,11 @@ namespace CRC3D3.ModItemExplorer.Plugin
             lock (_archiveLock)
             {
                 var info = GetBgObjectInfo(assetName);
-                if (info?.arcFile == null)
-                    return ComPrefabLoader.Load(assetName, info?.cachePath);
+                if (info == null) throw new FileNotFoundException($"COM3D2 のアイテムが見つかりません。{assetName}");
+                if (info.resourceId != 0)
+                    return ComPrefabLoader.Load(assetName, _archive.Resources.ReadPrefab(info.resourceId));
+                if (info.arcFile == null)
+                    return ComPrefabLoader.Load(assetName, info.cachePath);
                 var path = Path.Combine(com3d2Directory, "GameData", info.arcFile);
                 return AssetBgLoader.Load(assetName, path, () => _archive.Read(info.arcFile));
             }
