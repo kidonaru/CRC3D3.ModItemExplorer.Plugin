@@ -97,7 +97,7 @@
 | `ModelPlacement/SelfModelPlacer.cs` | 編集 | 自前配置の本体 (生成、選択、ハイライト、アタッチ、プリセット、ギズモ) | 1.3 節。手順 3 で読み込みと置く位置を書き換える |
 | `MotionWindow.cs` | 削除 (着せ替え) | モーション | |
 | `PluginInfo.cs` | 編集 | 名前、版、アイコン | `PluginFullName` を `CRC3D3.ModItemExplorer.Plugin` に、版を CRC 版の版にする。`BgObjectIconTexture` を削る |
-| `PluginUtils.cs` | 編集 | 保存先のパス。DLL の隣の `Config` で、BepInEx でもそのまま動く | 公式を外すなら `OfficialNameCsvPath` |
+| `PluginUtils.cs` | 編集 | 保存先のパス。BepInEx の `config` フォルダにする | 公式を外すなら `OfficialNameCsvPath` |
 | `Properties/AssemblyInfo.cs` | CRC 用に書き換え (削除) | SDK 形式の csproj と `BepInEx.PluginInfoProps` がアセンブリ情報を作るので重複する | csproj が作る |
 | `TimelineLayerGateDrawer.cs` | 削除 (他プラグイン連携) | SceneEditor のタイムラインのレイヤー | |
 
@@ -294,7 +294,7 @@
 | `GameMain.Instance.SysDlg.Close()` | `ModItemWindow` の確認のダイアログの「はい」 | 削る。CRC に `SysDlg` は無く、確認は `DialogPopupWindow` が自分で閉じる |
 | `HistoryClient` (SceneEditor の履歴) | `ModelPlacementHistory` | 削る。配置の Undo と Redo は持たない (7 節の 3) |
 | `GizmoHostClient`、`InspectorHostClient`、`ModelSelectClient`、`ModelProviderClient`、`GizmoToolClient`、`AutoEditModeClient`、`TimelineLayerGateClient`、`EditorStateClient`、`MaidSelectClient`、`UIScaleClient` | 入口、`SelfModelPlacer`、`ModelGizmoManager`、2 つのウィンドウ | プラグインのコードからは削る。`UIScaleClient.Resolve(config.uiScale)` は相手がいないときの値の `GUIScale.ClampScale(config.uiScale)` にする。リンクする MTEUtils のファイルが呼ぶ分は試作の `MTEUtilsCrc/HostClients.cs` の「相手がいない」版で足りる |
-| 設定の保存先 `UnityInjector\Config` | `PluginUtils` | 変えない。DLL の隣の `Config` なので `BepInEx\plugins\CRC3D3.ModItemExplorer.Plugin\Config\` になる |
+| 設定の保存先 `UnityInjector\Config` | `PluginUtils` | BepInEx の `config` フォルダ (`BepInEx\config\`) にする。他の CRC3D3 プラグインと揃え、更新で消えないようにする |
 | `MPN`、`MaidPartType` の変換 | `MenuInfo`、タグ、MPN ごとの表示 | そのまま。CRC にも `MPN` があり、`MaidPartUtils` が使う `MPN.null_mpn` もある |
 | 旧 Input API (`KeyBind`、`Input.mousePosition`) | 設定のキー、ギズモ | そのまま動く。CRC に `Unity.InputSystem` は読み込まれていない |
 

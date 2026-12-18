@@ -20,7 +20,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             using (var hash = SHA256.Create())
             {
                 var bytes = hash.ComputeHash(Encoding.UTF8.GetBytes(fileName.ToLowerInvariant()));
-                return Path.Combine(PluginUtils.PluginConfigDirPath, "Thumbnails", "FixedAngle",
+                return Path.Combine(PluginUtils.CacheDirPath, "Thumbnails",
                     BitConverter.ToString(bytes).Replace("-", "") + ".png");
             }
         }
