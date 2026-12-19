@@ -51,12 +51,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             owner.AddMaterial(material);
             foreach (var keyword in mate.Keywords)
                 SetKeyword(material, keyword.Key, keyword.Value, false);
+            var wrapMode = MaterialRules.WrapModeOf(mate.Name);
             foreach (var property in mate.Properties)
-                ApplyProperty(material, recipe, property, nearDirectory, textureOverrides, index, owner);
+                ApplyProperty(material, recipe, property, nearDirectory, textureOverrides, index, owner, wrapMode);
             if (textureOverrides != null)
             {
                 foreach (var pair in textureOverrides)
-                    SetTexture(material, pair.Key, pair.Value, overrideDirectory, index, owner);
+                    SetTexture(material, pair.Key, pair.Value, overrideDirectory, index, owner, wrapMode);
             }
 
             ApplyRecipe(material, recipe);
@@ -87,7 +88,8 @@ namespace CRC3D3.ModItemExplorer.Plugin
             string nearDirectory,
             IReadOnlyDictionary<string, string> textureOverrides,
             ModFileIndex index,
-            ModelInstance owner)
+            ModelInstance owner,
+            TextureWrapMode wrapMode)
         {
             var name = property.Name;
             switch (property.Kind)
@@ -97,7 +99,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
                     if (!IsTexture(material, name))
                         return;
                     if (textureOverrides == null || !textureOverrides.ContainsKey(name))
-                        SetTexture(material, name, property.TextureName + ".tex", nearDirectory, index, owner);
+                        SetTexture(material, name, property.TextureName + ".tex", nearDirectory, index, owner, wrapMode);
                     if (property.Kind == MatePropertyKind.Tex2D)
                     {
                         material.SetTextureOffset(name, property.Offset);
@@ -140,13 +142,14 @@ namespace CRC3D3.ModItemExplorer.Plugin
             string texName,
             string nearDirectory,
             ModFileIndex index,
-            ModelInstance owner)
+            ModelInstance owner,
+            TextureWrapMode wrapMode)
         {
             if (!IsTexture(material, property))
                 return;
             var shader = material.shader;
             var dimension = shader.GetPropertyTextureDimension(shader.FindPropertyIndex(property));
-            var source = owner.AcquireTexture(index, texName, nearDirectory);
+            var source = owner.AcquireTexture(index, texName, nearDirectory, wrapMode);
             if (dimension == TextureDimension.Cube)
             {
                 if (source != null && ShaderServant.IsAvailable)

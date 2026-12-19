@@ -100,5 +100,14 @@ namespace CRC3D3.ModItemExplorer.Plugin.Tests
             Assert.Equal(expectedName, convertedName);
             Assert.Equal(expectedValue, convertedValue, 5);
         }
+
+        [Theory]
+        [InlineData("skin", UnityEngine.TextureWrapMode.Repeat)]
+        [InlineData("sy_cbf_tank", UnityEngine.TextureWrapMode.Repeat)]
+        [InlineData("gp03_3100_eye", UnityEngine.TextureWrapMode.Clamp)]
+        public void RepeatsTexturesExceptForGp03Materials(string materialName, UnityEngine.TextureWrapMode expected)
+        {
+            Assert.Equal(expected, MaterialRules.WrapModeOf(materialName));
+        }
     }
 }

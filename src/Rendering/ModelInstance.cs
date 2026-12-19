@@ -29,9 +29,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
         }
 
         /// <summary>借りたテクスチャは Dispose で返す。見つからなければ null</summary>
-        internal Texture2D AcquireTexture(ModFileIndex index, string texName, string nearDirectory)
+        internal Texture2D AcquireTexture(ModFileIndex index, string texName, string nearDirectory, TextureWrapMode wrapMode)
         {
-            var lease = _textures.Acquire(index, texName, nearDirectory);
+            var lease = _textures.Acquire(index, texName, nearDirectory, wrapMode);
             if (lease == null)
                 return null;
             _leases.Add(lease);
