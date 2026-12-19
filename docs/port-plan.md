@@ -275,7 +275,7 @@
 | `TextureLoader.LoadTextureFile` (`GameUty.FileOpen`) と `TextureResource.CreateTexture2D` | `TextureManager` | `ModFileIndex.Resolve` + `TexParser.Parse` (ワーカー) + `TextureDecoder.Decode` (メインスレッド) |
 | `ModelMenuScript.Load` (`GameUty.FileOpen`、`UTY`) | `SelfModelPlacer.CreateModel`、`ReloadModel` | `ModelLoader.LoadFromMenu(path, index, textures)` (中で `MenuParser`) |
 | `ModelMeshLoader.LoadMesh` (`GameUty.FileOpen`、`ImportCM.ReadMaterial`) | 同上 | `ModelLoader` (`ModelParser`、`MaterialFactory`、`MaterialRules`)。CM3D2 のシェーダーは CRC に無いので `MyURP/*` に替える |
-| `ImportCM.LoadMaterial`、`ImportCM.TryCreateTexture`、`MTEUtils.IsExistentFile` | `ApplyMenuChanges` | `ModelLoader` が同じスロットのマテリアルとテクスチャの変更を当てる。テクスチャは `TextureStore` (CRC の toon テクスチャは `GameResource` から借りる) |
+| `ImportCM.LoadMaterial`、`ImportCM.TryCreateTexture`、`MTEUtils.IsExistentFile` | `ApplyMenuChanges` | `ModelLoader` が同じスロットのマテリアルとテクスチャの変更を当てる。テクスチャは `TextureStore` (CRC の toon テクスチャは `GameResource` から借りる)。Mod から読んだテクスチャの繰り返しは、COM3D2 の ShaderServant と WrapModeExtend が `ImportCM.ReadMaterial` に入れていた規則に合わせ、`gp03_` のマテリアルだけ Clamp、ほかは Repeat にする (`MaterialRules.WrapModeOf`)。本体の Clamp のままだと、オフセットが 1 の `.mate` (CB750F の NPR の部品など) で模様が端の 1 色になる |
 | `RuntimeAssetReload.RefreshSearchPath` (`GameUty`) | `ReloadModel` | 要らない |
 | `GameMain.Instance.MainCamera.GetTargetPos()` | `GetDefaultPosition` | `SpawnPoint.Default()`。CRC の床は y = 0 ではなく、一人称では `targetPosition` が原点のまま |
 | `GameMain.Instance.MainCamera.GetControl` と `SetControl` | `WindowManager.UpdateCameraControl` | `GameMain.MainCamera` (static) の `inputEnabled` |

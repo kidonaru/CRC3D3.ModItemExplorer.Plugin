@@ -84,6 +84,13 @@ namespace CRC3D3.ModItemExplorer.Plugin
             }
         }
 
+        public static TextureWrapMode WrapModeOf(string materialName)
+        {
+            return (materialName ?? "").StartsWith("gp03_", StringComparison.OrdinalIgnoreCase)
+                ? TextureWrapMode.Clamp
+                : TextureWrapMode.Repeat;
+        }
+
         public static MaterialRecipe ForPrefab(string shaderName)
         {
             return MyUrp(shaderName, MyUrpShader, QueueOf(shaderName), false, mainTextureOnly: true);

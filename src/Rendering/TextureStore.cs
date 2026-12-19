@@ -50,17 +50,18 @@ namespace CRC3D3.ModItemExplorer.Plugin
 
         /// <param name="texName">拡張子 .tex を含むファイル名</param>
         /// <param name="nearDirectory">参照元のフォルダー。同名の候補が複数あるときに近いものを選ぶ</param>
+        /// <param name="wrapMode">Mod から読むテクスチャに付ける。CRC から借りたものは変えない</param>
         /// <returns>テクスチャ無しを指す名前か、見つからないか読めなければ null</returns>
-        public TextureLease Acquire(ModFileIndex index, string texName, string nearDirectory)
+        public TextureLease Acquire(ModFileIndex index, string texName, string nearDirectory, TextureWrapMode wrapMode)
         {
             if (string.IsNullOrEmpty(texName) || string.Equals(texName, "notex.tex", StringComparison.OrdinalIgnoreCase))
                 return null;
 
             var path = index.Resolve(texName, nearDirectory);
-            var key = path ?? CrcKeyPrefix + CrcName(texName);
+            var key = path != null ? path + "|" + wrapMode : CrcKeyPrefix + CrcName(texName);
             if (!_entries.TryGetValue(key, out var entry))
             {
-                entry = path != null ? LoadOwned(path, texName) : Borrow(key, texName);
+                entry = path != null ? LoadOwned(key, path, texName, wrapMode) : Borrow(key, texName);
                 if (entry == null)
                     return null;
                 _entries.Add(key, entry);
@@ -103,7 +104,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
             _entries.Clear();
         }
 
-        private Entry LoadOwned(string path, string texName)
+        private Entry LoadOwned(string key, string path, string texName, TextureWrapMode wrapMode)
         {
             byte[] data;
             try
@@ -127,9 +128,9 @@ namespace CRC3D3.ModItemExplorer.Plugin
                 WarnOnce(texName, $"テクスチャを作れませんでした: {path} ({error})");
                 return null;
             }
-            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.wrapMode = wrapMode;
             LiveOwnedCount++;
-            return new Entry { key = path, texture = texture };
+            return new Entry { key = key, texture = texture };
         }
 
         private Entry Borrow(string key, string texName)
