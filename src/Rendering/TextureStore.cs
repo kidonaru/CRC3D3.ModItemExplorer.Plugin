@@ -21,7 +21,7 @@ namespace CRC3D3.ModItemExplorer.Plugin
     }
 
     /// <summary>
-    /// .tex を解決したパスごとに 1 枚だけ作り、参照数を数えて共有する。
+    /// .tex を解決したパスと繰り返しの設定の組ごとに 1 枚だけ作り、参照数を数えて共有する。
     /// Mod に無い名前は CRC のアセットカタログから借りる。メインスレッドだけで使う
     /// </summary>
     public sealed class TextureStore : IDisposable
